@@ -23,7 +23,7 @@ Full-stack quiz and exam platform built with Angular, Node.js, Express, and Mong
 1. Open `backend/`
 2. Install packages: `npm install`
 3. Copy `.env.example` to `.env`
-4. Update `MONGODB_URI`, `JWT_SECRET`, `ANSWER_KEY_SECRET`, and admin credentials
+4. Update `MONGODB_URI`, `JWT_SECRET`, and admin credentials
 5. Create admin user: `npm run seed:admin`
 6. Start server: `npm run dev`
 
@@ -49,7 +49,7 @@ Frontend runs on `http://localhost:4200`
 - `GET /api/attempts/admin/overview` admin only
 
 ## Admin Answer-Key Release
-The admin enters the secret configured in `ANSWER_KEY_SECRET` on the quiz card in the dashboard to unlock correct answers and explanations for players. Use **Lock Answers** to hide them again.
+Set a unique answer-key secret (at least 12 characters) for each quiz when creating it. The secret is stored as a hash and is never returned by the API. Enter that quiz's secret on its dashboard card to unlock correct answers and explanations for players. Changing a quiz's secret locks its answer key again. Older quizzes need a unique secret set once from **Edit Quiz** before they can be unlocked. Use **Lock Answers** to hide answers again.
 
 ## Notes
 - Frontend API base URL is currently hardcoded to `http://localhost:5000/api`

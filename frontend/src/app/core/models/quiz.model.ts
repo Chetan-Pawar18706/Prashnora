@@ -23,6 +23,7 @@ export interface Quiz {
   durationInMinutes: number;
   isPublished: boolean;
   isAnswerKeyUnlocked?: boolean;
+  hasAnswerKeySecret?: boolean;
   answerKeyUnlockedAt?: string | null;
   questions: QuizQuestion[];
   createdBy?: {
@@ -45,6 +46,7 @@ export interface AttemptHistory {
     title: string;
     category: string;
     difficulty: string;
+    isAnswerKeyUnlocked?: boolean;
   };
 }
 

@@ -21,7 +21,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((error: unknown) => {
       // The stored token is no longer accepted by the API (expired/invalid).
       // Clear the local session once and send the user back to login.
-      if (error instanceof HttpErrorResponse && error.status === 401) {
+      const isAnswerKeyUnlock = req.url.includes('/answer-key/unlock');
+      if (error instanceof HttpErrorResponse && error.status === 401 && !isAnswerKeyUnlock) {
         authService.handleUnauthorizedSession();
       }
 

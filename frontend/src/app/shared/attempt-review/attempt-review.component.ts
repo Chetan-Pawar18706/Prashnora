@@ -24,13 +24,7 @@ import { QuizService } from '../../core/services/quiz.service';
           *ngIf="review() as data"
           [class.review-status-unlocked]="data.answerKeyUnlocked"
         >
-          {{
-            data.viewerIsAdmin
-              ? 'Admin view · full answers'
-              : data.answerKeyUnlocked
-                ? 'Answer key unlocked'
-                : 'Answer key locked'
-          }}
+          {{ data.answerKeyUnlocked ? 'Answer key unlocked' : 'Answer key locked' }}
         </span>
       </div>
 
@@ -73,7 +67,8 @@ import { QuizService } from '../../core/services/quiz.service';
 
         <div class="review-locked" *ngIf="!data.answerKeyUnlocked">
           <strong>🔒 Correct answers are hidden</strong>
-          <p>Your admin must enter the secret key to reveal the correct answers and explanations.</p>
+          <p *ngIf="data.viewerIsAdmin">Unlock this quiz's answer key from its quiz card to reveal correct answers and explanations here.</p>
+          <p *ngIf="!data.viewerIsAdmin">Your admin must use this quiz's unique secret to reveal the correct answers and explanations.</p>
           <button class="secondary-button" type="button" (click)="load()" [disabled]="loading()">
             {{ loading() ? 'Checking...' : 'Check again' }}
           </button>
@@ -558,6 +553,7 @@ export class AttemptReviewComponent implements OnChanges {
 
     this.loading.set(true);
     this.errorMessage.set('');
+    this.review.set(null);
 
     this.quizService.getAttemptReview(this.attemptId).subscribe({
       next: (review) => {

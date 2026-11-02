@@ -1,4 +1,4 @@
-import crypto from 'crypto';
+import bcrypt from 'bcryptjs';
 import express from 'express';
 import mongoose from 'mongoose';
 import { requireAuth, requireRole } from '../middleware/auth.js';
@@ -6,22 +6,25 @@ import { Quiz } from '../models/Quiz.js';
 
 const router = express.Router();
 
-function secretKeysMatch(provided, expected) {
-  const providedBuffer = Buffer.from(provided);
-  const expectedBuffer = Buffer.from(expected);
-
-  if (providedBuffer.length !== expectedBuffer.length) {
-    return false;
+function sanitizeQuizForAdmins(quiz) {
+  const data = quiz.toObject ? quiz.toObject() : { ...quiz };
+  const hasAnswerKeySecret = Boolean(data.answerKeySecretHash);
+  delete data.answerKeySecretHash;
+  if (!hasAnswerKeySecret) {
+    data.isAnswerKeyUnlocked = false;
   }
 
-  return crypto.timingSafeEqual(providedBuffer, expectedBuffer);
+  return { ...data, hasAnswerKeySecret };
 }
 
 function sanitizeQuizForPlayers(quiz) {
-  const data = quiz.toObject ? quiz.toObject() : quiz;
+  const data = quiz.toObject ? quiz.toObject() : { ...quiz };
+  const answerKeyUnlocked = Boolean(data.answerKeySecretHash && data.isAnswerKeyUnlocked);
+  delete data.answerKeySecretHash;
 
   return {
     ...data,
+    isAnswerKeyUnlocked: answerKeyUnlocked,
     questions: data.questions.map((question) => ({
       _id: question._id,
       questionText: question.questionText,
@@ -42,10 +45,13 @@ router.get('/', async (req, res, next) => {
     const filter = showAll ? {} : { isPublished: true };
 
     const quizzes = await Quiz.find(filter)
+      .select('+answerKeySecretHash')
       .populate('createdBy', 'name email')
       .sort({ createdAt: -1 });
 
-    res.json({ quizzes: isAdmin ? quizzes : quizzes.map(sanitizeQuizForPlayers) });
+    res.json({
+      quizzes: isAdmin ? quizzes.map(sanitizeQuizForAdmins) : quizzes.map(sanitizeQuizForPlayers)
+    });
   } catch (error) {
     next(error);
   }
@@ -59,13 +65,16 @@ router.get('/:id', async (req, res, next) => {
       filter.isPublished = true;
     }
 
-    const quiz = await Quiz.findOne(filter).populate('createdBy', 'name');
+    const query = Quiz.findOne(filter)
+      .select('+answerKeySecretHash')
+      .populate('createdBy', 'name');
+    const quiz = await query;
 
     if (!quiz) {
       return res.status(404).json({ message: 'Quiz not found.' });
     }
 
-    const payload = req.user?.role === 'admin' ? quiz : sanitizeQuizForPlayers(quiz);
+    const payload = req.user?.role === 'admin' ? sanitizeQuizForAdmins(quiz) : sanitizeQuizForPlayers(quiz);
     res.json({ quiz: payload });
   } catch (error) {
     if (error instanceof mongoose.Error.CastError) {
@@ -77,15 +86,26 @@ router.get('/:id', async (req, res, next) => {
 
 router.post('/', requireAuth, requireRole('admin'), async (req, res, next) => {
   try {
-    const slug = req.body.slug?.trim().toLowerCase();
+    const { answerKeySecret, ...quizPayload } = req.body ?? {};
+    const normalizedSecret = typeof answerKeySecret === 'string' ? answerKeySecret.trim() : '';
+
+    if (
+      normalizedSecret.length < 12 ||
+      Buffer.byteLength(normalizedSecret, 'utf8') > 72
+    ) {
+      return res.status(400).json({ message: 'Set a unique answer-key secret between 12 and 72 characters for this quiz.' });
+    }
+
+    const slug = quizPayload.slug?.trim().toLowerCase();
 
     const quiz = await Quiz.create({
-      ...req.body,
+      ...quizPayload,
       slug,
+      answerKeySecretHash: await bcrypt.hash(normalizedSecret, 12),
       createdBy: req.user._id
     });
 
-    res.status(201).json({ quiz });
+    res.status(201).json({ quiz: sanitizeQuizForAdmins(quiz) });
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).json({ message: 'Slug already exists.' });
@@ -96,25 +116,39 @@ router.post('/', requireAuth, requireRole('admin'), async (req, res, next) => {
 
 router.patch('/:id', requireAuth, requireRole('admin'), async (req, res, next) => {
   try {
-    const quiz = await Quiz.findById(req.params.id);
+    const { answerKeySecret, ...updates } = req.body ?? {};
+    const normalizedSecret = typeof answerKeySecret === 'string' ? answerKeySecret.trim() : '';
+
+    if (answerKeySecret !== undefined && typeof answerKeySecret !== 'string') {
+      return res.status(400).json({ message: 'Answer-key secret must be a string.' });
+    }
+
+    if (
+      normalizedSecret &&
+      (normalizedSecret.length < 12 || Buffer.byteLength(normalizedSecret, 'utf8') > 72)
+    ) {
+      return res.status(400).json({ message: 'Answer-key secrets must contain between 12 and 72 characters.' });
+    }
+
+    const quiz = await Quiz.findById(req.params.id).select('+answerKeySecretHash');
 
     if (!quiz) {
       return res.status(404).json({ message: 'Quiz not found.' });
     }
 
     // Update basic fields
-    if (req.body.title !== undefined) quiz.title = req.body.title;
-    if (req.body.slug !== undefined) quiz.slug = req.body.slug.trim().toLowerCase();
-    if (req.body.description !== undefined) quiz.description = req.body.description;
-    if (req.body.category !== undefined) quiz.category = req.body.category;
-    if (req.body.difficulty !== undefined) quiz.difficulty = req.body.difficulty;
-    if (req.body.durationInMinutes !== undefined) quiz.durationInMinutes = req.body.durationInMinutes;
-    if (typeof req.body.isPublished === 'boolean') quiz.isPublished = req.body.isPublished;
+    if (updates.title !== undefined) quiz.title = updates.title;
+    if (updates.slug !== undefined) quiz.slug = updates.slug.trim().toLowerCase();
+    if (updates.description !== undefined) quiz.description = updates.description;
+    if (updates.category !== undefined) quiz.category = updates.category;
+    if (updates.difficulty !== undefined) quiz.difficulty = updates.difficulty;
+    if (updates.durationInMinutes !== undefined) quiz.durationInMinutes = updates.durationInMinutes;
+    if (typeof updates.isPublished === 'boolean') quiz.isPublished = updates.isPublished;
 
     // Update questions array - clear and rebuild to ensure proper subdocument recognition
-    if (Array.isArray(req.body.questions)) {
+    if (Array.isArray(updates.questions)) {
       quiz.questions = [];
-      req.body.questions.forEach((question) => {
+      updates.questions.forEach((question) => {
         quiz.questions.push({
           questionText: question.questionText,
           explanation: question.explanation,
@@ -128,8 +162,17 @@ router.patch('/:id', requireAuth, requireRole('admin'), async (req, res, next) =
       });
     }
 
+    if (normalizedSecret) {
+      quiz.answerKeySecretHash = await bcrypt.hash(normalizedSecret, 12);
+    }
+
+    if (normalizedSecret || Array.isArray(updates.questions)) {
+      quiz.isAnswerKeyUnlocked = false;
+      quiz.answerKeyUnlockedAt = null;
+    }
+
     await quiz.save();
-    res.json({ quiz });
+    res.json({ quiz: sanitizeQuizForAdmins(quiz) });
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).json({ message: 'Slug already exists.' });
@@ -140,29 +183,31 @@ router.patch('/:id', requireAuth, requireRole('admin'), async (req, res, next) =
 
 router.post('/:id/answer-key/unlock', requireAuth, requireRole('admin'), async (req, res, next) => {
   try {
-    const configuredSecret = process.env.ANSWER_KEY_SECRET;
-
-    if (!configuredSecret) {
-      return res.status(500).json({ message: 'Answer key secret is not configured on the server.' });
-    }
-
     const { secretKey } = req.body ?? {};
-
-    if (typeof secretKey !== 'string' || !secretKeysMatch(secretKey, configuredSecret)) {
-      return res.status(401).json({ message: 'Invalid admin secret key.' });
-    }
-
-    const quiz = await Quiz.findById(req.params.id);
+    const quiz = await Quiz.findById(req.params.id).select('+answerKeySecretHash');
 
     if (!quiz) {
       return res.status(404).json({ message: 'Quiz not found.' });
+    }
+
+    if (!quiz.answerKeySecretHash) {
+      return res.status(409).json({
+        message: 'This quiz has no individual answer-key secret. Edit the quiz and set one before unlocking.'
+      });
+    }
+
+    if (typeof secretKey !== 'string' || !(await bcrypt.compare(secretKey.trim(), quiz.answerKeySecretHash))) {
+      return res.status(400).json({ message: 'Invalid answer-key secret for this quiz.' });
     }
 
     quiz.isAnswerKeyUnlocked = true;
     quiz.answerKeyUnlockedAt = new Date();
     await quiz.save();
 
-    res.json({ message: 'Answer key unlocked. Players can now see correct answers.', quiz });
+    res.json({
+      message: 'Answer key unlocked. Players can now see correct answers.',
+      quiz: sanitizeQuizForAdmins(quiz)
+    });
   } catch (error) {
     if (error instanceof mongoose.Error.CastError) {
       return res.status(404).json({ message: 'Quiz not found.' });
@@ -173,7 +218,7 @@ router.post('/:id/answer-key/unlock', requireAuth, requireRole('admin'), async (
 
 router.post('/:id/answer-key/lock', requireAuth, requireRole('admin'), async (req, res, next) => {
   try {
-    const quiz = await Quiz.findById(req.params.id);
+    const quiz = await Quiz.findById(req.params.id).select('+answerKeySecretHash');
 
     if (!quiz) {
       return res.status(404).json({ message: 'Quiz not found.' });
@@ -183,7 +228,10 @@ router.post('/:id/answer-key/lock', requireAuth, requireRole('admin'), async (re
     quiz.answerKeyUnlockedAt = null;
     await quiz.save();
 
-    res.json({ message: 'Answer key locked. Correct answers are hidden from players.', quiz });
+    res.json({
+      message: 'Answer key locked. Correct answers are hidden from players.',
+      quiz: sanitizeQuizForAdmins(quiz)
+    });
   } catch (error) {
     if (error instanceof mongoose.Error.CastError) {
       return res.status(404).json({ message: 'Quiz not found.' });

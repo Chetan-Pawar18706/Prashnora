@@ -26,7 +26,7 @@ interface QuestionUiState {
         </p>
         <div class="already-attempted-actions">
           <a
-            *ngIf="existingAttemptId()"
+            *ngIf="existingAttemptId() && quiz()?.isAnswerKeyUnlocked"
             [routerLink]="['/attempts', existingAttemptId(), 'review']"
             class="primary-button"
           >
@@ -1303,6 +1303,5 @@ export class QuizPlayPageComponent implements OnDestroy {
     }
   }
 }
-
 
 

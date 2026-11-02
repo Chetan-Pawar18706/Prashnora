@@ -16,7 +16,7 @@ interface RecentAttempt {
   skippedCount?: number;
   submittedAt: string;
   user: { _id: string; name: string };
-  quiz: { _id: string; title: string; category: string; difficulty: string };
+  quiz: { _id: string; title: string; category: string; difficulty: string; isAnswerKeyUnlocked?: boolean };
 }
 
 @Component({
@@ -197,14 +197,31 @@ interface RecentAttempt {
                 <ng-template #lockedAnswerKey>
                   <input
                     type="password"
-                    placeholder="Admin secret key"
+                    placeholder="This quiz's secret"
                     autocomplete="off"
                     [value]="answerKeyValue(quiz._id)"
                     (input)="onAnswerKeyInput(quiz._id, $event)"
                   />
+                  <a
+                    *ngIf="quiz.hasAnswerKeySecret === false"
+                    class="answer-key-note"
+                    [routerLink]="['/admin/quizzes', quiz._id, 'edit']"
+                  >
+                    Set this quiz's secret in Edit Quiz first.
+                  </a>
                   <button class="secondary-button" type="button" (click)="unlockAnswerKey(quiz)" [disabled]="unlockingQuizId() === quiz._id">
                     {{ unlockingQuizId() === quiz._id ? 'Unlocking...' : 'Unlock Answers' }}
                   </button>
+                  <span
+                    *ngIf="answerKeyFeedback()[quiz._id] as feedback"
+                    class="answer-key-feedback"
+                    [class.answer-key-feedback-success]="feedback.type === 'success'"
+                    [class.answer-key-feedback-error]="feedback.type === 'error'"
+                    [class.answer-key-feedback-pending]="feedback.type === 'pending'"
+                    role="status"
+                  >
+                    {{ feedback.message }}
+                  </span>
                 </ng-template>
               </div>
             </div>
@@ -316,7 +333,7 @@ interface RecentAttempt {
             </div>
 
             <div class="attempt-actions">
-              <a class="ghost-button view-answers-link attempt-view-btn" [routerLink]="['/admin/attempts', item._id, 'review']">
+              <a *ngIf="item.quiz.isAnswerKeyUnlocked" class="ghost-button view-answers-link attempt-view-btn" [routerLink]="['/admin/attempts', item._id, 'review']">
                 View Answers
               </a>
               <button class="danger-button attempt-delete-btn" type="button" (click)="deleteAttempt(item._id)" [disabled]="deletingAttemptId() === item._id">
@@ -940,6 +957,24 @@ interface RecentAttempt {
         text-align: right;
       }
 
+      .answer-key-feedback {
+        display: block;
+        font-size: 0.82rem;
+        line-height: 1.4;
+      }
+
+      .answer-key-feedback-success {
+        color: var(--success);
+      }
+
+      .answer-key-feedback-error {
+        color: var(--danger);
+      }
+
+      .answer-key-feedback-pending {
+        color: var(--muted);
+      }
+
       .view-answers-link {
         padding: 0.45rem 0.9rem !important;
         font-size: 0.85rem;
@@ -959,6 +994,10 @@ interface RecentAttempt {
         min-height: 128px;
         align-items: center;
         padding: 1.05rem 1.1rem;
+      }
+
+      .dashboard-history-row-admin .attempt-info {
+        gap: 0.45rem;
       }
 
       .dashboard-history-row-player {
@@ -1273,6 +1312,7 @@ export class DashboardPageComponent {
   readonly deletingAttemptId = signal<string | null>(null);
   // Secret-key inputs for unlocking each quiz's answer key (quizId -> input value)
   readonly answerKeyInputs = signal<Record<string, string>>({});
+  readonly answerKeyFeedback = signal<Record<string, { type: 'pending' | 'success' | 'error'; message: string }>>({});
   // Tracks which quiz answer key is being unlocked/locked - prevents duplicate requests
   readonly unlockingQuizId = signal<string | null>(null);
   readonly lockingQuizId = signal<string | null>(null);
@@ -1524,6 +1564,11 @@ export class DashboardPageComponent {
   onAnswerKeyInput(quizId: string, event: Event): void {
     const value = (event.target as HTMLInputElement).value;
     this.answerKeyInputs.update((inputs) => ({ ...inputs, [quizId]: value }));
+    this.answerKeyFeedback.update((feedback) => {
+      const nextFeedback = { ...feedback };
+      delete nextFeedback[quizId];
+      return nextFeedback;
+    });
   }
 
   unlockAnswerKey(quiz: Quiz): void {
@@ -1533,16 +1578,26 @@ export class DashboardPageComponent {
 
     const secretKey = this.answerKeyValue(quiz._id).trim();
     if (!secretKey) {
-      this.actionError.set('Enter the admin secret key to unlock the answers.');
+      this.actionError.set('Enter this quiz’s unique answer-key secret to unlock its answers.');
       return;
     }
 
     this.actionError.set('');
+    this.answerKeyFeedback.update((feedback) => ({
+      ...feedback,
+      [quiz._id]: { type: 'pending', message: 'Checking this quiz’s secret…' }
+    }));
     this.unlockingQuizId.set(quiz._id);
 
     this.quizService.unlockAnswerKey(quiz._id, secretKey).subscribe({
       next: ({ quiz: updatedQuiz }) => {
-        this.quizzes.update((quizzes) => quizzes.map((item) => (item._id === updatedQuiz._id ? updatedQuiz : item)));
+        const unlockedQuiz = { ...updatedQuiz, isAnswerKeyUnlocked: true };
+        this.quizzes.update((quizzes) => quizzes.map((item) => (item._id === unlockedQuiz._id ? unlockedQuiz : item)));
+        this.setRecentQuizUnlockState(unlockedQuiz._id, true);
+        this.answerKeyFeedback.update((feedback) => ({
+          ...feedback,
+          [quiz._id]: { type: 'success', message: 'Answer key unlocked for this quiz.' }
+        }));
         this.answerKeyInputs.update((inputs) => {
           const nextInputs = { ...inputs };
           delete nextInputs[quiz._id];
@@ -1551,7 +1606,12 @@ export class DashboardPageComponent {
         this.unlockingQuizId.set(null);
       },
       error: (error: any) => {
-        this.actionError.set(error.error?.message ?? 'Unable to unlock the answer key.');
+        const message = error.error?.message ?? 'Unable to unlock the answer key. Check that the backend is running the latest code.';
+        this.actionError.set(message);
+        this.answerKeyFeedback.update((feedback) => ({
+          ...feedback,
+          [quiz._id]: { type: 'error', message }
+        }));
         this.unlockingQuizId.set(null);
       }
     });
@@ -1568,6 +1628,7 @@ export class DashboardPageComponent {
     this.quizService.lockAnswerKey(quiz._id).subscribe({
       next: ({ quiz: updatedQuiz }) => {
         this.quizzes.update((quizzes) => quizzes.map((item) => (item._id === updatedQuiz._id ? updatedQuiz : item)));
+        this.setRecentQuizUnlockState(updatedQuiz._id, updatedQuiz.isAnswerKeyUnlocked === true);
         this.lockingQuizId.set(null);
       },
       error: (error: any) => {
@@ -1575,6 +1636,16 @@ export class DashboardPageComponent {
         this.lockingQuizId.set(null);
       }
     });
+  }
+
+  private setRecentQuizUnlockState(quizId: string, isUnlocked: boolean): void {
+    this.recentAttempts.update((attempts) =>
+      attempts.map((attempt) =>
+        attempt.quiz._id === quizId
+          ? { ...attempt, quiz: { ...attempt.quiz, isAnswerKeyUnlocked: isUnlocked } }
+          : attempt
+      )
+    );
   }
 
   // Deletes a quiz entirely (admin only)

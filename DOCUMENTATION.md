@@ -58,7 +58,7 @@ Prashnora is a comprehensive quiz management and assessment platform developed t
 ✅ **Answer Review & Release**
 - Admin-only per-candidate answer review from Recent Attempts
 - Selected answer, correct answer, marks, and explanation
-- Secret-key controlled answer-key release for players
+- Per-quiz secret-key controlled answer-key release; secrets are stored as hashes
 
 ✅ **Responsive Design**
 - Modern Angular 18 frontend
@@ -1408,4 +1408,3 @@ I confirm that:
 *This comprehensive documentation provides complete information about the Prashnora project development, architecture, testing, and deployment recommendations. It serves as a reference for developers, stakeholders, and academic evaluation.*
 
 ---
-

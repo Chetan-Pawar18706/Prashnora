@@ -98,6 +98,10 @@ const quizSchema = new mongoose.Schema(
       type: Boolean,
       default: false
     },
+    answerKeySecretHash: {
+      type: String,
+      select: false
+    },
     answerKeyUnlockedAt: {
       type: Date,
       default: null

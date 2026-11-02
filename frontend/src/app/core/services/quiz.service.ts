@@ -4,6 +4,8 @@ import { AttemptHistory, AttemptReview, Quiz } from '../models/quiz.model';
 
 const API_URL = 'http://localhost:5000/api';
 
+type QuizWritePayload = Partial<Quiz> & { answerKeySecret?: string };
+
 @Injectable({ providedIn: 'root' })
 export class QuizService {
   private readonly http = inject(HttpClient);
@@ -20,11 +22,11 @@ export class QuizService {
     return this.http.get<{ quiz: Quiz }>(`${API_URL}/quizzes/${id}`);
   }
 
-  createQuiz(payload: Partial<Quiz>) {
+  createQuiz(payload: QuizWritePayload) {
     return this.http.post<{ quiz: Quiz }>(`${API_URL}/quizzes`, payload);
   }
 
-  updateQuiz(id: string, payload: Partial<Quiz>) {
+  updateQuiz(id: string, payload: QuizWritePayload) {
     return this.http.patch<{ quiz: Quiz }>(`${API_URL}/quizzes/${id}`, payload);
   }
 
@@ -40,7 +42,10 @@ export class QuizService {
   }
 
   getAttemptReview(attemptId: string) {
-    return this.http.get<AttemptReview>(`${API_URL}/attempts/${attemptId}/review`);
+    return this.http.get<AttemptReview>(`${API_URL}/attempts/${attemptId}/review`, {
+      headers: { 'Cache-Control': 'no-cache' },
+      params: { _: Date.now() }
+    });
   }
 
   unlockAnswerKey(quizId: string, secretKey: string) {
@@ -66,7 +71,7 @@ export class QuizService {
         skippedCount?: number;
         submittedAt: string;
         user: { _id: string; name: string };
-        quiz: { _id: string; title: string; category: string; difficulty: string };
+        quiz: { _id: string; title: string; category: string; difficulty: string; isAnswerKeyUnlocked?: boolean };
       }>;
     }>(`${API_URL}/attempts/admin/overview`);
   }

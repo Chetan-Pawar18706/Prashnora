@@ -69,6 +69,27 @@ type EditorQuestion = {
           <textarea rows="4" formControlName="description"></textarea>
         </label>
 
+        <label>
+          {{ quizId() ? 'Quiz answer-key secret' : 'Unique quiz answer-key secret' }}
+          <input
+            type="password"
+            formControlName="answerKeySecret"
+            autocomplete="new-password"
+            minlength="12"
+            maxlength="72"
+            [placeholder]="quizId() ? 'Leave blank to keep the current secret' : 'At least 12 characters'"
+          />
+          <span class="muted" *ngIf="!quizId()">
+            Set a unique secret for this quiz. You will need it to unlock answers from the dashboard.
+          </span>
+          <span class="muted" *ngIf="quizId() && existingAnswerSecretConfigured()">
+            Enter a new secret only to replace the current one. Leave blank to keep it.
+          </span>
+          <span class="muted" *ngIf="quizId() && !existingAnswerSecretConfigured()">
+            This quiz needs its own secret before its answer key can be unlocked. Use at least 12 characters.
+          </span>
+        </label>
+
         <div formArrayName="questions" class="stack">
           <article class="question-card" *ngFor="let question of questionForms.controls; let questionIndex = index" [formGroupName]="questionIndex">
             <div class="section-heading">
@@ -127,6 +148,7 @@ export class QuizEditorPageComponent {
   readonly saving = signal(false);
   readonly loadingQuiz = signal(false);
   readonly quizId = signal<string | null>(this.route.snapshot.paramMap.get('id'));
+  readonly existingAnswerSecretConfigured = signal(false);
 
   readonly form = this.formBuilder.group({
     title: ['', Validators.required],
@@ -135,6 +157,12 @@ export class QuizEditorPageComponent {
     category: ['', Validators.required],
     difficulty: ['Beginner', Validators.required],
     durationInMinutes: [15, [Validators.required, Validators.min(1)]],
+    answerKeySecret: [
+      '',
+      this.quizId()
+        ? [Validators.minLength(12), Validators.maxLength(72)]
+        : [Validators.required, Validators.minLength(12), Validators.maxLength(72)]
+    ],
     isPublished: [true],
     questions: this.formBuilder.array([this.createQuestionGroup()])
   });
@@ -207,6 +235,11 @@ export class QuizEditorPageComponent {
     this.quizService.getQuizById(id).subscribe({
       next: ({ quiz }) => {
         this.loadingQuiz.set(false);
+        this.existingAnswerSecretConfigured.set(quiz.hasAnswerKeySecret === true);
+        if (!quiz.hasAnswerKeySecret) {
+          this.form.controls.answerKeySecret.addValidators(Validators.required);
+          this.form.controls.answerKeySecret.updateValueAndValidity();
+        }
         this.form.patchValue({
           title: quiz.title,
           slug: quiz.slug,
@@ -256,9 +289,11 @@ export class QuizEditorPageComponent {
       return;
     }
 
-    const payload: Partial<Quiz> = {
-      ...rawValue,
+    const { answerKeySecret, ...quizFields } = rawValue;
+    const payload: Partial<Quiz> & { answerKeySecret?: string } = {
+      ...quizFields,
       difficulty: rawValue.difficulty as Quiz['difficulty'],
+      answerKeySecret: answerKeySecret.trim() || undefined,
       questions: rawValue.questions.map((question) => ({
         questionText: question.questionText,
         explanation: question.explanation,
@@ -286,4 +321,3 @@ export class QuizEditorPageComponent {
     });
   }
 }
-

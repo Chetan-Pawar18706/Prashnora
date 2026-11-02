@@ -143,7 +143,7 @@ router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), asyn
 router.get('/me/history', requireAuth, async (req, res, next) => {
   try {
     const attempts = await Attempt.find({ user: req.user._id })
-      .populate('quiz', '_id title category difficulty')
+      .populate({ path: 'quiz', select: '_id title category difficulty isAnswerKeyUnlocked +answerKeySecretHash' })
       .select('_id score maxScore percentage correctCount wrongCount skippedCount submittedAt quiz user')
       .sort({ submittedAt: -1 });
 
@@ -161,7 +161,8 @@ router.get('/me/history', requireAuth, async (req, res, next) => {
         _id: attempt.quiz?._id ?? null,
         title: attempt.quiz?.title || 'Unknown Quiz',
         category: attempt.quiz?.category || 'N/A',
-        difficulty: attempt.quiz?.difficulty || 'N/A'
+        difficulty: attempt.quiz?.difficulty || 'N/A',
+        isAnswerKeyUnlocked: Boolean(attempt.quiz?.answerKeySecretHash && attempt.quiz?.isAnswerKeyUnlocked)
       }
     }));
 
@@ -179,7 +180,7 @@ router.get('/admin/overview', requireAuth, requireRole('admin'), async (req, res
       Quiz.countDocuments(),
       Attempt.find()
         .populate('user', 'name email')
-        .populate('quiz', '_id title category difficulty')
+        .populate({ path: 'quiz', select: '_id title category difficulty isAnswerKeyUnlocked +answerKeySecretHash' })
         .select('_id score maxScore percentage correctCount wrongCount skippedCount submittedAt user quiz')
         .sort({ submittedAt: -1 })
         .limit(50)
@@ -206,7 +207,8 @@ router.get('/admin/overview', requireAuth, requireRole('admin'), async (req, res
           _id: attempt.quiz._id,
           title: attempt.quiz.title || 'Unknown Quiz',
           category: attempt.quiz.category || 'N/A',
-          difficulty: attempt.quiz.difficulty || 'N/A'
+          difficulty: attempt.quiz.difficulty || 'N/A',
+          isAnswerKeyUnlocked: Boolean(attempt.quiz.answerKeySecretHash && attempt.quiz.isAnswerKeyUnlocked)
         }
       }));
 
@@ -225,11 +227,12 @@ router.get('/admin/overview', requireAuth, requireRole('admin'), async (req, res
 
 // Detailed, per-question review of a single attempt.
 // Correct answers and explanations are only returned once the admin has
-// unlocked the quiz answer key (admins always see the full review).
+// unlocked the answer key for that specific quiz.
 router.get('/:id/review', requireAuth, async (req, res, next) => {
   try {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     const attempt = await Attempt.findById(req.params.id)
-      .populate('quiz')
+      .populate({ path: 'quiz', select: '+answerKeySecretHash' })
       .populate('user', 'name email');
 
     if (!attempt) {
@@ -248,7 +251,10 @@ router.get('/:id/review', requireAuth, async (req, res, next) => {
     }
 
     const quiz = attempt.quiz;
-    const answerKeyUnlocked = isAdmin || Boolean(quiz.isAnswerKeyUnlocked);
+    const answerKeyUnlocked =
+      typeof quiz.answerKeySecretHash === 'string' &&
+      quiz.answerKeySecretHash.length > 0 &&
+      quiz.isAnswerKeyUnlocked === true;
     const answersByQuestion = new Map(
       attempt.answers.map((answer) => [String(answer.questionId), answer])
     );
