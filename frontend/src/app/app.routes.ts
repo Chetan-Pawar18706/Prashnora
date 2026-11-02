@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { AttemptReviewPageComponent } from './pages/attempt-review-page/attempt-review-page.component';
 import { AuthPageComponent } from './pages/auth-page/auth-page.component';
 import { DashboardPageComponent } from './pages/dashboard-page/dashboard-page.component';
 import { HomePageComponent } from './pages/home-page/home-page.component';
@@ -13,6 +14,7 @@ export const routes: Routes = [
   { path: 'register', component: AuthPageComponent, data: { mode: 'register' } },
   { path: 'dashboard', component: DashboardPageComponent, canActivate: [authGuard] },
   { path: 'quiz/:id', component: QuizPlayPageComponent, canActivate: [authGuard] },
+  { path: 'attempts/:id/review', component: AttemptReviewPageComponent, canActivate: [authGuard] },
   { path: 'admin/quizzes/new', component: QuizEditorPageComponent, canActivate: [authGuard, adminGuard] },
   { path: 'admin/quizzes/:id/edit', component: QuizEditorPageComponent, canActivate: [authGuard, adminGuard] },
   { path: '**', redirectTo: '' }

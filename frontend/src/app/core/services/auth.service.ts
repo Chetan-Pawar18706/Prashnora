@@ -13,8 +13,8 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
 
-  readonly token = signal<string | null>(localStorage.getItem(TOKEN_KEY));
-  readonly currentUser = signal<User | null>(this.readStoredUser());
+  readonly token = signal<string | null>(this.readStoredToken());
+  readonly currentUser = signal<User | null>(this.token() ? this.readStoredUser() : null);
   readonly isAuthenticated = computed(() => Boolean(this.token()));
   readonly isAdmin = computed(() => this.currentUser()?.role === 'admin');
   readonly beforeLogout = signal(false); // Signal for before-logout event
@@ -50,12 +50,29 @@ export class AuthService {
   // Method to complete logout after cleanup (called by quiz component after auto-submit)
   completeLogout(): void {
     console.log('🚪 Completing logout...');
+    this.clearSession();
+    this.router.navigateByUrl('/');
+  }
+
+  // Clears the locally stored session without navigating.
+  clearSession(): void {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     this.token.set(null);
     this.currentUser.set(null);
     this.beforeLogout.set(false);
-    this.router.navigateByUrl('/');
+  }
+
+  // Called when the API rejects the stored token (expired or invalid).
+  // Clears the session and sends the user back to the login page.
+  handleUnauthorizedSession(): void {
+    if (!this.token()) {
+      return;
+    }
+
+    console.warn('Session expired or invalid. Please log in again.');
+    this.clearSession();
+    this.router.navigateByUrl('/login');
   }
 
   private persistAuth(response: AuthResponse) {
@@ -63,6 +80,34 @@ export class AuthService {
     localStorage.setItem(USER_KEY, JSON.stringify(response.user));
     this.token.set(response.token);
     this.currentUser.set(response.user);
+  }
+
+  private readStoredToken(): string | null {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) {
+      return null;
+    }
+
+    if (this.isTokenExpired(token)) {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+      return null;
+    }
+
+    return token;
+  }
+
+  private isTokenExpired(token: string): boolean {
+    try {
+      const payload = token.split('.')[1];
+      const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+      const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+      const decoded = JSON.parse(atob(padded)) as { exp?: number };
+
+      return typeof decoded.exp !== 'number' || decoded.exp * 1000 <= Date.now();
+    } catch {
+      return true;
+    }
   }
 
   private readStoredUser(): User | null {

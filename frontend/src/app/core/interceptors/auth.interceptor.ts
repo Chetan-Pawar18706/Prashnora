@@ -1,5 +1,6 @@
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { catchError, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
@@ -15,6 +16,16 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       setHeaders: {
         Authorization: `Bearer ${token}`
       }
+    })
+  ).pipe(
+    catchError((error: unknown) => {
+      // The stored token is no longer accepted by the API (expired/invalid).
+      // Clear the local session once and send the user back to login.
+      if (error instanceof HttpErrorResponse && error.status === 401) {
+        authService.handleUnauthorizedSession();
+      }
+
+      return throwError(() => error);
     })
   );
 };

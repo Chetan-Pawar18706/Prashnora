@@ -8,7 +8,7 @@ export interface QuizQuestion {
   _id?: string;
   questionText: string;
   options: QuizOption[];
-  explanation: string;
+  explanation?: string;
   points: number;
   negativePoints: number;
 }
@@ -22,6 +22,8 @@ export interface Quiz {
   difficulty: 'Beginner' | 'Intermediate' | 'Advanced';
   durationInMinutes: number;
   isPublished: boolean;
+  isAnswerKeyUnlocked?: boolean;
+  answerKeyUnlockedAt?: string | null;
   questions: QuizQuestion[];
   createdBy?: {
     name: string;
@@ -44,4 +46,50 @@ export interface AttemptHistory {
     category: string;
     difficulty: string;
   };
+}
+
+export interface AttemptReviewOption {
+  _id: string;
+  text: string;
+}
+
+export interface AttemptReviewQuestion {
+  questionId: string;
+  questionText: string;
+  options: AttemptReviewOption[];
+  selectedOptionId: string | null;
+  selectedOptionText: string | null;
+  correctOptionId?: string | null;
+  correctOptionText?: string | null;
+  isCorrect?: boolean;
+  pointsAwarded?: number;
+  points?: number;
+  negativePoints?: number;
+  explanation?: string;
+}
+
+export interface AttemptReview {
+  attempt: {
+    _id: string;
+    score: number;
+    maxScore: number;
+    percentage: number;
+    correctCount: number;
+    wrongCount: number;
+    skippedCount: number;
+    totalQuestions?: number;
+    attemptedCount?: number;
+    accuracy?: number;
+    marksFromCorrect?: number;
+    negativeMarksLost?: number;
+    submittedAt: string;
+  };
+  quiz: {
+    _id: string;
+    title: string;
+    category: string;
+    difficulty: string;
+  };
+  answerKeyUnlocked: boolean;
+  questions: AttemptReviewQuestion[];
 }

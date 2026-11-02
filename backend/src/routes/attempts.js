@@ -1,4 +1,5 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { Attempt } from '../models/Attempt.js';
 import { Quiz } from '../models/Quiz.js';
@@ -34,6 +35,8 @@ router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), asyn
     let correctCount = 0;
     let wrongCount = 0;
     let skippedCount = 0;
+    let marksFromCorrect = 0;
+    let negativeMarksLost = 0;
 
     quiz.questions.forEach((question) => {
       maxScore += question.points;
@@ -48,8 +51,10 @@ router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), asyn
       // Count results
       if (isCorrect) {
         correctCount++;
+        marksFromCorrect += question.points;
       } else if (hasAttempted) {
         wrongCount++;
+        negativeMarksLost += negativeMarks;
       } else {
         skippedCount++;
       }
@@ -65,6 +70,8 @@ router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), asyn
     });
 
     const percentage = maxScore === 0 ? 0 : Number(((score / maxScore) * 100).toFixed(2));
+    const attemptedCount = correctCount + wrongCount;
+    const accuracy = attemptedCount === 0 ? 0 : Number(((correctCount / attemptedCount) * 100).toFixed(2));
 
     const attempt = await Attempt.create({
       user: req.user._id,
@@ -87,6 +94,11 @@ router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), asyn
         correctCount,
         wrongCount,
         skippedCount,
+        totalQuestions: quiz.questions.length,
+        attemptedCount,
+        accuracy,
+        marksFromCorrect,
+        negativeMarksLost,
         submittedAt: attempt.submittedAt
       }
     });
@@ -113,6 +125,7 @@ router.get('/me/history', requireAuth, async (req, res, next) => {
       skippedCount: attempt.skippedCount || 0,
       submittedAt: attempt.submittedAt,
       quiz: {
+        _id: attempt.quiz?._id ?? null,
         title: attempt.quiz?.title || 'Unknown Quiz',
         category: attempt.quiz?.category || 'N/A',
         difficulty: attempt.quiz?.difficulty || 'N/A'
@@ -173,6 +186,114 @@ router.get('/admin/overview', requireAuth, requireRole('admin'), async (req, res
     });
   } catch (error) {
     console.error('Error in /admin/overview:', error);
+    next(error);
+  }
+});
+
+// Detailed, per-question review of a single attempt.
+// Correct answers and explanations are only returned once the admin has
+// unlocked the quiz answer key (admins always see the full review).
+router.get('/:id/review', requireAuth, async (req, res, next) => {
+  try {
+    const attempt = await Attempt.findById(req.params.id).populate('quiz');
+
+    if (!attempt) {
+      return res.status(404).json({ message: 'Attempt not found.' });
+    }
+
+    const isOwner = String(attempt.user) === String(req.user._id);
+    const isAdmin = req.user.role === 'admin';
+
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({ message: 'You do not have permission to view this attempt.' });
+    }
+
+    if (!attempt.quiz) {
+      return res.status(404).json({ message: 'Quiz not found for this attempt.' });
+    }
+
+    const quiz = attempt.quiz;
+    const answerKeyUnlocked = isAdmin || Boolean(quiz.isAnswerKeyUnlocked);
+    const answersByQuestion = new Map(
+      attempt.answers.map((answer) => [String(answer.questionId), answer])
+    );
+    const correctCount = attempt.correctCount ?? 0;
+    const attemptedCount = attempt.answers.length;
+    const marksFromCorrect = attempt.answers.reduce(
+      (total, answer) => total + (answer.isCorrect ? Number(answer.pointsAwarded) || 0 : 0),
+      0
+    );
+    const negativeMarksLost = attempt.answers.reduce(
+      (total, answer) =>
+        total + (!answer.isCorrect && Number(answer.pointsAwarded) < 0 ? Math.abs(Number(answer.pointsAwarded)) : 0),
+      0
+    );
+    const accuracy = attemptedCount === 0 ? 0 : Number(((correctCount / attemptedCount) * 100).toFixed(2));
+
+    const questions = quiz.questions.map((question) => {
+      const correctOption = question.options.find((option) => option.isCorrect);
+      const answer = answersByQuestion.get(String(question._id));
+      const selectedOption = answer
+        ? question.options.find((option) => String(option._id) === String(answer.selectedOptionId))
+        : null;
+
+      const review = {
+        questionId: question._id,
+        questionText: question.questionText,
+        options: question.options.map((option) => ({
+          _id: option._id,
+          text: option.text
+        })),
+        selectedOptionId: selectedOption?._id ?? null,
+        selectedOptionText: selectedOption?.text ?? null
+      };
+
+      // Keep correct answers and explanations server-side until unlocked.
+      if (!answerKeyUnlocked) {
+        return review;
+      }
+
+      return {
+        ...review,
+        correctOptionId: correctOption?._id ?? null,
+        correctOptionText: correctOption?.text ?? null,
+        isCorrect: Boolean(answer?.isCorrect),
+        pointsAwarded: answer?.pointsAwarded ?? 0,
+        points: question.points,
+        negativePoints: question.negativePoints ?? 0,
+        explanation: question.explanation ?? ''
+      };
+    });
+
+    res.json({
+      attempt: {
+        _id: attempt._id,
+        score: attempt.score,
+        maxScore: attempt.maxScore,
+        percentage: attempt.percentage,
+        correctCount,
+        wrongCount: attempt.wrongCount ?? 0,
+        skippedCount: attempt.skippedCount ?? 0,
+        totalQuestions: quiz.questions.length,
+        attemptedCount,
+        accuracy,
+        marksFromCorrect,
+        negativeMarksLost,
+        submittedAt: attempt.submittedAt
+      },
+      quiz: {
+        _id: quiz._id,
+        title: quiz.title,
+        category: quiz.category,
+        difficulty: quiz.difficulty
+      },
+      answerKeyUnlocked,
+      questions
+    });
+  } catch (error) {
+    if (error instanceof mongoose.Error.CastError) {
+      return res.status(404).json({ message: 'Attempt not found.' });
+    }
     next(error);
   }
 });

@@ -1,9 +1,21 @@
+import crypto from 'crypto';
 import express from 'express';
 import mongoose from 'mongoose';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { Quiz } from '../models/Quiz.js';
 
 const router = express.Router();
+
+function secretKeysMatch(provided, expected) {
+  const providedBuffer = Buffer.from(provided);
+  const expectedBuffer = Buffer.from(expected);
+
+  if (providedBuffer.length !== expectedBuffer.length) {
+    return false;
+  }
+
+  return crypto.timingSafeEqual(providedBuffer, expectedBuffer);
+}
 
 function sanitizeQuizForPlayers(quiz) {
   const data = quiz.toObject ? quiz.toObject() : quiz;
@@ -13,7 +25,6 @@ function sanitizeQuizForPlayers(quiz) {
     questions: data.questions.map((question) => ({
       _id: question._id,
       questionText: question.questionText,
-      explanation: question.explanation,
       points: question.points,
       negativePoints: question.negativePoints ?? 0,
       options: question.options.map((option) => ({
@@ -26,14 +37,15 @@ function sanitizeQuizForPlayers(quiz) {
 
 router.get('/', async (req, res, next) => {
   try {
-    const showAll = req.query.scope === 'all' && req.user?.role === 'admin';
+    const isAdmin = req.user?.role === 'admin';
+    const showAll = req.query.scope === 'all' && isAdmin;
     const filter = showAll ? {} : { isPublished: true };
 
     const quizzes = await Quiz.find(filter)
       .populate('createdBy', 'name email')
       .sort({ createdAt: -1 });
 
-    res.json({ quizzes });
+    res.json({ quizzes: isAdmin ? quizzes : quizzes.map(sanitizeQuizForPlayers) });
   } catch (error) {
     next(error);
   }
@@ -121,6 +133,60 @@ router.patch('/:id', requireAuth, requireRole('admin'), async (req, res, next) =
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).json({ message: 'Slug already exists.' });
+    }
+    next(error);
+  }
+});
+
+router.post('/:id/answer-key/unlock', requireAuth, requireRole('admin'), async (req, res, next) => {
+  try {
+    const configuredSecret = process.env.ANSWER_KEY_SECRET;
+
+    if (!configuredSecret) {
+      return res.status(500).json({ message: 'Answer key secret is not configured on the server.' });
+    }
+
+    const { secretKey } = req.body ?? {};
+
+    if (typeof secretKey !== 'string' || !secretKeysMatch(secretKey, configuredSecret)) {
+      return res.status(401).json({ message: 'Invalid admin secret key.' });
+    }
+
+    const quiz = await Quiz.findById(req.params.id);
+
+    if (!quiz) {
+      return res.status(404).json({ message: 'Quiz not found.' });
+    }
+
+    quiz.isAnswerKeyUnlocked = true;
+    quiz.answerKeyUnlockedAt = new Date();
+    await quiz.save();
+
+    res.json({ message: 'Answer key unlocked. Players can now see correct answers.', quiz });
+  } catch (error) {
+    if (error instanceof mongoose.Error.CastError) {
+      return res.status(404).json({ message: 'Quiz not found.' });
+    }
+    next(error);
+  }
+});
+
+router.post('/:id/answer-key/lock', requireAuth, requireRole('admin'), async (req, res, next) => {
+  try {
+    const quiz = await Quiz.findById(req.params.id);
+
+    if (!quiz) {
+      return res.status(404).json({ message: 'Quiz not found.' });
+    }
+
+    quiz.isAnswerKeyUnlocked = false;
+    quiz.answerKeyUnlockedAt = null;
+    await quiz.save();
+
+    res.json({ message: 'Answer key locked. Correct answers are hidden from players.', quiz });
+  } catch (error) {
+    if (error instanceof mongoose.Error.CastError) {
+      return res.status(404).json({ message: 'Quiz not found.' });
     }
     next(error);
   }

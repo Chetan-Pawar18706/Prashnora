@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { AttemptHistory, Quiz } from '../models/quiz.model';
+import { AttemptHistory, AttemptReview, Quiz } from '../models/quiz.model';
 
 const API_URL = 'http://localhost:5000/api';
 
@@ -37,6 +37,20 @@ export class QuizService {
 
   getAttemptHistory() {
     return this.http.get<{ attempts: AttemptHistory[] }>(`${API_URL}/attempts/me/history`);
+  }
+
+  getAttemptReview(attemptId: string) {
+    return this.http.get<AttemptReview>(`${API_URL}/attempts/${attemptId}/review`);
+  }
+
+  unlockAnswerKey(quizId: string, secretKey: string) {
+    return this.http.post<{ message: string; quiz: Quiz }>(`${API_URL}/quizzes/${quizId}/answer-key/unlock`, {
+      secretKey
+    });
+  }
+
+  lockAnswerKey(quizId: string) {
+    return this.http.post<{ message: string; quiz: Quiz }>(`${API_URL}/quizzes/${quizId}/answer-key/lock`, {});
   }
 
   getAdminOverview() {

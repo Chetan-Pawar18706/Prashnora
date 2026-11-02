@@ -1,9 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, computed, effect, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Quiz } from '../../core/models/quiz.model';
 import { AuthService } from '../../core/services/auth.service';
 import { QuizService } from '../../core/services/quiz.service';
+import { AttemptReviewComponent } from '../../shared/attempt-review/attempt-review.component';
 
 interface QuestionUiState {
   visited: boolean;
@@ -15,7 +16,7 @@ interface QuestionUiState {
 @Component({
   selector: 'app-quiz-play-page',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink, AttemptReviewComponent],
   template: `
     <section class="exam-shell" *ngIf="alreadyAttempted(); else quizContainer">
       <div class="panel" style="text-align: center; padding: 3rem; margin: 2rem;">
@@ -23,9 +24,16 @@ interface QuestionUiState {
         <p style="font-size: 1.1rem; margin-bottom: 1.5rem;">
           You have already attempted this quiz. Only one attempt per quiz is allowed.
         </p>
-        <a href="/dashboard" class="primary-button" style="display: inline-block;">
-          Return to Dashboard
-        </a>
+        <div class="already-attempted-actions">
+          <a
+            *ngIf="existingAttemptId()"
+            [routerLink]="['/attempts', existingAttemptId(), 'review']"
+            class="primary-button"
+          >
+            View Answers
+          </a>
+          <a routerLink="/dashboard" class="secondary-button">Return to Dashboard</a>
+        </div>
       </div>
     </section>
 
@@ -140,25 +148,94 @@ interface QuestionUiState {
 
     <ng-template #resultState>
       <section class="panel result-panel">
-        <span class="eyebrow">Result</span>
-        <h2>{{ result()!.percentage }}%</h2>
-        <p>You scored {{ result()!.score }} out of {{ result()!.maxScore }}.</p>
-        
+        <div class="result-hero">
+          <div class="score-ring" [style.background]="scoreRingBackground()">
+            <div class="score-ring-inner">
+              <strong>{{ result()!.percentage }}%</strong>
+              <span>Score</span>
+            </div>
+          </div>
+
+          <div class="result-hero-copy">
+            <span class="eyebrow">Exam Result</span>
+            <h2>{{ quiz()?.title }}</h2>
+            <p class="result-remark">{{ gradeRemark() }}</p>
+            <div class="result-hero-meta">
+              <span class="grade-badge" [ngClass]="gradeClass()">Grade {{ gradeLabel() }}</span>
+              <span class="result-score-line">
+                <strong>{{ result()!.score }}</strong> / {{ result()!.maxScore }} marks
+              </span>
+            </div>
+          </div>
+        </div>
+
         <div class="result-breakdown">
           <div class="result-stat">
             <span class="result-label">Correct</span>
-            <strong class="result-value result-correct">{{ (result()?.correctCount) ?? 0 }}</strong>
+            <strong class="result-value result-correct">{{ result()!.correctCount }}</strong>
+            <span class="result-sub">questions</span>
           </div>
           <div class="result-stat">
             <span class="result-label">Wrong</span>
-            <strong class="result-value result-wrong">{{ (result()?.wrongCount) ?? 0 }}</strong>
+            <strong class="result-value result-wrong">{{ result()!.wrongCount }}</strong>
+            <span class="result-sub">questions</span>
           </div>
           <div class="result-stat">
             <span class="result-label">Skipped</span>
-            <strong class="result-value result-skipped">{{ (result()?.skippedCount) ?? 0 }}</strong>
+            <strong class="result-value result-skipped">{{ result()!.skippedCount }}</strong>
+            <span class="result-sub">questions</span>
+          </div>
+          <div class="result-stat">
+            <span class="result-label">Accuracy</span>
+            <strong class="result-value result-accuracy">{{ accuracy() }}%</strong>
+            <span class="result-sub">of attempted</span>
           </div>
         </div>
-        
+
+        <div class="result-distribution">
+          <div class="distribution-bar" aria-hidden="true">
+            <span class="distribution-segment distribution-correct" [style.width.%]="correctShare()"></span>
+            <span class="distribution-segment distribution-wrong" [style.width.%]="wrongShare()"></span>
+            <span class="distribution-segment distribution-skipped" [style.width.%]="skippedShare()"></span>
+          </div>
+          <div class="distribution-legend">
+            <span><i class="legend-dot legend-dot-correct"></i>Correct {{ result()!.correctCount }}</span>
+            <span><i class="legend-dot legend-dot-wrong"></i>Wrong {{ result()!.wrongCount }}</span>
+            <span><i class="legend-dot legend-dot-skipped"></i>Skipped {{ result()!.skippedCount }}</span>
+          </div>
+        </div>
+
+        <div class="result-details">
+          <div class="result-detail-row">
+            <span>Total questions</span>
+            <strong>{{ result()!.totalQuestions ?? totalQuestions() }}</strong>
+          </div>
+          <div class="result-detail-row">
+            <span>Attempted</span>
+            <strong>{{ attemptedCount() }} of {{ result()!.totalQuestions ?? totalQuestions() }}</strong>
+          </div>
+          <div class="result-detail-row">
+            <span>Marks from correct answers</span>
+            <strong class="result-correct">{{ result()!.marksFromCorrect ?? 0 }}</strong>
+          </div>
+          <div class="result-detail-row">
+            <span>Negative marks lost</span>
+            <strong class="result-wrong">{{ result()!.negativeMarksLost ?? 0 }}</strong>
+          </div>
+          <div class="result-detail-row">
+            <span>Final score</span>
+            <strong>{{ result()!.score }} / {{ result()!.maxScore }}</strong>
+          </div>
+          <div class="result-detail-row">
+            <span>Exam duration</span>
+            <strong>{{ quiz()?.durationInMinutes }} min</strong>
+          </div>
+          <div class="result-detail-row">
+            <span>Submitted</span>
+            <strong>{{ result()!.submittedAt | date: 'medium' }}</strong>
+          </div>
+        </div>
+
         <!-- Result Actions -->
         <div class="result-actions">
           <a href="/dashboard" class="primary-button">Back to Dashboard</a>
@@ -167,6 +244,8 @@ interface QuestionUiState {
           </button>
         </div>
       </section>
+
+      <app-attempt-review *ngIf="result()?.id" [attemptId]="result()!.id"></app-attempt-review>
     </ng-template>
     </ng-template>
 
@@ -435,14 +514,127 @@ interface QuestionUiState {
       }
 
       .result-panel {
-        max-width: 520px;
+        width: 100%;
+        max-width: 820px;
+        margin: 0 auto;
+      }
+
+      app-attempt-review {
+        display: block;
+        width: 100%;
+        max-width: 820px;
+        margin: 0 auto;
+      }
+
+      .result-hero {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        flex-wrap: wrap;
+      }
+
+      .score-ring {
+        display: grid;
+        place-items: center;
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        flex: 0 0 auto;
+        box-shadow: 0 14px 30px rgba(239, 124, 83, 0.18);
+      }
+
+      .score-ring-inner {
+        display: grid;
+        place-items: center;
+        align-content: center;
+        gap: 0.15rem;
+        width: 118px;
+        height: 118px;
+        border-radius: 50%;
+        background: var(--surface-strong);
+      }
+
+      .score-ring-inner strong {
+        font-size: 1.7rem;
+        line-height: 1;
+      }
+
+      .score-ring-inner span {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--muted);
+        font-weight: 700;
+      }
+
+      .result-hero-copy {
+        display: grid;
+        gap: 0.45rem;
+        flex: 1 1 260px;
+      }
+
+      .result-hero-copy h2 {
+        margin: 0;
+        font-size: 1.45rem;
+      }
+
+      .result-remark {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.55;
+      }
+
+      .result-hero-meta {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        flex-wrap: wrap;
+      }
+
+      .result-score-line {
+        color: var(--muted);
+        font-size: 0.98rem;
+      }
+
+      .result-score-line strong {
+        font-size: 1.35rem;
+        color: var(--text);
+      }
+
+      .grade-badge {
+        padding: 0.4rem 0.85rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      .grade-excellent {
+        background: rgba(11, 139, 97, 0.16);
+        color: var(--success);
+      }
+
+      .grade-good {
+        background: rgba(239, 124, 83, 0.16);
+        color: var(--accent-dark);
+      }
+
+      .grade-average {
+        background: rgba(198, 147, 38, 0.18);
+        color: #a46c00;
+      }
+
+      .grade-low {
+        background: rgba(179, 65, 53, 0.14);
+        color: var(--danger);
       }
 
       .result-breakdown {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(4, 1fr);
         gap: 1rem;
-        margin: 1.5rem 0;
+        margin: 0;
         padding: 1.25rem;
         background: rgba(255, 255, 255, 0.5);
         border-radius: 16px;
@@ -452,11 +644,12 @@ interface QuestionUiState {
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 0.5rem;
+        gap: 0.35rem;
+        text-align: center;
       }
 
       .result-label {
-        font-size: 0.85rem;
+        font-size: 0.8rem;
         text-transform: uppercase;
         letter-spacing: 0.08em;
         color: var(--muted);
@@ -464,8 +657,14 @@ interface QuestionUiState {
       }
 
       .result-value {
-        font-size: 1.75rem;
+        font-size: 1.65rem;
         font-weight: 800;
+        line-height: 1.1;
+      }
+
+      .result-sub {
+        font-size: 0.72rem;
+        color: var(--muted);
       }
 
       .result-correct {
@@ -480,10 +679,115 @@ interface QuestionUiState {
         color: #6aa9ff;
       }
 
+      .result-accuracy {
+        color: var(--accent-dark);
+      }
+
+      .result-distribution {
+        display: grid;
+        gap: 0.65rem;
+      }
+
+      .distribution-bar {
+        display: flex;
+        height: 12px;
+        border-radius: 999px;
+        overflow: hidden;
+        background: rgba(31, 41, 51, 0.08);
+      }
+
+      .distribution-segment {
+        display: block;
+        height: 100%;
+      }
+
+      .distribution-correct {
+        background: #58b368;
+      }
+
+      .distribution-wrong {
+        background: #ef6b63;
+      }
+
+      .distribution-skipped {
+        background: #6aa9ff;
+      }
+
+      .distribution-legend {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        font-size: 0.82rem;
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      .distribution-legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+
+      .legend-dot {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+      }
+
+      .legend-dot-correct {
+        background: #58b368;
+      }
+
+      .legend-dot-wrong {
+        background: #ef6b63;
+      }
+
+      .legend-dot-skipped {
+        background: #6aa9ff;
+      }
+
+      .result-details {
+        display: grid;
+        gap: 0.15rem;
+        padding: 1rem 1.1rem;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.5);
+      }
+
+      .result-detail-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+        padding: 0.5rem 0;
+        border-bottom: 1px dashed rgba(31, 41, 51, 0.08);
+        font-size: 0.92rem;
+      }
+
+      .result-detail-row:last-child {
+        border-bottom: none;
+      }
+
+      .result-detail-row span {
+        color: var(--muted);
+      }
+
+      .result-detail-row strong {
+        text-align: right;
+      }
+
       .result-actions {
         display: flex;
         gap: 1rem;
-        margin-top: 2rem;
+        margin-top: 0.25rem;
+        flex-wrap: wrap;
+      }
+
+      .already-attempted-actions {
+        display: flex;
+        gap: 0.75rem;
+        justify-content: center;
         flex-wrap: wrap;
       }
 
@@ -491,6 +795,35 @@ interface QuestionUiState {
       .result-actions a {
         flex: 1;
         min-width: 150px;
+      }
+
+      @media (max-width: 700px) {
+        .result-hero {
+          justify-content: center;
+          text-align: center;
+        }
+
+        .result-hero-copy {
+          justify-items: center;
+        }
+
+        .result-hero-meta {
+          justify-content: center;
+        }
+
+        .result-breakdown {
+          grid-template-columns: repeat(2, 1fr);
+        }
+
+        .score-ring {
+          width: 132px;
+          height: 132px;
+        }
+
+        .score-ring-inner {
+          width: 104px;
+          height: 104px;
+        }
       }
 
       @media (max-width: 1024px) {
@@ -546,7 +879,21 @@ export class QuizPlayPageComponent implements OnDestroy {
   private timerInterval: ReturnType<typeof setInterval> | null = null;
 
   readonly quiz = signal<Quiz | null>(null);
-  readonly result = signal<{ score: number; maxScore: number; percentage: number; correctCount: number; wrongCount: number; skippedCount: number; submittedAt: string } | null>(null);
+  readonly result = signal<{
+    id: string;
+    score: number;
+    maxScore: number;
+    percentage: number;
+    correctCount: number;
+    wrongCount: number;
+    skippedCount: number;
+    totalQuestions?: number;
+    attemptedCount?: number;
+    accuracy?: number;
+    marksFromCorrect?: number;
+    negativeMarksLost?: number;
+    submittedAt: string;
+  } | null>(null);
   readonly isSubmitting = signal(false);
   readonly timeLeftInSeconds = signal(0);
   readonly currentQuestionIndex = signal(0);
@@ -554,8 +901,67 @@ export class QuizPlayPageComponent implements OnDestroy {
   readonly answers = signal<Record<string, string>>({});
   readonly questionStates = signal<QuestionUiState[]>([]);
   readonly alreadyAttempted = signal(false);
+  readonly existingAttemptId = signal<string | null>(null);
   readonly candidateName = computed(() => this.authService.currentUser()?.name ?? 'Candidate');
   readonly totalQuestions = computed(() => this.quiz()?.questions.length ?? 0);
+  readonly attemptedCount = computed(() => {
+    const result = this.result();
+    if (!result) {
+      return 0;
+    }
+
+    return result.attemptedCount ?? result.correctCount + result.wrongCount;
+  });
+  readonly accuracy = computed(() => {
+    const result = this.result();
+    if (!result) {
+      return 0;
+    }
+
+    if (typeof result.accuracy === 'number') {
+      return result.accuracy;
+    }
+
+    const attempted = result.correctCount + result.wrongCount;
+    return attempted === 0 ? 0 : Number(((result.correctCount / attempted) * 100).toFixed(2));
+  });
+  readonly gradeLabel = computed(() => {
+    const percentage = this.result()?.percentage ?? 0;
+
+    if (percentage >= 90) return 'A+';
+    if (percentage >= 80) return 'A';
+    if (percentage >= 70) return 'B+';
+    if (percentage >= 60) return 'B';
+    if (percentage >= 50) return 'C';
+    if (percentage >= 40) return 'D';
+    return 'E';
+  });
+  readonly gradeRemark = computed(() => {
+    const percentage = this.result()?.percentage ?? 0;
+
+    if (percentage >= 90) return 'Outstanding! You have mastered this quiz.';
+    if (percentage >= 80) return 'Excellent work — keep it up!';
+    if (percentage >= 70) return 'Very good performance.';
+    if (percentage >= 60) return 'Good job — a little more practice will help.';
+    if (percentage >= 50) return 'Average performance — review the explanations below.';
+    if (percentage >= 40) return 'You are getting there — revise the weak topics.';
+    return 'Keep practicing — the answer review below will help you improve.';
+  });
+  readonly gradeClass = computed(() => {
+    const percentage = this.result()?.percentage ?? 0;
+
+    if (percentage >= 80) return 'grade-excellent';
+    if (percentage >= 60) return 'grade-good';
+    if (percentage >= 40) return 'grade-average';
+    return 'grade-low';
+  });
+  readonly scoreRingBackground = computed(() => {
+    const percentage = Math.max(0, Math.min(100, this.result()?.percentage ?? 0));
+    return `conic-gradient(var(--accent) ${percentage}%, rgba(31, 41, 51, 0.09) ${percentage}% 100%)`;
+  });
+  readonly correctShare = computed(() => this.distributionShare(this.result()?.correctCount ?? 0));
+  readonly wrongShare = computed(() => this.distributionShare(this.result()?.wrongCount ?? 0));
+  readonly skippedShare = computed(() => this.distributionShare(this.result()?.skippedCount ?? 0));
   readonly currentQuestion = computed(() => this.quiz()?.questions[this.currentQuestionIndex()] ?? null);
   readonly isLastQuestion = computed(() => this.currentQuestionIndex() === this.totalQuestions() - 1);
   readonly reviewButtonLabel = computed(() => {
@@ -587,8 +993,9 @@ export class QuizPlayPageComponent implements OnDestroy {
 
     // Check if quiz has been attempted
     this.quizService.getAttemptHistory().subscribe((response) => {
-      const attemptedQuizIds = new Set(response.attempts.map(attempt => attempt.quiz._id));
-      if (attemptedQuizIds.has(quizId)) {
+      const existingAttempt = response.attempts.find((attempt) => attempt.quiz._id === quizId);
+      if (existingAttempt) {
+        this.existingAttemptId.set(existingAttempt._id);
         this.alreadyAttempted.set(true);
         return;
       }
@@ -814,6 +1221,11 @@ export class QuizPlayPageComponent implements OnDestroy {
   completeLogoutFromResult(): void {
     console.log('🚪 User clicked logout from result page');
     this.authService.completeLogout();
+  }
+
+  private distributionShare(count: number): number {
+    const total = this.result()?.totalQuestions ?? this.totalQuestions();
+    return total === 0 ? 0 : Number(((count / total) * 100).toFixed(2));
   }
 
   ngOnDestroy(): void {

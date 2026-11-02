@@ -175,6 +175,7 @@ interface RecentAttempt {
                 <span>Negative : {{ hasNegativeMarking(quiz) ? 'Yes' : 'No' }}</span>
                 <span>Total Marks: {{ getTotalMarks(quiz) }}</span>
                 <span class="status-badge" [class.status-live]="quiz.isPublished">{{ quiz.isPublished ? 'Published' : 'Draft' }}</span>
+                <span class="status-badge" [class.status-answers-unlocked]="quiz.isAnswerKeyUnlocked">{{ quiz.isAnswerKeyUnlocked ? 'Answers Visible' : 'Answers Locked' }}</span>
               </div>
             </div>
             <div class="quiz-actions quiz-actions-admin">
@@ -186,6 +187,26 @@ interface RecentAttempt {
               <button class="danger-button" type="button" (click)="deleteQuiz(quiz)" [disabled]="deletingQuizId() === quiz._id">
                 {{ deletingQuizId() === quiz._id ? 'Deleting...' : 'Delete' }}
               </button>
+              <div class="answer-key-control">
+                <ng-container *ngIf="quiz.isAnswerKeyUnlocked; else lockedAnswerKey">
+                  <span class="answer-key-note">Correct answers are visible to players.</span>
+                  <button class="ghost-button" type="button" (click)="lockAnswerKey(quiz)" [disabled]="lockingQuizId() === quiz._id">
+                    {{ lockingQuizId() === quiz._id ? 'Locking...' : 'Lock Answers' }}
+                  </button>
+                </ng-container>
+                <ng-template #lockedAnswerKey>
+                  <input
+                    type="password"
+                    placeholder="Admin secret key"
+                    autocomplete="off"
+                    [value]="answerKeyValue(quiz._id)"
+                    (input)="onAnswerKeyInput(quiz._id, $event)"
+                  />
+                  <button class="secondary-button" type="button" (click)="unlockAnswerKey(quiz)" [disabled]="unlockingQuizId() === quiz._id">
+                    {{ unlockingQuizId() === quiz._id ? 'Unlocking...' : 'Unlock Answers' }}
+                  </button>
+                </ng-template>
+              </div>
             </div>
           </div>
         </div>
@@ -287,6 +308,7 @@ interface RecentAttempt {
                   <span class="breakdown-item breakdown-skipped">- {{ item.skippedCount }}</span>
                 </div>
               <span class="muted">{{ formatDate(item.submittedAt) }}</span>
+              <a class="ghost-button view-answers-link" [routerLink]="['/attempts', item._id, 'review']">View Answers</a>
             </div>
             <button class="danger-button" type="button" (click)="deleteAttempt(item._id)" [disabled]="deletingAttemptId() === item._id" class="attempt-delete-btn">
               {{ deletingAttemptId() === item._id ? 'Deleting...' : 'Delete' }}
@@ -443,6 +465,7 @@ interface RecentAttempt {
                   <span class="breakdown-item breakdown-skipped">- {{ attempt.skippedCount }}</span>
                 </div>
                 <span class="muted">{{ formatDate(attempt.submittedAt) }}</span>
+                <a class="ghost-button view-answers-link" [routerLink]="['/attempts', attempt._id, 'review']">View Answers</a>
               </div>
             </div>
           </div>
@@ -527,6 +550,11 @@ interface RecentAttempt {
       .status-live {
         background: rgba(11, 139, 97, 0.14);
         color: var(--success);
+      }
+
+      .status-answers-unlocked {
+        background: rgba(239, 124, 83, 0.16);
+        color: var(--accent-dark);
       }
 
       .dashboard-stats {
@@ -877,6 +905,33 @@ interface RecentAttempt {
         min-width: 140px;
       }
 
+      .answer-key-control {
+        display: grid;
+        gap: 0.5rem;
+        padding: 0.75rem;
+        border-radius: 14px;
+        background: rgba(31, 41, 51, 0.04);
+        border: 1px dashed rgba(31, 41, 51, 0.14);
+      }
+
+      .answer-key-control input {
+        padding: 0.6rem 0.75rem;
+        border-radius: 10px;
+        font-size: 0.9rem;
+      }
+
+      .answer-key-note {
+        font-size: 0.82rem;
+        color: var(--muted);
+        font-weight: 600;
+        text-align: right;
+      }
+
+      .view-answers-link {
+        padding: 0.45rem 0.9rem !important;
+        font-size: 0.85rem;
+      }
+
       .dashboard-history-row {
         justify-content: space-between;
         padding: 1rem 1.1rem;
@@ -1079,6 +1134,11 @@ export class DashboardPageComponent {
   readonly deletingQuizId = signal<string | null>(null);
   // Tracks which attempt is being deleted - prevents duplicate requests
   readonly deletingAttemptId = signal<string | null>(null);
+  // Secret-key inputs for unlocking each quiz's answer key (quizId -> input value)
+  readonly answerKeyInputs = signal<Record<string, string>>({});
+  // Tracks which quiz answer key is being unlocked/locked - prevents duplicate requests
+  readonly unlockingQuizId = signal<string | null>(null);
+  readonly lockingQuizId = signal<string | null>(null);
   // Stores error messages to display to user
   readonly actionError = signal('');
   
@@ -1314,6 +1374,68 @@ export class DashboardPageComponent {
       error: (error: any) => {
         this.actionError.set(error.error?.message ?? 'Unable to update quiz status.');
         this.togglingQuizId.set(null);
+      }
+    });
+  }
+
+  // ========== ANSWER KEY RELEASE METHODS (ADMIN) ==========
+
+  answerKeyValue(quizId: string): string {
+    return this.answerKeyInputs()[quizId] ?? '';
+  }
+
+  onAnswerKeyInput(quizId: string, event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this.answerKeyInputs.update((inputs) => ({ ...inputs, [quizId]: value }));
+  }
+
+  unlockAnswerKey(quiz: Quiz): void {
+    if (!quiz._id || this.unlockingQuizId()) {
+      return;
+    }
+
+    const secretKey = this.answerKeyValue(quiz._id).trim();
+    if (!secretKey) {
+      this.actionError.set('Enter the admin secret key to unlock the answers.');
+      return;
+    }
+
+    this.actionError.set('');
+    this.unlockingQuizId.set(quiz._id);
+
+    this.quizService.unlockAnswerKey(quiz._id, secretKey).subscribe({
+      next: ({ quiz: updatedQuiz }) => {
+        this.quizzes.update((quizzes) => quizzes.map((item) => (item._id === updatedQuiz._id ? updatedQuiz : item)));
+        this.answerKeyInputs.update((inputs) => {
+          const nextInputs = { ...inputs };
+          delete nextInputs[quiz._id];
+          return nextInputs;
+        });
+        this.unlockingQuizId.set(null);
+      },
+      error: (error: any) => {
+        this.actionError.set(error.error?.message ?? 'Unable to unlock the answer key.');
+        this.unlockingQuizId.set(null);
+      }
+    });
+  }
+
+  lockAnswerKey(quiz: Quiz): void {
+    if (!quiz._id || this.lockingQuizId() || !confirm(`Hide correct answers and explanations for "${quiz.title}"?`)) {
+      return;
+    }
+
+    this.actionError.set('');
+    this.lockingQuizId.set(quiz._id);
+
+    this.quizService.lockAnswerKey(quiz._id).subscribe({
+      next: ({ quiz: updatedQuiz }) => {
+        this.quizzes.update((quizzes) => quizzes.map((item) => (item._id === updatedQuiz._id ? updatedQuiz : item)));
+        this.lockingQuizId.set(null);
+      },
+      error: (error: any) => {
+        this.actionError.set(error.error?.message ?? 'Unable to lock the answer key.');
+        this.lockingQuizId.set(null);
       }
     });
   }

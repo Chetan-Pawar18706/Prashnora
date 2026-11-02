@@ -94,6 +94,14 @@ const quizSchema = new mongoose.Schema(
       type: Boolean,
       default: false
     },
+    isAnswerKeyUnlocked: {
+      type: Boolean,
+      default: false
+    },
+    answerKeyUnlockedAt: {
+      type: Date,
+      default: null
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
