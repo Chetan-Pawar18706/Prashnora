@@ -10,7 +10,7 @@ import { AuthService } from './core/services/auth.service';
   template: `
     <div class="shell">
       <header class="topbar">
-        <a routerLink="/" class="brand">QuizForge</a>
+        <a routerLink="/" class="brand">Prashnora</a>
         <nav class="nav">
           <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
           <a *ngIf="isAuthenticated()" routerLink="/dashboard" routerLinkActive="active">Dashboard</a>

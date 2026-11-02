@@ -4,8 +4,10 @@ export function notFoundHandler(req, res) {
 
 export function errorHandler(error, req, res, next) {
   console.error(error);
-  const status = error.statusCode || 500;
+  const status =
+    error.statusCode ||
+    (error.name === 'ValidationError' || error.name === 'CastError' ? 400 : error.code === 11000 ? 409 : 500);
   res.status(status).json({
-    message: error.message || 'Server error.'
+    message: status === 500 ? 'Server error.' : error.message || 'Invalid request.'
   });
 }

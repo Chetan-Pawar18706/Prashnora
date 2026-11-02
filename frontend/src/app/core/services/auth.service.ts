@@ -5,8 +5,24 @@ import { tap } from 'rxjs';
 import { AuthResponse, User } from '../models/auth.model';
 
 const API_URL = 'http://localhost:5000/api';
-const TOKEN_KEY = 'quizforge_token';
-const USER_KEY = 'quizforge_user';
+const TOKEN_KEY = 'prashnora_token';
+const USER_KEY = 'prashnora_user';
+const LEGACY_TOKEN_KEY = 'quizforge_token';
+const LEGACY_USER_KEY = 'quizforge_user';
+
+function isStoredUser(value: unknown): value is User {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+
+  const user = value as Record<string, unknown>;
+  return (
+    typeof user['id'] === 'string' &&
+    typeof user['name'] === 'string' &&
+    typeof user['email'] === 'string' &&
+    (user['role'] === 'admin' || user['role'] === 'player')
+  );
+}
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -58,6 +74,8 @@ export class AuthService {
   clearSession(): void {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(LEGACY_TOKEN_KEY);
+    localStorage.removeItem(LEGACY_USER_KEY);
     this.token.set(null);
     this.currentUser.set(null);
     this.beforeLogout.set(false);
@@ -83,6 +101,7 @@ export class AuthService {
   }
 
   private readStoredToken(): string | null {
+    this.migrateLegacySession();
     const token = localStorage.getItem(TOKEN_KEY);
     if (!token) {
       return null;
@@ -94,7 +113,33 @@ export class AuthService {
       return null;
     }
 
+    const rawUser = localStorage.getItem(USER_KEY);
+    try {
+      if (!rawUser || !isStoredUser(JSON.parse(rawUser))) {
+        throw new Error('Stored user data is invalid.');
+      }
+    } catch {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+      return null;
+    }
+
     return token;
+  }
+
+  // Preserve sessions created before the Prashnora rebrand.
+  private migrateLegacySession(): void {
+    const legacyToken = localStorage.getItem(LEGACY_TOKEN_KEY);
+    if (legacyToken && !localStorage.getItem(TOKEN_KEY)) {
+      localStorage.setItem(TOKEN_KEY, legacyToken);
+    }
+    localStorage.removeItem(LEGACY_TOKEN_KEY);
+
+    const legacyUser = localStorage.getItem(LEGACY_USER_KEY);
+    if (legacyUser && !localStorage.getItem(USER_KEY)) {
+      localStorage.setItem(USER_KEY, legacyUser);
+    }
+    localStorage.removeItem(LEGACY_USER_KEY);
   }
 
   private isTokenExpired(token: string): boolean {
@@ -112,6 +157,15 @@ export class AuthService {
 
   private readStoredUser(): User | null {
     const rawUser = localStorage.getItem(USER_KEY);
-    return rawUser ? (JSON.parse(rawUser) as User) : null;
+    if (!rawUser) {
+      return null;
+    }
+
+    try {
+      const user: unknown = JSON.parse(rawUser);
+      return isStoredUser(user) ? user : null;
+    } catch {
+      return null;
+    }
   }
 }

@@ -1,11 +1,11 @@
-# QuizForge - Complete Project Documentation
+# Prashnora - Complete Project Documentation
 
 ---
 
 ## 1. INTRODUCTION
 
 ### 1.1 Core Purpose
-QuizForge is a comprehensive quiz management and assessment platform developed to streamline the process of creating, managing, and assessing quizzes in an educational environment. The system provides a centralized platform for educators to design quizzes with dynamic questions and for students to take assessments with automatic scoring and feedback.
+Prashnora is a comprehensive quiz management and assessment platform developed to streamline the process of creating, managing, and assessing quizzes in an educational environment. The system provides a centralized platform for educators to design quizzes with dynamic questions and for students to take assessments with automatic scoring and feedback.
 
 **Primary Objective**: To provide an efficient, user-friendly, and scalable quiz management system that supports both educators and learners in online assessment scenarios.
 
@@ -17,6 +17,7 @@ QuizForge is a comprehensive quiz management and assessment platform developed t
 - Set point values and negative points for questions
 - Publish/unpublish quizzes
 - View platform overview and recent attempts
+- View each candidate's selected answers, correct answers, marks, and explanations (admin-only)
 - Manage user access and system settings
 
 #### Player Role (Student/Learner)
@@ -54,6 +55,11 @@ QuizForge is a comprehensive quiz management and assessment platform developed t
 - Performance analytics
 - Admin overview statistics
 
+✅ **Answer Review & Release**
+- Admin-only per-candidate answer review from Recent Attempts
+- Selected answer, correct answer, marks, and explanation
+- Secret-key controlled answer-key release for players
+
 ✅ **Responsive Design**
 - Modern Angular 18 frontend
 - Clean and intuitive UI
@@ -81,7 +87,7 @@ QuizForge is a comprehensive quiz management and assessment platform developed t
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                        QuizForge System Flow                     │
+│                        Prashnora System Flow                     │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                  │
 │  USER REGISTRATION/LOGIN                                        │
@@ -324,7 +330,7 @@ An **Entity-Relationship (ER) Diagram** is a visual representation of data entit
 
 #### Entity
 - **Definition**: A real-world object represented in the database
-- **QuizForge Entities**: User, Quiz, Attempt
+- **Prashnora Entities**: User, Quiz, Attempt
 
 #### Attributes
 - **Definition**: Properties/characteristics of an entity
@@ -335,14 +341,14 @@ An **Entity-Relationship (ER) Diagram** is a visual representation of data entit
 
 #### Primary Key
 - **Definition**: Unique identifier for each record
-- **QuizForge Primary Keys**:
+- **Prashnora Primary Keys**:
   - User: _id (MongoDB ObjectId)
   - Quiz: _id
   - Attempt: _id
 
 #### Relationship
 - **Definition**: Association between entities
-- **QuizForge Relationships**:
+- **Prashnora Relationships**:
   - User (Admin) creates Quiz (one-to-many)
   - User (Player) attempts Quiz (many-to-many)
 
@@ -396,7 +402,7 @@ An **Entity-Relationship (ER) Diagram** is a visual representation of data entit
 
 ```
                               ┌────────────────────────┐
-                              │     QuizForge System   │
+                              │     Prashnora System   │
                               │                        │
                     ┌─────────►│  - Quiz Management   │◄─────────┐
                     │         │  - Assessment Engine │         │
@@ -765,7 +771,7 @@ Fields:
 
 ```
 ┌───────────────────────────────────────────────────────────────────┐
-│                      QuizForge Architecture                        │
+│                      Prashnora Architecture                        │
 ├───────────────────────────────────────────────────────────────────┤
 │                                                                    │
 │  ┌──────────────────────────────────────────────────────────────┐ │
@@ -945,7 +951,7 @@ backend/
 
 **Definition**: Testing individual components, functions, and services in isolation.
 
-**Scope in QuizForge**:
+**Scope in Prashnora**:
 - Service methods (auth, quiz operations)
 - Guard functions (authGuard, adminGuard)
 - Model validation
@@ -963,7 +969,7 @@ backend/
 
 **Definition**: Testing interaction between multiple components/services.
 
-**Scope in QuizForge**:
+**Scope in Prashnora**:
 - API endpoint integration
 - Service to controller flow
 - Middleware chain execution
@@ -981,7 +987,7 @@ backend/
 
 **Definition**: Testing the complete system as an end-user would use it.
 
-**Scope in QuizForge**:
+**Scope in Prashnora**:
 - End-to-end user workflows
 - Admin and player scenarios
 - Database persistence
@@ -1369,10 +1375,10 @@ backend/
 
 ### 10.4 Project Work Declaration
 
-**I declare that this project documentation and QuizForge application have been developed entirely by my own efforts with the support of tools and resources listed above. The architecture, code implementation, and documentation are original work created for educational purposes.**
+**I declare that this project documentation and Prashnora application have been developed entirely by my own efforts with the support of tools and resources listed above. The architecture, code implementation, and documentation are original work created for educational purposes.**
 
 **Project Details:**
-- **Project Name**: QuizForge
+- **Project Name**: Prashnora
 - **Academic Semester**: 6
 - **Subject**: Data Analysis Using Python
 - **Project Type**: Full-Stack Web Application
@@ -1399,7 +1405,7 @@ I confirm that:
 
 ---
 
-*This comprehensive documentation provides complete information about the QuizForge project development, architecture, testing, and deployment recommendations. It serves as a reference for developers, stakeholders, and academic evaluation.*
+*This comprehensive documentation provides complete information about the Prashnora project development, architecture, testing, and deployment recommendations. It serves as a reference for developers, stakeholders, and academic evaluation.*
 
 ---
 

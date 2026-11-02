@@ -11,16 +11,26 @@ import { QuizService } from '../../core/services/quiz.service';
     <section class="panel answer-review">
       <div class="review-heading">
         <div>
-          <span class="eyebrow">Answer Review</span>
-          <h2>{{ review()?.quiz?.title || 'Your answers' }}</h2>
+          <span class="eyebrow">{{ isAdminView() ? 'Player Answer Review' : 'Answer Review' }}</span>
+          <h2>{{ review()?.quiz?.title || (isAdminView() ? 'Player answers' : 'Your answers') }}</h2>
           <p class="muted" *ngIf="review() as data">{{ data.quiz.category }} • {{ data.quiz.difficulty }}</p>
+          <p class="review-player" *ngIf="isAdminView() && review()?.player">
+            <strong>Player:</strong> {{ review()?.player?.name }}
+            <span *ngIf="review()?.player?.email">({{ review()?.player?.email }})</span>
+          </p>
         </div>
         <span
           class="review-status"
           *ngIf="review() as data"
           [class.review-status-unlocked]="data.answerKeyUnlocked"
         >
-          {{ data.answerKeyUnlocked ? 'Answer key unlocked' : 'Answer key locked' }}
+          {{
+            data.viewerIsAdmin
+              ? 'Admin view · full answers'
+              : data.answerKeyUnlocked
+                ? 'Answer key unlocked'
+                : 'Answer key locked'
+          }}
         </span>
       </div>
 
@@ -100,14 +110,14 @@ import { QuizService } from '../../core/services/quiz.service';
                     class="review-tag review-tag-your"
                     *ngIf="option._id === question.selectedOptionId"
                   >
-                    Your answer
+                    {{ isAdminView() ? "Player's answer" : 'Your answer' }}
                   </span>
                 </span>
               </div>
             </div>
 
             <div class="review-meta">
-              <span><strong>Your answer:</strong> {{ question.selectedOptionText || 'Not answered' }}</span>
+              <span><strong>{{ isAdminView() ? "Player's answer:" : 'Your answer:' }}</strong> {{ question.selectedOptionText || 'Not answered' }}</span>
               <span *ngIf="data.answerKeyUnlocked">
                 <strong>Correct answer:</strong> {{ question.correctOptionText || '—' }}
               </span>
@@ -312,6 +322,22 @@ import { QuizService } from '../../core/services/quiz.service';
         margin: 0.35rem 0 0.25rem;
       }
 
+      .review-player {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        margin: 0.35rem 0 0;
+        padding: 0.35rem 0.7rem;
+        border-radius: 999px;
+        background: rgba(239, 124, 83, 0.12);
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+
+      .review-player strong {
+        color: var(--text);
+      }
+
       .review-status {
         padding: 0.55rem 0.9rem;
         border-radius: 999px;
@@ -513,6 +539,7 @@ export class AttemptReviewComponent implements OnChanges {
     if (percentage >= 40) return 'grade-average';
     return 'grade-low';
   });
+  readonly isAdminView = computed(() => this.review()?.viewerIsAdmin === true);
   readonly scoreRingBackground = computed(() => {
     const percentage = Math.max(0, Math.min(100, this.review()?.attempt.percentage ?? 0));
     return `conic-gradient(var(--accent) ${percentage}%, rgba(31, 41, 51, 0.09) ${percentage}% 100%)`;

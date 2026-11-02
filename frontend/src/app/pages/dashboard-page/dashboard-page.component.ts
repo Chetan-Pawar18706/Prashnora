@@ -224,7 +224,7 @@ interface RecentAttempt {
           <div>
             <span class="eyebrow">Activity</span>
             <h2>Recent Attempts</h2>
-            <p class="dashboard-panel-note">Latest candidate submissions and score snapshots.</p>
+            <p class="dashboard-panel-note">Latest candidate submissions. Open a new page to see each player's answers, correct answers, and explanations.</p>
           </div>
         </div>
 
@@ -300,19 +300,29 @@ interface RecentAttempt {
               <strong>{{ item.quiz.title }}</strong>
               <span>{{ item.user.name }}</span>
             </div>
+
             <div class="dashboard-history-meta">
-              <span class="score-pill">{{ item.score }}/{{ item.maxScore }} {{ item.percentage }}%</span>
-              <div class="attempt-breakdown">
+              <div class="score-row">
+                <span class="score-pill">{{ item.score }}/{{ item.maxScore }} {{ item.percentage }}%</span>
+                <div class="attempt-breakdown">
                   <span class="breakdown-item breakdown-correct">✓ {{ item.correctCount }}</span>
                   <span class="breakdown-item breakdown-wrong">✕ {{ item.wrongCount }}</span>
                   <span class="breakdown-item breakdown-skipped">- {{ item.skippedCount }}</span>
                 </div>
-              <span class="muted">{{ formatDate(item.submittedAt) }}</span>
-              <a class="ghost-button view-answers-link" [routerLink]="['/attempts', item._id, 'review']">View Answers</a>
+              </div>
+
+              <span class="muted attempt-date">{{ formatDate(item.submittedAt) }}</span>
+
             </div>
-            <button class="danger-button" type="button" (click)="deleteAttempt(item._id)" [disabled]="deletingAttemptId() === item._id" class="attempt-delete-btn">
-              {{ deletingAttemptId() === item._id ? 'Deleting...' : 'Delete' }}
-            </button>
+
+            <div class="attempt-actions">
+              <a class="ghost-button view-answers-link attempt-view-btn" [routerLink]="['/admin/attempts', item._id, 'review']">
+                View Answers
+              </a>
+              <button class="danger-button attempt-delete-btn" type="button" (click)="deleteAttempt(item._id)" [disabled]="deletingAttemptId() === item._id">
+                {{ deletingAttemptId() === item._id ? 'Deleting...' : 'Delete' }}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -457,15 +467,18 @@ interface RecentAttempt {
                 <strong>{{ attempt.quiz.title }}</strong>
                 <span>{{ attempt.quiz.category }} • {{ attempt.quiz.difficulty }}</span>
               </div>
-              <div class="dashboard-history-meta">
-                <span class="score-pill">{{ attempt.score }}/{{ attempt.maxScore }} ({{ attempt.percentage }}%)</span>
-                <div class="attempt-breakdown">
-                  <span class="breakdown-item breakdown-correct">✓ {{ attempt.correctCount }}</span>
-                  <span class="breakdown-item breakdown-wrong">✕ {{ attempt.wrongCount }}</span>
-                  <span class="breakdown-item breakdown-skipped">- {{ attempt.skippedCount }}</span>
+
+              <div class="dashboard-history-meta dashboard-history-meta-player">
+                <div class="score-row score-row-player">
+                  <span class="score-pill">{{ attempt.score }}/{{ attempt.maxScore }} {{ attempt.percentage }}%</span>
+                  <div class="attempt-breakdown">
+                    <span class="breakdown-item breakdown-correct">✓ {{ attempt.correctCount }}</span>
+                    <span class="breakdown-item breakdown-wrong">✕ {{ attempt.wrongCount }}</span>
+                    <span class="breakdown-item breakdown-skipped">- {{ attempt.skippedCount }}</span>
+                  </div>
                 </div>
-                <span class="muted">{{ formatDate(attempt.submittedAt) }}</span>
-                <a class="ghost-button view-answers-link" [routerLink]="['/attempts', attempt._id, 'review']">View Answers</a>
+
+                <span class="muted attempt-date">{{ formatDate(attempt.submittedAt) }}</span>
               </div>
             </div>
           </div>
@@ -941,24 +954,26 @@ interface RecentAttempt {
 
       .dashboard-history-row-admin {
         display: grid;
-        grid-template-columns: 1fr auto auto;
+        grid-template-columns: minmax(0, 1.7fr) auto auto;
         gap: 1rem;
-        min-height: 125px;
+        min-height: 128px;
         align-items: center;
+        padding: 1.05rem 1.1rem;
       }
 
       .dashboard-history-row-player {
         display: grid;
-        grid-template-columns: 1fr auto;
-        gap: 1rem;
-      
-        min-height: 125px;
+        grid-template-columns: minmax(0, 1fr) minmax(125px, auto);
+        gap: 0.7rem;
+        min-height: 92px;
         align-items: center;
+        padding: 0.8rem 0.9rem;
       }
 
       .attempt-info {
         display: grid;
-        gap: 0.25rem;
+        gap: 0.15rem;
+        min-width: 0;
       }
 
       .dashboard-history-row strong,
@@ -966,16 +981,138 @@ interface RecentAttempt {
         display: block;
       }
 
-      .dashboard-history-meta {
+      .dashboard-history-row strong {
+        line-height: 0.95;
+        font-size: clamp(0.95rem, 1.1vw, 1.1rem);
+        letter-spacing: -0.02em;
+        font-weight: 700;
+      }
+
+      .attempt-info span {
+        font-size: 0.78rem;
+        color: rgba(55, 62, 68, 0.82);
+      }
+
+      .dashboard-history-meta-player {
+        gap: 0.25rem;
+      }
+
+      .score-row-player {
         display: grid;
-        gap: 0.45rem;
         justify-items: end;
+        gap: 0.3rem;
+      }
+
+      .score-row-player .score-pill {
+        min-width: 0;
+        padding: 0.28rem 0.55rem;
+        font-size: 0.78rem;
         white-space: nowrap;
       }
 
+      .score-row-player .attempt-breakdown {
+        gap: 0.3rem;
+        flex-wrap: nowrap;
+        font-size: 0.72rem;
+      }
+
+      .score-row-player .breakdown-item {
+        padding: 0.22rem 0.4rem;
+      }
+
+      .dashboard-history-meta-player .attempt-date {
+        font-size: 0.72rem;
+      }
+
+      .dashboard-history-meta {
+        display: grid;
+        gap: 0.5rem;
+        justify-items: flex-end;
+        align-content: center;
+        min-width: 0;
+      }
+
+      .score-row {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+
+      .score-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 124px;
+        padding: 0.42rem 0.75rem;
+        border-radius: 10px;
+        background: rgba(99, 108, 122, 0.12);
+        color: #4f5863;
+        font-weight: 700;
+        font-size: 0.95rem;
+      }
+
+      .attempt-breakdown {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .attempt-date {
+        display: block;
+        text-align: right;
+        font-size: 0.92rem;
+        color: rgba(63, 70, 76, 0.8);
+      }
+
+      .attempt-actions {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+      }
+
+      .dashboard-history-row-admin .attempt-actions {
+        display: grid;
+        justify-items: stretch;
+        gap: 0.4rem;
+      }
+
+      .attempt-view-btn,
       .attempt-delete-btn {
         white-space: nowrap;
-        padding: 0.5rem 1rem !important;
+        padding: 0.38rem 0.65rem !important;
+        min-width: 88px;
+        font-size: 0.75rem;
+        line-height: 1.2;
+        border-radius: 9px;
+      }
+
+      .attempt-delete-btn {
+        border: 1px solid rgba(85, 90, 95, 0.18);
+        background: rgba(255, 255, 255, 0.46);
+        color: #4b4f52;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+
+      .attempt-view-btn {
+        text-align: center;
+        justify-content: center;
+        border-color: rgba(31, 41, 51, 0.12);
+        background: rgba(255, 255, 255, 0.55);
+      }
+
+      .attempt-delete-btn:hover:not(:disabled) {
+        background: rgba(31, 41, 51, 0.04);
+        border-color: rgba(85, 90, 95, 0.28);
+      }
+
+      .attempt-delete-btn:disabled {
+        opacity: 0.6;
+        cursor: wait;
       }
 
       .attempt-breakdown {

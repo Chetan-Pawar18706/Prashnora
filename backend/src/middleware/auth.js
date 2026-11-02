@@ -10,7 +10,13 @@ export async function requireAuth(req, res, next) {
       return res.status(401).json({ message: 'Authentication required.' });
     }
 
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    let payload;
+    try {
+      payload = jwt.verify(token, process.env.JWT_SECRET);
+    } catch {
+      return res.status(401).json({ message: 'Invalid or expired token.' });
+    }
+
     const user = await User.findById(payload.userId).select('-password');
 
     if (!user) {
@@ -18,9 +24,9 @@ export async function requireAuth(req, res, next) {
     }
 
     req.user = user;
-    next();
+    return next();
   } catch (error) {
-    return res.status(401).json({ message: 'Invalid or expired token.' });
+    return next(error);
   }
 }
 

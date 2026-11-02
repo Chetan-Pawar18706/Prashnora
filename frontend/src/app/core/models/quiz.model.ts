@@ -90,6 +90,12 @@ export interface AttemptReview {
     category: string;
     difficulty: string;
   };
+  player?: {
+    _id: string;
+    name: string;
+    email?: string;
+  } | null;
+  viewerIsAdmin?: boolean;
   answerKeyUnlocked: boolean;
   questions: AttemptReviewQuestion[];
 }

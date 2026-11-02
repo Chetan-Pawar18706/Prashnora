@@ -8,11 +8,45 @@ const router = express.Router();
 
 router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), async (req, res, next) => {
   try {
-    const { answers } = req.body;
+    const { answers } = req.body ?? {};
+
+    if (!Array.isArray(answers)) {
+      return res.status(400).json({ message: 'Answers must be provided as an array.' });
+    }
+
     const quiz = await Quiz.findById(req.params.quizId);
 
     if (!quiz || !quiz.isPublished) {
       return res.status(404).json({ message: 'Quiz not available.' });
+    }
+
+    const questionsById = new Map(quiz.questions.map((question) => [String(question._id), question]));
+    const answerMap = new Map();
+
+    for (const answer of answers) {
+      if (
+        !answer ||
+        typeof answer.questionId !== 'string' ||
+        (answer.selectedOptionId !== null && typeof answer.selectedOptionId !== 'string')
+      ) {
+        return res.status(400).json({ message: 'Each answer must include a question ID and an option ID or null.' });
+      }
+
+      const questionId = String(answer.questionId);
+      const question = questionsById.get(questionId);
+
+      if (!question || answerMap.has(questionId)) {
+        return res.status(400).json({ message: 'Answers contain an unknown or duplicate question.' });
+      }
+
+      if (
+        answer.selectedOptionId !== null &&
+        !question.options.some((option) => String(option._id) === answer.selectedOptionId)
+      ) {
+        return res.status(400).json({ message: 'Selected option does not belong to its question.' });
+      }
+
+      answerMap.set(questionId, answer.selectedOptionId);
     }
 
     // Check if user already attempted this quiz
@@ -28,7 +62,6 @@ router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), asyn
       });
     }
 
-    const answerMap = new Map((answers || []).map((answer) => [String(answer.questionId), answer.selectedOptionId]));
     const evaluatedAnswers = [];
     let score = 0;
     let maxScore = 0;
@@ -148,7 +181,7 @@ router.get('/admin/overview', requireAuth, requireRole('admin'), async (req, res
         .populate('user', 'name email')
         .populate('quiz', '_id title category difficulty')
         .select('_id score maxScore percentage correctCount wrongCount skippedCount submittedAt user quiz')
-        .sort({ percentage: -1, submittedAt: -1 })
+        .sort({ submittedAt: -1 })
         .limit(50)
     ]);
 
@@ -195,13 +228,15 @@ router.get('/admin/overview', requireAuth, requireRole('admin'), async (req, res
 // unlocked the quiz answer key (admins always see the full review).
 router.get('/:id/review', requireAuth, async (req, res, next) => {
   try {
-    const attempt = await Attempt.findById(req.params.id).populate('quiz');
+    const attempt = await Attempt.findById(req.params.id)
+      .populate('quiz')
+      .populate('user', 'name email');
 
     if (!attempt) {
       return res.status(404).json({ message: 'Attempt not found.' });
     }
 
-    const isOwner = String(attempt.user) === String(req.user._id);
+    const isOwner = String(attempt.user?._id ?? attempt.user) === String(req.user._id);
     const isAdmin = req.user.role === 'admin';
 
     if (!isOwner && !isAdmin) {
@@ -287,6 +322,14 @@ router.get('/:id/review', requireAuth, async (req, res, next) => {
         category: quiz.category,
         difficulty: quiz.difficulty
       },
+      player: attempt.user
+        ? {
+            _id: attempt.user._id,
+            name: attempt.user.name,
+            email: attempt.user.email
+          }
+        : null,
+      viewerIsAdmin: isAdmin,
       answerKeyUnlocked,
       questions
     });
