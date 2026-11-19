@@ -107,9 +107,19 @@
             (mouseenter)="openImageZoom(imageUrl)"
             (mouseleave)="scheduleImageZoomClose()"
           >
-            <img [src]="imageUrl" [alt]="'Image for question ' + (currentQuestionIndex() + 1)" class="quiz-question-image" />
+            <img
+              [src]="trustedImage(imageUrl)"
+              [alt]="'Image for question ' + (currentQuestionIndex() + 1)"
+              class="quiz-question-image"
+              (load)="clearImageLoadError()"
+              (error)="imageLoadFailed.set(true)"
+            />
             <span class="image-zoom-hint">Hover to enlarge</span>
+            <button class="image-enlarge-button" type="button" (click)="openImageZoom(imageUrl)">Enlarge image</button>
           </div>
+          <p class="image-load-error" *ngIf="question.imageUrl && imageLoadFailed()">
+            Image could not be loaded. Ask the admin to check the URL or re-upload the file.
+          </p>
           <p class="marking-hint">Correct: +{{ question.points }} marks | Wrong answer: -{{ question.negativePoints || 0 }} marks</p>
           <div class="options-list">
             <label
@@ -290,6 +300,6 @@
   (mouseleave)="scheduleImageZoomClose()"
   (click)="closeImageZoom()"
 >
-  <img [src]="zoomedUrl" alt="Enlarged question image" />
+  <img [src]="trustedImage(zoomedUrl)" alt="Enlarged question image" />
   <span class="image-zoom-close-hint">Click to close</span>
 </div>

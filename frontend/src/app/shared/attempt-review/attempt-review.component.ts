@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, Input, OnChanges, computed, inject, signal } from '@angular/core';
+import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { AttemptReview, AttemptReviewQuestion } from '../../core/models/quiz.model';
 import { QuizService } from '../../core/services/quiz.service';
 import { gradeClass as gradeClassFor, gradeLabel as gradeLabelFor } from '../../shared/grading';
@@ -97,9 +98,18 @@ import { gradeClass as gradeClassFor, gradeLabel as gradeLabelFor } from '../../
               (mouseenter)="openImageZoom(imageUrl)"
               (mouseleave)="scheduleImageZoomClose()"
             >
-              <img [src]="imageUrl" [alt]="'Image for question ' + (index + 1)" class="review-question-image" />
+              <img
+                [src]="trustedImage(imageUrl)"
+                [alt]="'Image for question ' + (index + 1)"
+                class="review-question-image"
+                (load)="clearImageFailure(imageUrl)"
+                (error)="markImageFailed(imageUrl)"
+              />
               <span class="image-zoom-hint">Hover to enlarge</span>
             </div>
+            <p class="review-image-error" *ngIf="imageFailed(question.imageUrl ?? '')">
+              Image could not be loaded.
+            </p>
 
             <div class="review-options">
               <div
@@ -156,7 +166,7 @@ import { gradeClass as gradeClassFor, gradeLabel as gradeLabelFor } from '../../
         (mouseleave)="scheduleImageZoomClose()"
         (click)="closeImageZoom()"
       >
-        <img [src]="zoomedUrl" alt="Enlarged question image" />
+        <img [src]="trustedImage(zoomedUrl)" alt="Enlarged question image" />
         <span class="image-zoom-close-hint">Click to close</span>
       </div>
     </section>
@@ -442,6 +452,12 @@ import { gradeClass as gradeClassFor, gradeLabel as gradeLabelFor } from '../../
         box-shadow: 0 14px 32px rgba(58, 40, 27, 0.18);
       }
 
+      .review-image-error {
+        margin: 0;
+        color: var(--danger);
+        font-size: 0.82rem;
+      }
+
       .image-zoom-hint {
         position: absolute;
         right: 0.6rem;
@@ -606,11 +622,13 @@ export class AttemptReviewComponent implements OnChanges {
   @Input() compact = false;
 
   private readonly quizService = inject(QuizService);
+  private readonly sanitizer = inject(DomSanitizer);
 
   readonly review = signal<AttemptReview | null>(null);
   readonly loading = signal(false);
   readonly errorMessage = signal('');
   readonly zoomedImage = signal<string | null>(null);
+  readonly failedImageUrls = signal<string[]>([]);
   private zoomCloseTimer: ReturnType<typeof setTimeout> | null = null;
   readonly gradeLabel = computed(() => gradeLabelFor(this.review()?.attempt.percentage ?? 0));
   readonly gradeClass = computed(() => gradeClassFor(this.review()?.attempt.percentage ?? 0));
@@ -619,6 +637,24 @@ export class AttemptReviewComponent implements OnChanges {
     const percentage = Math.max(0, Math.min(100, this.review()?.attempt.percentage ?? 0));
     return `conic-gradient(var(--accent) ${percentage}%, rgba(31, 41, 51, 0.09) ${percentage}% 100%)`;
   });
+
+  trustedImage(imageUrl: string): SafeUrl {
+    return this.sanitizer.bypassSecurityTrustUrl(imageUrl);
+  }
+
+  imageFailed(imageUrl: string): boolean {
+    return this.failedImageUrls().includes(imageUrl);
+  }
+
+  markImageFailed(imageUrl: string): void {
+    if (!this.imageFailed(imageUrl)) {
+      this.failedImageUrls.update((urls) => [...urls, imageUrl]);
+    }
+  }
+
+  clearImageFailure(imageUrl: string): void {
+    this.failedImageUrls.update((urls) => urls.filter((url) => url !== imageUrl));
+  }
 
   openImageZoom(imageUrl: string): void {
     if (this.zoomCloseTimer) {

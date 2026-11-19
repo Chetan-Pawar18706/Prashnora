@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { catchError, forkJoin, of } from 'rxjs';
 import { AttemptHistory, Quiz } from '../../core/models/quiz.model';
 import { AuthService } from '../../core/services/auth.service';
@@ -31,6 +32,7 @@ interface QuestionUiState {
 })
 export class QuizPlayPageComponent implements OnDestroy {
   private readonly route = inject(ActivatedRoute);
+  private readonly sanitizer = inject(DomSanitizer);
   private readonly quizService = inject(QuizService);
   private readonly authService = inject(AuthService);
   private timerInterval: ReturnType<typeof setInterval> | null = null;
@@ -51,6 +53,7 @@ export class QuizPlayPageComponent implements OnDestroy {
   readonly existingAttempt = signal<AttemptHistory | null>(null);
   readonly selectedScorecard = signal<AttemptScorecardData | null>(null);
   readonly zoomedImage = signal<string | null>(null);
+  readonly imageLoadFailed = signal(false);
   private zoomCloseTimer: ReturnType<typeof setTimeout> | null = null;
   readonly scorecardAttemptId = signal<string | null>(null);
   readonly scorecardShowAnswers = signal(false);
@@ -458,11 +461,20 @@ export class QuizPlayPageComponent implements OnDestroy {
     return distributionShare(count, total);
   }
 
+  trustedImage(imageUrl: string): SafeUrl {
+    return this.sanitizer.bypassSecurityTrustUrl(imageUrl);
+  }
+
+  clearImageLoadError(): void {
+    this.imageLoadFailed.set(false);
+  }
+
   openImageZoom(imageUrl: string): void {
     if (this.zoomCloseTimer) {
       clearTimeout(this.zoomCloseTimer);
       this.zoomCloseTimer = null;
     }
+    this.imageLoadFailed.set(false);
     this.zoomedImage.set(imageUrl);
   }
 
@@ -493,6 +505,7 @@ export class QuizPlayPageComponent implements OnDestroy {
   }
 
   private setCurrentQuestion(index: number): void {
+    this.imageLoadFailed.set(false);
     this.currentQuestionIndex.set(index);
     this.updateQuestionState(index, (state) => ({
       ...state,
