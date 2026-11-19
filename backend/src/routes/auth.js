@@ -14,10 +14,16 @@ router.post('/register', async (req, res, next) => {
       typeof email !== 'string' ||
       typeof password !== 'string' ||
       !name.trim() ||
+      name.trim().length > 80 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
-      password.length < 6
+      email.trim().length > 254 ||
+      password.length < 6 ||
+      Buffer.byteLength(password, 'utf8') > 72
     ) {
-      return res.status(400).json({ message: 'Enter a name, a valid email, and a password of at least 6 characters.' });
+      return res.status(400).json({
+        message:
+          'Enter a name (up to 80 characters), a valid email, and a password between 6 and 72 characters.'
+      });
     }
 
     const normalizedEmail = email.trim().toLowerCase();
@@ -57,6 +63,10 @@ router.post('/login', async (req, res, next) => {
 
     if (typeof email !== 'string' || typeof password !== 'string') {
       return res.status(400).json({ message: 'Email and password are required.' });
+    }
+
+    if (email.length > 254 || Buffer.byteLength(password, 'utf8') > 72) {
+      return res.status(401).json({ message: 'Invalid email or password.' });
     }
 
     const user = await User.findOne({ email: email.trim().toLowerCase() });

@@ -1,0 +1,242 @@
+<section class="panel quiz-load-error" *ngIf="loadError()">
+  <p class="error">{{ loadError() }}</p>
+  <div class="already-attempted-actions">
+    <button class="primary-button" type="button" (click)="retryLoad()">Retry</button>
+    <a routerLink="/dashboard" class="secondary-button">Return to Dashboard</a>
+  </div>
+</section>
+
+<section class="exam-shell" *ngIf="!loadError() && alreadyAttempted(); else quizContainer">
+  <div class="panel" style="text-align: center; padding: 3rem; margin: 2rem;">
+    <h2 style="color: var(--danger); margin-bottom: 1rem;">⚠️ Quiz Already Attempted</h2>
+    <p style="font-size: 1.1rem; margin-bottom: 1.5rem;">
+      You have already attempted this quiz. Only one attempt per quiz is allowed.
+    </p>
+    <div class="already-attempted-actions">
+      <a
+        *ngIf="existingAttemptId() && quiz()?.isAnswerKeyUnlocked"
+        [routerLink]="['/attempts', existingAttemptId(), 'review']"
+        class="primary-button"
+      >
+        View Answers
+      </a>
+      <a routerLink="/dashboard" class="secondary-button">Return to Dashboard</a>
+    </div>
+  </div>
+</section>
+
+<ng-template #quizContainer>
+  <section class="exam-shell" *ngIf="quiz(); else loadingState">
+  <ng-container *ngIf="!result(); else resultState">
+    <header class="exam-topbar">
+      <div class="topbar-block topbar-candidate">
+        <span class="topbar-label">Candidate Name</span>
+        <strong>{{ candidateName() }}</strong>
+      </div>
+      <div class="topbar-block topbar-title">
+        <span class="topbar-label">Exam Name</span>
+        <h1>{{ quiz()!.title }}</h1>
+            <span class="eyebrow">{{ quiz()!.category }} | {{ quiz()!.difficulty }}</span>
+      </div>
+      <div class="topbar-block topbar-actions">
+        <div class="timer-chip">{{ formattedTimeLeft() }}</div>
+        <button class="secondary-button palette-toggle" type="button" (click)="togglePalette()">
+          {{ isPaletteOpen() ? 'Hide' : 'Show' }} Question Palette
+        </button>
+      </div>
+    </header>
+
+    <div class="exam-layout" [class.exam-layout-full]="!isPaletteOpen()">
+      <aside class="palette-panel" [class.palette-panel-hidden]="!isPaletteOpen()">
+        <div class="palette-header">
+          <div>
+            <span class="eyebrow">Question Palette</span>
+            <p>Jump to any question and track progress live.</p>
+          </div>
+          <button class="ghost-button palette-close" type="button" (click)="togglePalette()">Close</button>
+        </div>
+
+        <div class="palette-grid">
+          <button
+            *ngFor="let question of quiz()!.questions; let index = index"
+            type="button"
+            class="palette-button"
+            [ngClass]="paletteClass(index)"
+            [class.is-current]="index === currentQuestionIndex()"
+            [disabled]="!canAccessQuestion(index)"
+            (click)="goToQuestion(index)"
+          >
+            {{ index + 1 }}
+          </button>
+        </div>
+
+        <div class="palette-legend">
+          <div class="legend-row"><span class="legend-swatch legend-answered"></span> Answered</div>
+          <div class="legend-row"><span class="legend-swatch legend-not-answered"></span> Not Answered</div>
+          <div class="legend-row"><span class="legend-swatch legend-review"></span> Marked for Review</div>
+          <div class="legend-row"><span class="legend-swatch legend-unvisited"></span> Unvisited</div>
+          <div class="legend-row"><span class="legend-swatch legend-visited"></span> Visited</div>
+        </div>
+      </aside>
+
+      <section class="question-panel">
+        <div class="question-meta">
+          <div>
+        
+            <h2>Question {{ currentQuestionIndex() + 1 }} of {{ totalQuestions() }}</h2>
+          </div>
+          <div class="status-chip" [ngClass]="paletteClass(currentQuestionIndex())">
+            {{ currentStatusLabel() }}
+          </div>
+        </div>
+
+        <article class="question-card" *ngIf="currentQuestion() as question">
+          <p class="question-text">{{ question.questionText }}</p>
+          <p class="marking-hint">Correct: +{{ question.points }} marks | Wrong answer: -{{ question.negativePoints || 0 }} marks</p>
+          <div class="options-list">
+            <label
+              *ngFor="let option of question.options"
+              class="option-card"
+              [class.option-selected]="selectedOptionId(question._id!) === option._id"
+            >
+              <input
+                type="radio"
+                [name]="question._id!"
+                [value]="option._id"
+                [checked]="selectedOptionId(question._id!) === option._id"
+                (change)="selectOption(question._id!, option._id!)"
+              />
+              <span>{{ option.text }}</span>
+            </label>
+          </div>
+        </article>
+
+        <footer class="question-controls">
+          <button class="ghost-button" type="button" (click)="goPrevious()" [disabled]="currentQuestionIndex() === 0">
+            Previous
+          </button>
+          <button class="danger-button" type="button" (click)="clearResponse()">Clear Response</button>
+          <button class="primary-button" type="button" (click)="saveAndNext()">
+            {{ isLastQuestion() ? 'Save' : 'Save & Next' }}
+          </button>
+          <button class="secondary-button" type="button" (click)="markForReviewAndNext()">
+            {{ reviewButtonLabel() }}
+          </button>
+        </footer>
+
+        <div class="submit-row">
+          <button class="primary-button submit-button" type="button" (click)="submitQuiz()" [disabled]="isSubmitting()">
+            {{ isSubmitting() ? 'Submitting...' : 'Submit Exam' }}
+          </button>
+        </div>
+      </section>
+    </div>
+  </ng-container>
+</section>
+
+<ng-template #resultState>
+  <section class="panel result-panel">
+    <div class="result-hero">
+      <div class="score-ring" [style.background]="scoreRingBackground()">
+        <div class="score-ring-inner">
+          <strong>{{ result()!.percentage }}%</strong>
+          <span>Score</span>
+        </div>
+      </div>
+
+      <div class="result-hero-copy">
+        <span class="eyebrow">Exam Result</span>
+        <h2>{{ quiz()?.title }}</h2>
+        <p class="result-remark">{{ gradeRemark() }}</p>
+        <div class="result-hero-meta">
+          <span class="grade-badge" [ngClass]="gradeClass()">Grade {{ gradeLabel() }}</span>
+          <span class="result-score-line">
+            <strong>{{ result()!.score }}</strong> / {{ result()!.maxScore }} marks
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="result-breakdown">
+      <div class="result-stat">
+        <span class="result-label">Correct</span>
+        <strong class="result-value result-correct">{{ result()!.correctCount }}</strong>
+        <span class="result-sub">questions</span>
+      </div>
+      <div class="result-stat">
+        <span class="result-label">Wrong</span>
+        <strong class="result-value result-wrong">{{ result()!.wrongCount }}</strong>
+        <span class="result-sub">questions</span>
+      </div>
+      <div class="result-stat">
+        <span class="result-label">Skipped</span>
+        <strong class="result-value result-skipped">{{ result()!.skippedCount }}</strong>
+        <span class="result-sub">questions</span>
+      </div>
+      <div class="result-stat">
+        <span class="result-label">Accuracy</span>
+        <strong class="result-value result-accuracy">{{ accuracy() }}%</strong>
+        <span class="result-sub">of attempted</span>
+      </div>
+    </div>
+
+    <div class="result-distribution">
+      <div class="distribution-bar" aria-hidden="true">
+        <span class="distribution-segment distribution-correct" [style.width.%]="correctShare()"></span>
+        <span class="distribution-segment distribution-wrong" [style.width.%]="wrongShare()"></span>
+        <span class="distribution-segment distribution-skipped" [style.width.%]="skippedShare()"></span>
+      </div>
+      <div class="distribution-legend">
+        <span><i class="legend-dot legend-dot-correct"></i>Correct {{ result()!.correctCount }}</span>
+        <span><i class="legend-dot legend-dot-wrong"></i>Wrong {{ result()!.wrongCount }}</span>
+        <span><i class="legend-dot legend-dot-skipped"></i>Skipped {{ result()!.skippedCount }}</span>
+      </div>
+    </div>
+
+    <div class="result-details">
+      <div class="result-detail-row">
+        <span>Total questions</span>
+        <strong>{{ result()!.totalQuestions ?? totalQuestions() }}</strong>
+      </div>
+      <div class="result-detail-row">
+        <span>Attempted</span>
+        <strong>{{ attemptedCount() }} of {{ result()!.totalQuestions ?? totalQuestions() }}</strong>
+      </div>
+      <div class="result-detail-row">
+        <span>Marks from correct answers</span>
+        <strong class="result-correct">{{ result()!.marksFromCorrect ?? 0 }}</strong>
+      </div>
+      <div class="result-detail-row">
+        <span>Negative marks lost</span>
+        <strong class="result-wrong">{{ result()!.negativeMarksLost ?? 0 }}</strong>
+      </div>
+      <div class="result-detail-row">
+        <span>Final score</span>
+        <strong>{{ result()!.score }} / {{ result()!.maxScore }}</strong>
+      </div>
+      <div class="result-detail-row">
+        <span>Exam duration</span>
+        <strong>{{ quiz()?.durationInMinutes }} min</strong>
+      </div>
+      <div class="result-detail-row">
+        <span>Submitted</span>
+        <strong>{{ result()!.submittedAt | date: 'medium' }}</strong>
+      </div>
+    </div>
+
+    <!-- Result Actions -->
+    <div class="result-actions">
+      <a href="/dashboard" class="primary-button">Back to Dashboard</a>
+      <button class="secondary-button" type="button" (click)="completeLogoutFromResult()">
+        Logout
+      </button>
+    </div>
+  </section>
+
+  <app-attempt-review *ngIf="result()?.id" [attemptId]="result()!.id"></app-attempt-review>
+</ng-template>
+</ng-template>
+
+<ng-template #loadingState>
+  <section class="panel" *ngIf="!loadError()"><p class="muted">Loading quiz...</p></section>
+</ng-template>

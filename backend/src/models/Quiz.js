@@ -124,4 +124,7 @@ const quizSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+quizSchema.index({ isPublished: 1, createdAt: -1 });
+quizSchema.index({ createdBy: 1 });
+
 export const Quiz = mongoose.model('Quiz', quizSchema);

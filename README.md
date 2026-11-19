@@ -1,57 +1,188 @@
 # Prashnora
 
 Full-stack quiz and exam platform built with Angular, Node.js, Express, and MongoDB.
+Admins build timed quizzes; players take them once, get instant scoring with optional
+negative marking, and review their answers after the admin releases the answer key.
+
+## Tech Stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | Angular 18 (standalone components, signals, reactive forms) |
+| Backend | Node.js, Express 4 (ES modules) |
+| Database | MongoDB with Mongoose |
+| Auth | JWT bearer tokens, bcryptjs password hashing |
 
 ## Features
-- User registration and login with JWT authentication
-- Admin and player roles
-- Admin quiz builder with dynamic questions and options
-- Published quiz listing and timed quiz attempt flow
-- Automatic scoring with negative marking support
-- Admin overview with recent attempts
-- Admin-controlled answer-key release with a secret key
-- Admin-only candidate answer review from Recent Attempts: selected answer, correct answer, marks, and explanation
-- Detailed post-exam answer review: player answer, correct answer, marks, and explanation
-- Detailed score card with grade, accuracy, marks breakdown, and distribution
-- Attempt history with "View Answers" access
+
+- Registration and login with JWT authentication
+- Admin and player roles with route guards
+- Admin quiz builder with dynamic questions and four options per question
+- Publish/unpublish workflow, plus delete that also removes the quiz's attempts
+- Timed attempts with question palette, mark-for-review, and auto-submit on timeout
+- One attempt per player per quiz, enforced by a unique database index
+- Automatic scoring with per-question points and negative marking
+- Per-quiz answer-key secret; correct answers stay hidden until an admin unlocks it
+- Detailed answer review with the player's answer, correct answer, marks, and explanation
+- Question snapshots on submission, so editing a quiz never rewrites past reviews
+- Admin overview with totals and the latest 50 attempts, with filters and search
+- Basic security headers and login/registration rate limiting
 
 ## Project Structure
-- `backend/` Express API with MongoDB models and auth middleware
-- `frontend/` Angular standalone app with routing, guards, and dashboard pages
+
+```text
+backend/            Express API
+  src/config/       Environment loading and MongoDB connection
+  src/middleware/   Auth, roles, error handling, rate limiting, headers
+  src/models/       User, Quiz, Attempt
+  src/routes/       auth, quizzes, attempts
+  src/scripts/      Admin seeding
+frontend/           Angular application
+  src/app/core/     Services, models, API configuration
+  src/app/pages/    Home, auth, dashboard, quiz play, quiz editor
+  src/app/shared/   Attempt review and grading helpers
+```
+
+## Prerequisites
+
+- Node.js 18 or newer
+- npm
+- MongoDB 6 or newer running locally, or a connection string to a hosted cluster
 
 ## Backend Setup
-1. Open `backend/`
-2. Install packages: `npm install`
-3. Copy `.env.example` to `.env`
-4. Update `MONGODB_URI`, `JWT_SECRET`, and admin credentials
-5. Create admin user: `npm run seed:admin`
-6. Start server: `npm run dev`
 
-Server runs on `http://localhost:5000`
+```bash
+cd backend
+npm install
+cp .env.example .env
+```
+
+Edit `backend/.env`:
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `PORT` | No | API port, defaults to `5000` |
+| `MONGODB_URI` | Yes | MongoDB connection string |
+| `JWT_SECRET` | Yes | Token signing secret; use 32+ random characters |
+| `CLIENT_URL` | No | Allowed CORS origin, defaults to `http://localhost:4200` |
+| `ADMIN_NAME` | No | Admin bootstrapped on first start |
+| `ADMIN_EMAIL` | No | Admin email for bootstrap |
+| `ADMIN_PASSWORD` | No | Admin password for bootstrap |
+
+Start the API:
+
+```bash
+npm run dev     # nodemon, reloads on change
+npm start       # plain Node process
+```
+
+The server validates `MONGODB_URI` and `JWT_SECRET`, connects to MongoDB, and
+bootstraps the admin user when the `ADMIN_*` variables are set. To create the
+admin manually instead:
+
+```bash
+npm run seed:admin
+```
+
+The API runs at `http://localhost:5000`. Health check: `GET /api/health`.
 
 ## Frontend Setup
-1. Open `frontend/`
-2. Install packages: `npm install`
-3. Start Angular app: `npm start`
 
-Frontend runs on `http://localhost:4200`
+```bash
+cd frontend
+npm install
+npm start
+```
 
-## API Highlights
-- `POST /api/auth/register`
-- `POST /api/auth/login`
-- `GET /api/quizzes`
-- `POST /api/quizzes` admin only
-- `POST /api/attempts/:quizId/submit`
-- `GET /api/attempts/me/history`
-- `GET /api/attempts/:id/review`
-- `POST /api/quizzes/:id/answer-key/unlock` admin only
-- `POST /api/quizzes/:id/answer-key/lock` admin only
-- `GET /api/attempts/admin/overview` admin only
+The app runs at `http://localhost:4200`.
 
-## Admin Answer-Key Release
-Set a unique answer-key secret (at least 12 characters) for each quiz when creating it. The secret is stored as a hash and is never returned by the API. Enter that quiz's secret on its dashboard card to unlock correct answers and explanations for players. Changing a quiz's secret locks its answer key again. Older quizzes need a unique secret set once from **Edit Quiz** before they can be unlocked. Use **Lock Answers** to hide answers again.
+Build for production:
+
+```bash
+npm run build
+```
+
+The API base URL lives in `frontend/src/app/core/config/api.ts`. Change it there
+when the backend is not on `http://localhost:5000/api`.
+
+## API Reference
+
+All routes are prefixed with `/api`. Protected routes expect
+`Authorization: Bearer <token>`.
+
+| Method | Route | Access | Purpose |
+| --- | --- | --- | --- |
+| POST | `/auth/register` | Public | Create a player account |
+| POST | `/auth/login` | Public | Sign in and receive a JWT |
+| GET | `/quizzes` | Public | Published quizzes (`?scope=all` for admins) |
+| GET | `/quizzes/:id` | Public | Quiz details; admins can read drafts |
+| POST | `/quizzes` | Admin | Create a quiz |
+| PATCH | `/quizzes/:id` | Admin | Update a quiz |
+| DELETE | `/quizzes/:id` | Admin | Delete a quiz and its attempts |
+| POST | `/quizzes/:id/answer-key/unlock` | Admin | Unlock answers with the quiz secret |
+| POST | `/quizzes/:id/answer-key/lock` | Admin | Hide answers again |
+| POST | `/attempts/:quizId/submit` | Player/Admin | Submit the single allowed attempt |
+| GET | `/attempts/me/history` | Player/Admin | Own attempt history |
+| GET | `/attempts/:id/review` | Owner/Admin | Detailed answer review |
+| GET | `/attempts/admin/overview` | Admin | Totals and recent attempts |
+| DELETE | `/attempts/:id` | Admin | Delete one attempt |
+| DELETE | `/attempts/user/:userId` | Admin | Delete all attempts for a player |
+| DELETE | `/attempts/quiz/:quizId` | Admin | Delete all attempts for a quiz |
+
+## Data Model Notes
+
+- **User** — name, unique email, bcrypt password hash, role (`admin` or `player`).
+- **Quiz** — metadata, questions, per-quiz answer-key hash, publish state.
+- **Attempt** — one per user/quiz pair (unique index), score summary, evaluated
+  answers, and a snapshot of the quiz questions as they looked at submission.
+
+Attempt snapshots are why historical reviews remain stable after a quiz is edited.
+Legacy attempts created before snapshots fall back to the live quiz data.
+
+## Answer-Key Release
+
+Each quiz gets its own answer-key secret (12–72 characters) when it is created.
+The secret is hashed with bcrypt and never returned by the API. An admin enters
+that quiz's secret on its dashboard card to reveal correct answers and
+explanations; **Lock Answers** hides them again. Changing the secret or editing
+the questions automatically locks the answer key.
+
+## Security Notes
+
+- Passwords are hashed with bcrypt; registration rejects passwords over 72 bytes.
+- `optionalAuth` lets public quiz routes work with or without a valid token.
+- Login and registration are rate limited in memory (30 requests per 10 minutes
+  per IP). This is single-process only; use a shared store for multiple instances.
+- Security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
+  `Permissions-Policy`) are set without extra dependencies.
+- The API disables `x-powered-by` and accepts JSON bodies up to 1 MB.
+
+## Testing Status
+
+There is no automated test suite or CI configuration in this repository. Verify
+changes with:
+
+```bash
+cd backend
+node --check src/server.js
+
+cd ../frontend
+npx ng build
+```
+
+## Branding and Legacy Names
+
+The product is branded **Prashnora** throughout the UI and documentation. A few
+legacy identifiers are kept on purpose:
+
+- The MongoDB database is still named `quizforge` to preserve existing data.
+- `localStorage` keys are `prashnora_*`; sessions from the old `quizforge_*`
+  keys are migrated automatically on first load.
 
 ## Notes
-- Frontend API base URL is currently hardcoded to `http://localhost:5000/api`
-- MongoDB must be running locally or accessible via the URI in `.env`
-- `.env` is git-ignored; never commit real secrets
+
+- `.env` is git-ignored; never commit real secrets.
+- The rate limiter is in-memory, so limits reset when the API restarts.
+- If a pre-existing database already contains duplicate attempts for the same
+  user and quiz, the unique index will fail to build. Remove the duplicates
+  before starting the updated server.

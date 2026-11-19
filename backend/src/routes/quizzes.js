@@ -2,9 +2,18 @@ import bcrypt from 'bcryptjs';
 import express from 'express';
 import mongoose from 'mongoose';
 import { requireAuth, requireRole } from '../middleware/auth.js';
+import { Attempt } from '../models/Attempt.js';
 import { Quiz } from '../models/Quiz.js';
 
 const router = express.Router();
+
+const DIFFICULTIES = ['Beginner', 'Intermediate', 'Advanced'];
+
+function badRequest(message) {
+  const error = new Error(message);
+  error.statusCode = 400;
+  return error;
+}
 
 function sanitizeQuizForAdmins(quiz) {
   const data = quiz.toObject ? quiz.toObject() : { ...quiz };
@@ -25,17 +34,84 @@ function sanitizeQuizForPlayers(quiz) {
   return {
     ...data,
     isAnswerKeyUnlocked: answerKeyUnlocked,
-    questions: data.questions.map((question) => ({
+    questions: (data.questions ?? []).map((question) => ({
       _id: question._id,
       questionText: question.questionText,
       points: question.points,
       negativePoints: question.negativePoints ?? 0,
-      options: question.options.map((option) => ({
+      options: (question.options ?? []).map((option) => ({
         _id: option._id,
         text: option.text
       }))
     }))
   };
+}
+
+function validateQuestionPayload(questions) {
+  if (!Array.isArray(questions) || questions.length === 0) {
+    throw badRequest('A quiz must contain at least one question.');
+  }
+
+  questions.forEach((question, index) => {
+    const label = `Question ${index + 1}`;
+
+    if (!question || typeof question !== 'object') {
+      throw badRequest(`${label} is invalid.`);
+    }
+
+    if (typeof question.questionText !== 'string' || !question.questionText.trim()) {
+      throw badRequest(`${label} needs question text.`);
+    }
+
+    if (!Array.isArray(question.options) || question.options.length !== 4) {
+      throw badRequest(`${label} must have exactly 4 options.`);
+    }
+
+    if (question.options.some((option) => !option || typeof option.text !== 'string' || !option.text.trim())) {
+      throw badRequest(`${label} has an empty option.`);
+    }
+
+    if (question.options.filter((option) => option.isCorrect === true).length !== 1) {
+      throw badRequest(`${label} must have exactly one correct option.`);
+    }
+
+    if (question.points !== undefined && (!Number.isFinite(Number(question.points)) || Number(question.points) < 1)) {
+      throw badRequest(`${label} points must be a number of at least 1.`);
+    }
+
+    if (
+      question.negativePoints !== undefined &&
+      (!Number.isFinite(Number(question.negativePoints)) || Number(question.negativePoints) < 0)
+    ) {
+      throw badRequest(`${label} negative points must be zero or more.`);
+    }
+
+    if (Number(question.negativePoints ?? 0) > Number(question.points ?? 1)) {
+      throw badRequest(`${label} negative points cannot be greater than its points.`);
+    }
+  });
+}
+
+function buildQuestions(questions, existingQuestions = new Map()) {
+  return questions.map((question) => {
+    const existingQuestion = question._id ? existingQuestions.get(String(question._id)) : null;
+    const existingOptions = new Map(
+      (existingQuestion?.options ?? []).map((option) => [String(option._id), option])
+    );
+
+    return {
+      ...(existingQuestion ? { _id: existingQuestion._id } : {}),
+      questionText: question.questionText.trim(),
+      explanation: typeof question.explanation === 'string' ? question.explanation : '',
+      points: Number(question.points ?? 1),
+      negativePoints: Number(question.negativePoints ?? 0),
+      options: question.options.map((option) => ({
+        ...(option._id && existingOptions.has(String(option._id)) ? { _id: option._id } : {}),
+        text: option.text.trim(),
+        isCorrect: option.isCorrect === true
+      }))
+    };
+  });
 }
 
 router.get('/', async (req, res, next) => {
@@ -86,21 +162,46 @@ router.get('/:id', async (req, res, next) => {
 
 router.post('/', requireAuth, requireRole('admin'), async (req, res, next) => {
   try {
-    const { answerKeySecret, ...quizPayload } = req.body ?? {};
+    const {
+      answerKeySecret,
+      title,
+      slug,
+      description,
+      category,
+      difficulty,
+      durationInMinutes,
+      isPublished,
+      questions
+    } = req.body ?? {};
     const normalizedSecret = typeof answerKeySecret === 'string' ? answerKeySecret.trim() : '';
 
-    if (
-      normalizedSecret.length < 12 ||
-      Buffer.byteLength(normalizedSecret, 'utf8') > 72
-    ) {
+    if (normalizedSecret.length < 12 || Buffer.byteLength(normalizedSecret, 'utf8') > 72) {
       return res.status(400).json({ message: 'Set a unique answer-key secret between 12 and 72 characters for this quiz.' });
     }
 
-    const slug = quizPayload.slug?.trim().toLowerCase();
+    if (typeof slug !== 'string' || !slug.trim()) {
+      return res.status(400).json({ message: 'A slug is required.' });
+    }
+
+    if (difficulty !== undefined && !DIFFICULTIES.includes(difficulty)) {
+      return res.status(400).json({ message: 'Difficulty must be Beginner, Intermediate, or Advanced.' });
+    }
+
+    if (isPublished !== undefined && typeof isPublished !== 'boolean') {
+      return res.status(400).json({ message: 'isPublished must be a boolean.' });
+    }
+
+    validateQuestionPayload(questions);
 
     const quiz = await Quiz.create({
-      ...quizPayload,
-      slug,
+      title,
+      slug: slug.trim().toLowerCase(),
+      description,
+      category,
+      difficulty,
+      durationInMinutes,
+      isPublished: isPublished === true,
+      questions: buildQuestions(questions),
       answerKeySecretHash: await bcrypt.hash(normalizedSecret, 12),
       createdBy: req.user._id
     });
@@ -130,36 +231,48 @@ router.patch('/:id', requireAuth, requireRole('admin'), async (req, res, next) =
       return res.status(400).json({ message: 'Answer-key secrets must contain between 12 and 72 characters.' });
     }
 
+    for (const field of ['title', 'slug', 'description', 'category']) {
+      if (updates[field] !== undefined && (typeof updates[field] !== 'string' || !updates[field].trim())) {
+        return res.status(400).json({ message: `${field} must be a non-empty string.` });
+      }
+    }
+
+    if (updates.difficulty !== undefined && !DIFFICULTIES.includes(updates.difficulty)) {
+      return res.status(400).json({ message: 'Difficulty must be Beginner, Intermediate, or Advanced.' });
+    }
+
+    if (
+      updates.durationInMinutes !== undefined &&
+      (!Number.isFinite(Number(updates.durationInMinutes)) || Number(updates.durationInMinutes) < 1)
+    ) {
+      return res.status(400).json({ message: 'Duration must be at least 1 minute.' });
+    }
+
+    if (updates.isPublished !== undefined && typeof updates.isPublished !== 'boolean') {
+      return res.status(400).json({ message: 'isPublished must be a boolean.' });
+    }
+
+    if (updates.questions !== undefined) {
+      validateQuestionPayload(updates.questions);
+    }
+
     const quiz = await Quiz.findById(req.params.id).select('+answerKeySecretHash');
 
     if (!quiz) {
       return res.status(404).json({ message: 'Quiz not found.' });
     }
 
-    // Update basic fields
-    if (updates.title !== undefined) quiz.title = updates.title;
+    if (updates.title !== undefined) quiz.title = updates.title.trim();
     if (updates.slug !== undefined) quiz.slug = updates.slug.trim().toLowerCase();
     if (updates.description !== undefined) quiz.description = updates.description;
-    if (updates.category !== undefined) quiz.category = updates.category;
+    if (updates.category !== undefined) quiz.category = updates.category.trim();
     if (updates.difficulty !== undefined) quiz.difficulty = updates.difficulty;
-    if (updates.durationInMinutes !== undefined) quiz.durationInMinutes = updates.durationInMinutes;
+    if (updates.durationInMinutes !== undefined) quiz.durationInMinutes = Number(updates.durationInMinutes);
     if (typeof updates.isPublished === 'boolean') quiz.isPublished = updates.isPublished;
 
-    // Update questions array - clear and rebuild to ensure proper subdocument recognition
     if (Array.isArray(updates.questions)) {
-      quiz.questions = [];
-      updates.questions.forEach((question) => {
-        quiz.questions.push({
-          questionText: question.questionText,
-          explanation: question.explanation,
-          points: question.points,
-          negativePoints: question.negativePoints || 0,
-          options: question.options.map((option) => ({
-            text: option.text,
-            isCorrect: option.isCorrect
-          }))
-        });
-      });
+      const existingQuestions = new Map(quiz.questions.map((question) => [String(question._id), question]));
+      quiz.questions = buildQuestions(updates.questions, existingQuestions);
     }
 
     if (normalizedSecret) {
@@ -242,14 +355,25 @@ router.post('/:id/answer-key/lock', requireAuth, requireRole('admin'), async (re
 
 router.delete('/:id', requireAuth, requireRole('admin'), async (req, res, next) => {
   try {
-    const quiz = await Quiz.findByIdAndDelete(req.params.id);
+    const quiz = await Quiz.findById(req.params.id);
 
     if (!quiz) {
       return res.status(404).json({ message: 'Quiz not found.' });
     }
 
-    res.json({ message: 'Quiz deleted successfully.' });
+    // Attempts reference the quiz and cannot be reviewed without it, so they
+    // are removed together with the quiz.
+    const attempts = await Attempt.deleteMany({ quiz: quiz._id });
+    await quiz.deleteOne();
+
+    res.json({
+      message: `Quiz deleted successfully. ${attempts.deletedCount} attempt(s) were removed.`,
+      deletedAttempts: attempts.deletedCount
+    });
   } catch (error) {
+    if (error instanceof mongoose.Error.CastError) {
+      return res.status(404).json({ message: 'Quiz not found.' });
+    }
     next(error);
   }
 });

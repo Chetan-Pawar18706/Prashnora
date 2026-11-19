@@ -1,8 +1,6 @@
-import dotenv from 'dotenv';
+import '../config/env.js';
 import { connectDatabase } from '../config/db.js';
 import { User } from '../models/User.js';
-
-dotenv.config();
 
 async function seedAdmin() {
   await connectDatabase();

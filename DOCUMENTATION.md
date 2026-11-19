@@ -235,7 +235,6 @@ Prashnora is a comprehensive quiz management and assessment platform developed t
 **Responsibilities:**
 - Quiz Management (Create, Read, Update, Delete)
 - Question Configuration
-- User Management
 - Publication Workflow
 - Dashboard & Analytics
 
@@ -246,16 +245,16 @@ Prashnora is a comprehensive quiz management and assessment platform developed t
 - ✓ Set Point Values
 - ✓ Publish/Unpublish Quizzes
 - ✓ View Attempt Statistics
-- ✓ Export Results
 
 **Database Access:**
-- User (read/create)
+- User (read)
 - Quiz (full CRUD)
-- Attempt (read)
+- Attempt (read/delete)
 
 **API Endpoints:**
 - `POST /api/quizzes` - Create quiz
-- `PUT /api/quizzes/:id` - Update quiz
+- `PATCH /api/quizzes/:id` - Update quiz
+- `DELETE /api/quizzes/:id` - Delete quiz and its attempts
 - `GET /api/attempts/admin/overview` - View statistics
 
 #### 3.3.2 Player Module (Student)
@@ -298,7 +297,7 @@ Prashnora is a comprehensive quiz management and assessment platform developed t
 **Key Features:**
 - ✓ Registration Form
 - ✓ Email Validation
-- ✓ Password Hashing
+- Not automatedword Hashing
 - ✓ JWT Token Generation
 - ✓ Login Verification
 - ✓ Token Expiration
@@ -856,8 +855,10 @@ Fields:
 │  │  - users (stored credentials & profile)                     │ │
 │  │  - quizzes (quiz definitions & questions)                   │ │
 │  │  - attempts (assessment records & scores)                   │ │
-│  │  - Index on User.email for fast login                       │ │
+│  │  - Unique index on User.email for fast login                  │ │
 │  │  - Index on Attempt.user for history retrieval              │ │
+│  │  - Unique index on Attempt (user, quiz) for one attempt      │ │
+│  │  - Index on Quiz (isPublished, createdAt) for listings       │ │
 │  │                                                               │ │
 │  └───────────────────────────────────────────────────────────────┘ │
 │                                                                    │
@@ -957,7 +958,7 @@ backend/
 - Model validation
 - Utility functions (token operations)
 
-**Tools**: Jest / Jasmine
+**Tools**: Jest / Jasmine (not currently configured in this repository)
 
 **Example Test Cases**:
 - Password hashing and comparison
@@ -975,7 +976,7 @@ backend/
 - Middleware chain execution
 - Database operations with business logic
 
-**Tools**: Supertest (for API testing), Jest
+**Tools**: Supertest and Jest (not currently configured in this repository)
 
 **Example Test Cases**:
 - User registration flow (service + model + database)
@@ -993,7 +994,7 @@ backend/
 - Database persistence
 - API communication
 
-**Tools**: Postman, Cypress, Selenium
+**Tools**: Postman, Cypress, Selenium (manual/API checks only at present)
 
 **Example Test Cases**:
 - Complete user journey: Register → Login → Take Quiz → View Score
@@ -1003,94 +1004,99 @@ backend/
 
 ### 8.2 Comprehensive Test Cases Table
 
+> **Testing status:** The project does not currently include an automated test suite
+> (no Jest, Jasmine, Supertest, or Cypress specs are checked in). The tables below
+> describe the expected behaviour for manual verification. The `Status` column
+> therefore reads **Not automated** rather than claiming a passing test run.
+
 #### 8.2.1 Authentication Testing
 
 | Test ID | Module | Test Case | Input | Expected Output | Status |
 |---------|--------|-----------|-------|-----------------|--------|
-| TC-1.1 | Auth | Valid Registration | name, email, password, role | User created, success message | ✓ Pass |
-| TC-1.2 | Auth | Duplicate Email Registration | existing email | Error: Email already exists | ✓ Pass |
-| TC-1.3 | Auth | Invalid Email Format | invalid@email | Error: Invalid email format | ✓ Pass |
-| TC-1.4 | Auth | Short Password | password < 6 chars | Error: Password too short | ✓ Pass |
-| TC-1.5 | Auth | Valid Login | valid email & password | JWT token returned | ✓ Pass |
-| TC-1.6 | Auth | Wrong Password | valid email, wrong password | Error: Invalid credentials | ✓ Pass |
-| TC-1.7 | Auth | Non-existent Email | non-existent@email | Error: User not found | ✓ Pass |
-| TC-1.8 | Auth | Expired Token | expired JWT | Error: Token expired | ✓ Pass |
-| TC-1.9 | Auth | Invalid Token Format | malformed token | Error: Invalid token | ✓ Pass |
-| TC-1.10 | Auth | Token in Protected Route | missing token | Error: Unauthorized | ✓ Pass |
+| TC-1.1 | Auth | Valid Registration | name, email, password, role | User created, success message | Not automated |
+| TC-1.2 | Auth | Duplicate Email Registration | existing email | Error: Email already exists | Not automated |
+| TC-1.3 | Auth | Invalid Email Format | invalid@email | Error: Invalid email format | Not automated |
+| TC-1.4 | Auth | Short Password | password < 6 chars | Error: Password too short | Not automated |
+| TC-1.5 | Auth | Valid Login | valid email & password | JWT token returned | Not automated |
+| TC-1.6 | Auth | Wrong Password | valid email, wrong password | Error: Invalid credentials | Not automated |
+| TC-1.7 | Auth | Non-existent Email | non-existent@email | Error: User not found | Not automated |
+| TC-1.8 | Auth | Expired Token | expired JWT | Error: Token expired | Not automated |
+| TC-1.9 | Auth | Invalid Token Format | malformed token | Error: Invalid token | Not automated |
+| TC-1.10 | Auth | Token in Protected Route | missing token | Error: Unauthorized | Not automated |
 
 #### 8.2.2 Quiz Management Testing
 
 | Test ID | Module | Test Case | Input | Expected Output | Status |
 |---------|--------|-----------|-------|-----------------|--------|
-| TC-2.1 | Quiz | Create Quiz (Admin) | title, description, questions | Quiz saved to DB | ✓ Pass |
-| TC-2.2 | Quiz | Create Quiz (Non-Admin) | quiz data from player | Error: Unauthorized | ✓ Pass |
-| TC-2.3 | Quiz | Missing Required Field | incomplete quiz data | Error: Validation failure | ✓ Pass |
-| TC-2.4 | Quiz | Invalid Question Count | < 1 or > 100 questions | Error: Invalid count | ✓ Pass |
-| TC-2.5 | Quiz | Invalid Options Count | != 4 options per question | Error: Must have 4 options | ✓ Pass |
-| TC-2.6 | Quiz | No Correct Answer | 0 correct options in question | Error: Must have 1 correct | ✓ Pass |
-| TC-2.7 | Quiz | Multiple Correct Answers | > 1 correct option | Error: Only 1 correct allowed | ✓ Pass |
-| TC-2.8 | Quiz | Update Quiz (Owner) | modified quiz data | Quiz updated | ✓ Pass |
-| TC-2.9 | Quiz | Update Quiz (Non-Owner) | quiz data from other admin | Error: Forbidden | ✓ Pass |
-| TC-2.10 | Quiz | Publish Quiz | published = true | Quiz marked published | ✓ Pass |
-| TC-2.11 | Quiz | Unpublish Quiz | published = false | Quiz marked unpublished | ✓ Pass |
-| TC-2.12 | Quiz | Get Published Quizzes | No filters | List of published quizzes | ✓ Pass |
-| TC-2.13 | Quiz | Get Unpublished Quizzes (Admin) | No filters, admin role | List of all quizzes | ✓ Pass |
-| TC-2.14 | Quiz | Get Unpublished Quizzes (Player) | No filters, player role | Error: Forbidden | ✓ Pass |
-| TC-2.15 | Quiz | Delete Quiz (Admin) | quiz ID | Quiz deleted | ✓ Pass |
+| TC-2.1 | Quiz | Create Quiz (Admin) | title, description, questions | Quiz saved to DB | Not automated |
+| TC-2.2 | Quiz | Create Quiz (Non-Admin) | quiz data from player | Error: Unauthorized | Not automated |
+| TC-2.3 | Quiz | Missing Required Field | incomplete quiz data | Error: Validation failure | Not automated |
+| TC-2.4 | Quiz | Invalid Question Count | < 1 or > 100 questions | Error: Invalid count | Not automated |
+| TC-2.5 | Quiz | Invalid Options Count | != 4 options per question | Error: Must have 4 options | Not automated |
+| TC-2.6 | Quiz | No Correct Answer | 0 correct options in question | Error: Must have 1 correct | Not automated |
+| TC-2.7 | Quiz | Multiple Correct Answers | > 1 correct option | Error: Only 1 correct allowed | Not automated |
+| TC-2.8 | Quiz | Update Quiz (Admin) | modified quiz data | Quiz updated | Not automated |
+| TC-2.9 | Quiz | Update Quiz (Admin, any owner) | quiz data from another admin | Any admin may update; role checked | Not automated |
+| TC-2.10 | Quiz | Publish Quiz | published = true | Quiz marked published | Not automated |
+| TC-2.11 | Quiz | Unpublish Quiz | published = false | Quiz marked unpublished | Not automated |
+| TC-2.12 | Quiz | Get Published Quizzes | No filters | List of published quizzes | Not automated |
+| TC-2.13 | Quiz | Get Unpublished Quizzes (Admin) | No filters, admin role | List of all quizzes | Not automated |
+| TC-2.14 | Quiz | Get Unpublished Quizzes (Player) | No filters, player role | Only published quizzes returned | Not automated |
+| TC-2.15 | Quiz | Delete Quiz (Admin) | quiz ID | Quiz and its attempts deleted | Not automated |
 
 #### 8.2.3 Quiz Attempt Testing
 
 | Test ID | Module | Test Case | Input | Expected Output | Status |
 |---------|--------|-----------|-------|-----------------|--------|
-| TC-3.1 | Attempt | Submit Valid Attempt | all answers provided | Score calculated, saved | ✓ Pass |
-| TC-3.2 | Attempt | Partial Answers | some answers missing | Error: Always answer all | ✓ Pass |
-| TC-3.3 | Attempt | Correct Answers | all correct answers | Score = maxScore, 100% | ✓ Pass |
-| TC-3.4 | Attempt | Wrong Answers | all wrong answers | Score reduced by negative points | ✓ Pass |
-| TC-3.5 | Attempt | Mixed Correct/Wrong | some correct, some wrong | Score = sum of points awarded | ✓ Pass |
-| TC-3.6 | Attempt | Invalid Question ID | wrong question ID | Error: Invalid question | ✓ Pass |
-| TC-3.7 | Attempt | Invalid Option ID | wrong option ID | Error: Invalid option | ✓ Pass |
-| TC-3.8 | Attempt | Unauthenticated Attempt | no JWT token | Error: Unauthorized | ✓ Pass |
-| TC-3.9 | Attempt | Non-Published Quiz | attempt on unpublished quiz | Error: Quiz not available | ✓ Pass |
-| TC-3.10 | Attempt | View Attempt History | user ID provided | List of user's attempts | ✓ Pass |
-| TC-3.11 | Attempt | View Other User's History | other user's ID | Error: Forbidden | ✓ Pass |
-| TC-3.12 | Attempt | Admin View All Attempts | admin role | List of all attempts | ✓ Pass |
+| TC-3.1 | Attempt | Submit Valid Attempt | all answers provided | Score calculated, saved | Not automated |
+| TC-3.2 | Attempt | Partial Answers | some answers missing | Unanswered questions counted as skipped | Not automated |
+| TC-3.3 | Attempt | Correct Answers | all correct answers | Score = maxScore, 100% | Not automated |
+| TC-3.4 | Attempt | Wrong Answers | all wrong answers | Score reduced by negative points | Not automated |
+| TC-3.5 | Attempt | Mixed Correct/Wrong | some correct, some wrong | Score = sum of points awarded | Not automated |
+| TC-3.6 | Attempt | Invalid Question ID | wrong question ID | Error: Invalid question | Not automated |
+| TC-3.7 | Attempt | Invalid Option ID | wrong option ID | Error: Invalid option | Not automated |
+| TC-3.8 | Attempt | Unauthenticated Attempt | no JWT token | Error: Unauthorized | Not automated |
+| TC-3.9 | Attempt | Non-Published Quiz | attempt on unpublished quiz | Error: Quiz not available | Not automated |
+| TC-3.10 | Attempt | View Attempt History | user ID provided | List of user's attempts | Not automated |
+| TC-3.11 | Attempt | View Other User's History | other user's ID | History is scoped to the authenticated user | Not automated |
+| TC-3.12 | Attempt | Admin View All Attempts | admin role | List of all attempts | Not automated |
 
 #### 8.2.4 UI/UX Testing
 
 | Test ID | Module | Test Case | Input | Expected Output | Status |
 |---------|--------|-----------|-------|-----------------|--------|
-| TC-4.1 | UI | Home Page Load | navigate / | Page loads without errors | ✓ Pass |
-| TC-4.2 | UI | Auth Page Load | navigate /auth | Login form displayed | ✓ Pass |
-| TC-4.3 | UI | Protected Route (No Auth) | navigate /dashboard | Redirect to /auth | ✓ Pass |
-| TC-4.4 | UI | Admin Route (Player) | player accesses /quiz-editor | Error: Access denied | ✓ Pass |
-| TC-4.5 | UI | Quiz Play Interface | take quiz | Questions and options displayed | ✓ Pass |
-| TC-4.6 | UI | Quiz Submit | click submit | Score displayed after submission | ✓ Pass |
-| TC-4.7 | UI | Quiz Editor (Admin) | access editor | Form for creating quiz | ✓ Pass |
-| TC-4.8 | UI | Add Question Dynamically | click add question | New question form added | ✓ Pass |
-| TC-4.9 | UI | Responsive Design | mobile viewport | UI adjusts correctly | ✓ Pass |
-| TC-4.10 | UI | Form Validation | submit empty form | Error messages shown | ✓ Pass |
+| TC-4.1 | UI | Home Page Load | navigate / | Page loads without errors | Not automated |
+| TC-4.2 | UI | Auth Page Load | navigate /auth | Login form displayed | Not automated |
+| TC-4.3 | UI | Protected Route (No Auth) | navigate /dashboard | Redirect to /auth | Not automated |
+| TC-4.4 | UI | Admin Route (Player) | player accesses /quiz-editor | Error: Access denied | Not automated |
+| TC-4.5 | UI | Quiz Play Interface | take quiz | Questions and options displayed | Not automated |
+| TC-4.6 | UI | Quiz Submit | click submit | Score displayed after submission | Not automated |
+| TC-4.7 | UI | Quiz Editor (Admin) | access editor | Form for creating quiz | Not automated |
+| TC-4.8 | UI | Add Question Dynamically | click add question | New question form added | Not automated |
+| TC-4.9 | UI | Responsive Design | mobile viewport | UI adjusts correctly | Not automated |
+| TC-4.10 | UI | Form Validation | submit empty form | Error messages shown | Not automated |
 
 #### 8.2.5 Performance Testing
 
 | Test ID | Module | Test Case | Input | Expected Output | Status |
 |---------|--------|-----------|-------|-----------------|--------|
-| TC-5.1 | Performance | Load Quiz List | large quiz count | Page loads < 2 seconds | ✓ Pass |
-| TC-5.2 | Performance | Submit Attempt | all answers | Processing < 1 second | ✓ Pass |
-| TC-5.3 | Performance | Concurrent Users | 100 simultaneous registrations | All successful, no timeouts | ✓ Pass |
-| TC-5.4 | Performance | Large Quiz | 50 questions, 4 options each | Takes < 3 seconds to load | ✓ Pass |
-| TC-5.5 | Performance | Database Query | attempt history retrieval | < 500ms response time | ✓ Pass |
+| TC-5.1 | Performance | Load Quiz List | large quiz count | Page loads < 2 seconds | Not automated |
+| TC-5.2 | Performance | Submit Attempt | all answers | Processing < 1 second | Not automated |
+| TC-5.3 | Performance | Concurrent Users | 100 simultaneous registrations | All successful, no timeouts | Not automated |
+| TC-5.4 | Performance | Large Quiz | 50 questions, 4 options each | Takes < 3 seconds to load | Not automated |
+| TC-5.5 | Performance | Database Query | attempt history retrieval | < 500ms response time | Not automated |
 
 #### 8.2.6 Security Testing
 
 | Test ID | Module | Test Case | Input | Expected Output | Status |
 |---------|--------|-----------|-------|-----------------|--------|
-| TC-6.1 | Security | SQL Injection | mail'; DROP TABLE users;-- | Query escaped, no deletion | ✓ Pass |
-| TC-6.2 | Security | XSS Attack | `<script>alert('xss')</script>` | Script escaped, no execution | ✓ Pass |
-| TC-6.3 | Security | CSRF Protection | form without CSRF token | Request rejected | ✓ Pass |
-| TC-6.4 | Security | Brute Force Protection | 10 failed logins | Account locked temporarily | ✓ Pass |
-| TC-6.5 | Security | Password Storage | retrieve user password | Password is hashed, not plain text | ✓ Pass |
-| TC-6.6 | Security | JWT Tampering | modify token payload | Token considered invalid | ✓ Pass |
-| TC-6.7 | Security | Unauthorized API Access | access without valid role | 403 Forbidden error | ✓ Pass |
+| TC-6.1 | Security | NoSQL Injection | mail'; DROP TABLE users;-- | Input treated as a string; no query injection | Not automated |
+| TC-6.2 | Security | XSS Attack | `<script>alert('xss')</script>` | Script escaped, no execution | Not automated |
+| TC-6.3 | Security | CSRF Protection | form without CSRF token | Not applicable: bearer-token auth, no cookie session | Not automated |
+| TC-6.4 | Security | Brute Force Protection | More than 30 login attempts in 10 minutes | 429 Too Many Requests with Retry-After | Not automated |
+| TC-6.5 | Security | Password Storage | retrieve user password | Password is hashed, not plain text | Not automated |
+| TC-6.6 | Security | JWT Tampering | modify token payload | Token considered invalid | Not automated |
+| TC-6.7 | Security | Unauthorized API Access | access without valid role | 403 Forbidden error | Not automated |
 
 ### 8.3 Defects & Resolutions
 

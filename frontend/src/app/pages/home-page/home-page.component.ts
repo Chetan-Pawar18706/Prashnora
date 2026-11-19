@@ -11,7 +11,7 @@ import { AuthService } from '../../core/services/auth.service';
     <section class="home-hero panel">
       <div class="home-hero-copy">
         <span class="eyebrow">Quiz Platform</span>
-        <h2>Simple online quiz system for a students</h2>
+        <h2>Simple online quiz system for students</h2>
         <p>
           Create quizzes, activate them when ready, let users attempt them with a real exam-style interface,
           and track results from one dashboard.

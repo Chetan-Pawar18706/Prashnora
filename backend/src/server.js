@@ -1,8 +1,22 @@
+import mongoose from 'mongoose';
 import { app } from './app.js';
 import { connectDatabase } from './config/db.js';
 import { User } from './models/User.js';
 
 const port = Number(process.env.PORT) || 5000;
+
+function assertRequiredEnvironment() {
+  const required = ['MONGODB_URI', 'JWT_SECRET'];
+  const missing = required.filter((key) => !process.env[key]);
+
+  if (missing.length > 0) {
+    throw new Error(`Missing required environment variables: ${missing.join(', ')}. Check backend/.env.`);
+  }
+
+  if (process.env.JWT_SECRET.length < 32) {
+    console.warn('JWT_SECRET is shorter than 32 characters. Use a longer secret outside local development.');
+  }
+}
 
 async function ensureAdminUser() {
   const email = process.env.ADMIN_EMAIL;
@@ -30,14 +44,30 @@ async function ensureAdminUser() {
 }
 
 async function startServer() {
+  assertRequiredEnvironment();
   await connectDatabase();
   await ensureAdminUser();
-  app.listen(port, () => {
+
+  const server = app.listen(port, () => {
     console.log(`Server running on http://localhost:${port}`);
   });
+
+  const shutdown = (signal) => {
+    console.log(`${signal} received. Shutting down...`);
+    const forceExit = setTimeout(() => process.exit(1), 10_000);
+    forceExit.unref();
+
+    server.close(async () => {
+      await mongoose.disconnect();
+      process.exit(0);
+    });
+  };
+
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
 }
 
 startServer().catch((error) => {
-  console.error('Failed to start server', error);
+  console.error('Failed to start server:', error.message);
   process.exit(1);
 });

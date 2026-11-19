@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, Input, OnChanges, computed, inject, signal } from '@angular/core';
 import { AttemptReview, AttemptReviewQuestion } from '../../core/models/quiz.model';
 import { QuizService } from '../../core/services/quiz.service';
+import { gradeClass as gradeClassFor, gradeLabel as gradeLabelFor } from '../../shared/grading';
 
 @Component({
   selector: 'app-attempt-review',
@@ -515,25 +516,8 @@ export class AttemptReviewComponent implements OnChanges {
   readonly review = signal<AttemptReview | null>(null);
   readonly loading = signal(false);
   readonly errorMessage = signal('');
-  readonly gradeLabel = computed(() => {
-    const percentage = this.review()?.attempt.percentage ?? 0;
-
-    if (percentage >= 90) return 'A+';
-    if (percentage >= 80) return 'A';
-    if (percentage >= 70) return 'B+';
-    if (percentage >= 60) return 'B';
-    if (percentage >= 50) return 'C';
-    if (percentage >= 40) return 'D';
-    return 'E';
-  });
-  readonly gradeClass = computed(() => {
-    const percentage = this.review()?.attempt.percentage ?? 0;
-
-    if (percentage >= 80) return 'grade-excellent';
-    if (percentage >= 60) return 'grade-good';
-    if (percentage >= 40) return 'grade-average';
-    return 'grade-low';
-  });
+  readonly gradeLabel = computed(() => gradeLabelFor(this.review()?.attempt.percentage ?? 0));
+  readonly gradeClass = computed(() => gradeClassFor(this.review()?.attempt.percentage ?? 0));
   readonly isAdminView = computed(() => this.review()?.viewerIsAdmin === true);
   readonly scoreRingBackground = computed(() => {
     const percentage = Math.max(0, Math.min(100, this.review()?.attempt.percentage ?? 0));

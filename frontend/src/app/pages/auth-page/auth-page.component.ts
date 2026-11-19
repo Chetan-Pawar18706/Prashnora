@@ -57,9 +57,14 @@ export class AuthPageComponent {
   readonly loading = signal(false);
 
   readonly form = this.formBuilder.group({
-    name: [''],
+    name: [
+      '',
+      this.mode() === 'register'
+        ? [Validators.required, Validators.maxLength(80), Validators.pattern(/\S/)]
+        : []
+    ],
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(6)]]
+    password: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(72)]]
   });
 
   submit() {
@@ -69,12 +74,12 @@ export class AuthPageComponent {
     const request =
       this.mode() === 'login'
         ? this.authService.login({
-            email: this.form.value.email ?? '',
+            email: this.form.value.email?.trim() ?? '',
             password: this.form.value.password ?? ''
           })
         : this.authService.register({
-            name: this.form.value.name ?? '',
-            email: this.form.value.email ?? '',
+            name: this.form.value.name?.trim() ?? '',
+            email: this.form.value.email?.trim() ?? '',
             password: this.form.value.password ?? ''
           });
 

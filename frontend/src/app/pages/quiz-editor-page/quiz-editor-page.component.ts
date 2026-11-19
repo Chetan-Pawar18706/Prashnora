@@ -6,11 +6,13 @@ import { Quiz } from '../../core/models/quiz.model';
 import { QuizService } from '../../core/services/quiz.service';
 
 type EditorOption = {
+  _id?: string;
   text: string;
   isCorrect?: boolean;
 };
 
 type EditorQuestion = {
+  _id?: string;
   questionText: string;
   explanation: string;
   points: number;
@@ -181,6 +183,7 @@ export class QuizEditorPageComponent {
   createQuestionGroup(question?: Partial<EditorQuestion>) {
     const sourceOptions = question?.options ?? [];
     const normalizedOptions = Array.from({ length: 4 }, (_, index) => ({
+      _id: sourceOptions[index]?._id ?? '',
       text: sourceOptions[index]?.text ?? '',
       isCorrect: sourceOptions[index]?.isCorrect ?? false
     }));
@@ -189,21 +192,26 @@ export class QuizEditorPageComponent {
     const correctIndex = firstCorrectIndex >= 0 ? firstCorrectIndex : 0;
 
     const options = normalizedOptions.map((option, index) => ({
+      _id: option._id,
       text: option.text,
       isCorrect: index === correctIndex
     }));
 
     return this.formBuilder.group({
+      _id: [question?._id ?? ''],
       questionText: [question?.questionText ?? '', Validators.required],
       explanation: [question?.explanation ?? ''],
       points: [question?.points ?? 1, [Validators.required, Validators.min(1)]],
       negativePoints: [question?.negativePoints ?? 0, [Validators.required, Validators.min(0)]],
-      options: this.formBuilder.array(options.map((option) => this.createOptionGroup(option.text, option.isCorrect)))
+      options: this.formBuilder.array(
+        options.map((option) => this.createOptionGroup(option.text, option.isCorrect, option._id))
+      )
     });
   }
 
-  createOptionGroup(text = '', isCorrect = false) {
+  createOptionGroup(text = '', isCorrect = false, id = '') {
     return this.formBuilder.group({
+      _id: [id],
       text: [text, Validators.required],
       isCorrect: [isCorrect]
     });
@@ -295,11 +303,13 @@ export class QuizEditorPageComponent {
       difficulty: rawValue.difficulty as Quiz['difficulty'],
       answerKeySecret: answerKeySecret.trim() || undefined,
       questions: rawValue.questions.map((question) => ({
+        _id: question._id || undefined,
         questionText: question.questionText,
         explanation: question.explanation,
         points: question.points,
         negativePoints: question.negativePoints,
         options: question.options.map((option) => ({
+          _id: option._id || undefined,
           text: option.text,
           isCorrect: option.isCorrect
         }))

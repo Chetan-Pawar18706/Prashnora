@@ -6,6 +6,10 @@ import { Quiz } from '../models/Quiz.js';
 
 const router = express.Router();
 
+function isValidObjectId(value) {
+  return typeof value === 'string' && mongoose.isValidObjectId(value);
+}
+
 router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), async (req, res, next) => {
   try {
     const { answers } = req.body ?? {};
@@ -49,14 +53,15 @@ router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), asyn
       answerMap.set(questionId, answer.selectedOptionId);
     }
 
-    // Check if user already attempted this quiz
+    // Friendly pre-check; the unique { user, quiz } index is the real guard
+    // against two concurrent submissions.
     const existingAttempt = await Attempt.findOne({
       user: req.user._id,
       quiz: req.params.quizId
     });
 
     if (existingAttempt) {
-      return res.status(403).json({ 
+      return res.status(403).json({
         message: 'You have already attempted this quiz. Only one attempt per quiz is allowed.',
         attemptedAt: existingAttempt.submittedAt
       });
@@ -81,7 +86,6 @@ router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), asyn
       const pointsAwarded = isCorrect ? question.points : hasAttempted ? -negativeMarks : 0;
       score += pointsAwarded;
 
-      // Count results
       if (isCorrect) {
         correctCount++;
         marksFromCorrect += question.points;
@@ -106,9 +110,29 @@ router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), asyn
     const attemptedCount = correctCount + wrongCount;
     const accuracy = attemptedCount === 0 ? 0 : Number(((correctCount / attemptedCount) * 100).toFixed(2));
 
+    // Snapshot the quiz as it looked at submission time so later edits cannot
+    // rewrite a player's historical review.
+    const snapshotQuestions = quiz.questions.map((question) => {
+      const correctOption = question.options.find((option) => option.isCorrect);
+
+      return {
+        questionId: question._id,
+        questionText: question.questionText,
+        options: question.options.map((option) => ({ _id: option._id, text: option.text })),
+        correctOptionId: correctOption?._id ?? question.options[0]._id,
+        explanation: question.explanation ?? '',
+        points: question.points,
+        negativePoints: question.negativePoints ?? 0
+      };
+    });
+
     const attempt = await Attempt.create({
       user: req.user._id,
       quiz: quiz._id,
+      quizTitle: quiz.title,
+      quizCategory: quiz.category,
+      quizDifficulty: quiz.difficulty,
+      questions: snapshotQuestions,
       answers: evaluatedAnswers,
       score,
       maxScore,
@@ -136,6 +160,11 @@ router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), asyn
       }
     });
   } catch (error) {
+    if (error?.code === 11000) {
+      return res.status(403).json({
+        message: 'You have already attempted this quiz. Only one attempt per quiz is allowed.'
+      });
+    }
     next(error);
   }
 });
@@ -144,10 +173,9 @@ router.get('/me/history', requireAuth, async (req, res, next) => {
   try {
     const attempts = await Attempt.find({ user: req.user._id })
       .populate({ path: 'quiz', select: '_id title category difficulty isAnswerKeyUnlocked +answerKeySecretHash' })
-      .select('_id score maxScore percentage correctCount wrongCount skippedCount submittedAt quiz user')
+      .select('_id score maxScore percentage correctCount wrongCount skippedCount submittedAt quiz user quizTitle quizCategory quizDifficulty')
       .sort({ submittedAt: -1 });
 
-    // Ensure all attempts have required fields with fallbacks
     const formattedAttempts = attempts.map((attempt) => ({
       _id: attempt._id,
       score: attempt.score || 0,
@@ -159,16 +187,15 @@ router.get('/me/history', requireAuth, async (req, res, next) => {
       submittedAt: attempt.submittedAt,
       quiz: {
         _id: attempt.quiz?._id ?? null,
-        title: attempt.quiz?.title || 'Unknown Quiz',
-        category: attempt.quiz?.category || 'N/A',
-        difficulty: attempt.quiz?.difficulty || 'N/A',
+        title: attempt.quiz?.title || attempt.quizTitle || 'Unknown Quiz',
+        category: attempt.quiz?.category || attempt.quizCategory || 'N/A',
+        difficulty: attempt.quiz?.difficulty || attempt.quizDifficulty || 'N/A',
         isAnswerKeyUnlocked: Boolean(attempt.quiz?.answerKeySecretHash && attempt.quiz?.isAnswerKeyUnlocked)
       }
     }));
 
     res.json({ attempts: formattedAttempts });
   } catch (error) {
-    console.error('Error in /me/history:', error);
     next(error);
   }
 });
@@ -181,15 +208,13 @@ router.get('/admin/overview', requireAuth, requireRole('admin'), async (req, res
       Attempt.find()
         .populate('user', 'name email')
         .populate({ path: 'quiz', select: '_id title category difficulty isAnswerKeyUnlocked +answerKeySecretHash' })
-        .select('_id score maxScore percentage correctCount wrongCount skippedCount submittedAt user quiz')
+        .select('_id score maxScore percentage correctCount wrongCount skippedCount submittedAt user quiz quizTitle quizCategory quizDifficulty')
         .sort({ submittedAt: -1 })
         .limit(50)
     ]);
 
-    // Transform recentAttempts to match the expected frontend structure
-    // Filter out attempts with missing user or quiz data
     const formattedAttempts = recentAttempts
-      .filter((attempt) => attempt.user && attempt.quiz) // Skip if user or quiz is missing
+      .filter((attempt) => attempt.user && (attempt.quiz || attempt.quizTitle))
       .map((attempt) => ({
         _id: attempt._id,
         score: attempt.score,
@@ -204,11 +229,11 @@ router.get('/admin/overview', requireAuth, requireRole('admin'), async (req, res
           name: attempt.user.name || 'Unknown User'
         },
         quiz: {
-          _id: attempt.quiz._id,
-          title: attempt.quiz.title || 'Unknown Quiz',
-          category: attempt.quiz.category || 'N/A',
-          difficulty: attempt.quiz.difficulty || 'N/A',
-          isAnswerKeyUnlocked: Boolean(attempt.quiz.answerKeySecretHash && attempt.quiz.isAnswerKeyUnlocked)
+          _id: attempt.quiz?._id ?? null,
+          title: attempt.quiz?.title || attempt.quizTitle || 'Unknown Quiz',
+          category: attempt.quiz?.category || attempt.quizCategory || 'N/A',
+          difficulty: attempt.quiz?.difficulty || attempt.quizDifficulty || 'N/A',
+          isAnswerKeyUnlocked: Boolean(attempt.quiz?.answerKeySecretHash && attempt.quiz?.isAnswerKeyUnlocked)
         }
       }));
 
@@ -220,7 +245,6 @@ router.get('/admin/overview', requireAuth, requireRole('admin'), async (req, res
       recentAttempts: formattedAttempts
     });
   } catch (error) {
-    console.error('Error in /admin/overview:', error);
     next(error);
   }
 });
@@ -246,15 +270,18 @@ router.get('/:id/review', requireAuth, async (req, res, next) => {
       return res.status(403).json({ message: 'You do not have permission to view this attempt.' });
     }
 
-    if (!attempt.quiz) {
+    const quiz = attempt.quiz;
+    const snapshot = Array.isArray(attempt.questions) && attempt.questions.length > 0 ? attempt.questions : null;
+
+    if (!quiz && !snapshot) {
       return res.status(404).json({ message: 'Quiz not found for this attempt.' });
     }
 
-    const quiz = attempt.quiz;
-    const answerKeyUnlocked =
-      typeof quiz.answerKeySecretHash === 'string' &&
-      quiz.answerKeySecretHash.length > 0 &&
-      quiz.isAnswerKeyUnlocked === true;
+    const answerKeyUnlocked = Boolean(
+      typeof quiz?.answerKeySecretHash === 'string' &&
+        quiz.answerKeySecretHash.length > 0 &&
+        quiz.isAnswerKeyUnlocked === true
+    );
     const answersByQuestion = new Map(
       attempt.answers.map((answer) => [String(answer.questionId), answer])
     );
@@ -271,20 +298,36 @@ router.get('/:id/review', requireAuth, async (req, res, next) => {
     );
     const accuracy = attemptedCount === 0 ? 0 : Number(((correctCount / attemptedCount) * 100).toFixed(2));
 
-    const questions = quiz.questions.map((question) => {
-      const correctOption = question.options.find((option) => option.isCorrect);
-      const answer = answersByQuestion.get(String(question._id));
+    const sourceQuestions = snapshot
+      ? snapshot.map((question) => ({
+          questionId: question.questionId,
+          questionText: question.questionText,
+          options: question.options.map((option) => ({ _id: option._id, text: option.text })),
+          correctOptionId: question.correctOptionId,
+          explanation: question.explanation ?? '',
+          points: question.points,
+          negativePoints: question.negativePoints ?? 0
+        }))
+      : quiz.questions.map((question) => ({
+          questionId: question._id,
+          questionText: question.questionText,
+          options: question.options.map((option) => ({ _id: option._id, text: option.text })),
+          correctOptionId: question.options.find((option) => option.isCorrect)?._id ?? null,
+          explanation: question.explanation ?? '',
+          points: question.points,
+          negativePoints: question.negativePoints ?? 0
+        }));
+
+    const questions = sourceQuestions.map((question) => {
+      const answer = answersByQuestion.get(String(question.questionId));
       const selectedOption = answer
         ? question.options.find((option) => String(option._id) === String(answer.selectedOptionId))
         : null;
 
       const review = {
-        questionId: question._id,
+        questionId: question.questionId,
         questionText: question.questionText,
-        options: question.options.map((option) => ({
-          _id: option._id,
-          text: option.text
-        })),
+        options: question.options,
         selectedOptionId: selectedOption?._id ?? null,
         selectedOptionText: selectedOption?.text ?? null
       };
@@ -294,9 +337,13 @@ router.get('/:id/review', requireAuth, async (req, res, next) => {
         return review;
       }
 
+      const correctOption = question.options.find(
+        (option) => String(option._id) === String(question.correctOptionId)
+      );
+
       return {
         ...review,
-        correctOptionId: correctOption?._id ?? null,
+        correctOptionId: correctOption?._id ?? question.correctOptionId ?? null,
         correctOptionText: correctOption?.text ?? null,
         isCorrect: Boolean(answer?.isCorrect),
         pointsAwarded: answer?.pointsAwarded ?? 0,
@@ -315,7 +362,7 @@ router.get('/:id/review', requireAuth, async (req, res, next) => {
         correctCount,
         wrongCount: attempt.wrongCount ?? 0,
         skippedCount: attempt.skippedCount ?? 0,
-        totalQuestions: quiz.questions.length,
+        totalQuestions: sourceQuestions.length,
         attemptedCount,
         accuracy,
         marksFromCorrect,
@@ -323,10 +370,10 @@ router.get('/:id/review', requireAuth, async (req, res, next) => {
         submittedAt: attempt.submittedAt
       },
       quiz: {
-        _id: quiz._id,
-        title: quiz.title,
-        category: quiz.category,
-        difficulty: quiz.difficulty
+        _id: quiz?._id ?? attempt.quiz?._id ?? null,
+        title: quiz?.title || attempt.quizTitle || 'Unknown Quiz',
+        category: quiz?.category || attempt.quizCategory || 'N/A',
+        difficulty: quiz?.difficulty || attempt.quizDifficulty || 'N/A'
       },
       player: attempt.user
         ? {
@@ -347,9 +394,13 @@ router.get('/:id/review', requireAuth, async (req, res, next) => {
   }
 });
 
-// Delete all attempts for a student (must come before generic /:id)
+// Delete all attempts for a student.
 router.delete('/user/:userId', requireAuth, requireRole('admin'), async (req, res, next) => {
   try {
+    if (!isValidObjectId(req.params.userId)) {
+      return res.status(400).json({ message: 'Invalid user id.' });
+    }
+
     const result = await Attempt.deleteMany({ user: req.params.userId });
 
     res.json({ message: `${result.deletedCount} attempt(s) deleted successfully.`, deletedCount: result.deletedCount });
@@ -358,9 +409,13 @@ router.delete('/user/:userId', requireAuth, requireRole('admin'), async (req, re
   }
 });
 
-// Delete all attempts for a quiz (must come before generic /:id)
+// Delete all attempts for a quiz.
 router.delete('/quiz/:quizId', requireAuth, requireRole('admin'), async (req, res, next) => {
   try {
+    if (!isValidObjectId(req.params.quizId)) {
+      return res.status(400).json({ message: 'Invalid quiz id.' });
+    }
+
     const result = await Attempt.deleteMany({ quiz: req.params.quizId });
 
     res.json({ message: `${result.deletedCount} attempt(s) deleted successfully.`, deletedCount: result.deletedCount });
@@ -369,7 +424,7 @@ router.delete('/quiz/:quizId', requireAuth, requireRole('admin'), async (req, re
   }
 });
 
-// Delete a single attempt (must come last)
+// Delete a single attempt (must come last).
 router.delete('/:id', requireAuth, requireRole('admin'), async (req, res, next) => {
   try {
     const attempt = await Attempt.findByIdAndDelete(req.params.id);
@@ -380,6 +435,9 @@ router.delete('/:id', requireAuth, requireRole('admin'), async (req, res, next) 
 
     res.json({ message: 'Attempt deleted successfully.' });
   } catch (error) {
+    if (error instanceof mongoose.Error.CastError) {
+      return res.status(404).json({ message: 'Attempt not found.' });
+    }
     next(error);
   }
 });

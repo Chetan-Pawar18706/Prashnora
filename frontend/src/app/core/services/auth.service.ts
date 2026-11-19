@@ -2,9 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { tap } from 'rxjs';
+import { API_BASE_URL } from '../config/api';
 import { AuthResponse, User } from '../models/auth.model';
 
-const API_URL = 'http://localhost:5000/api';
 const TOKEN_KEY = 'prashnora_token';
 const USER_KEY = 'prashnora_user';
 const LEGACY_TOKEN_KEY = 'quizforge_token';
@@ -33,39 +33,40 @@ export class AuthService {
   readonly currentUser = signal<User | null>(this.token() ? this.readStoredUser() : null);
   readonly isAuthenticated = computed(() => Boolean(this.token()));
   readonly isAdmin = computed(() => this.currentUser()?.role === 'admin');
-  readonly beforeLogout = signal(false); // Signal for before-logout event
+  readonly beforeLogout = signal(false); // Lets the quiz page flush an active attempt.
 
   register(payload: { name: string; email: string; password: string }) {
-    return this.http.post<AuthResponse>(`${API_URL}/auth/register`, payload).pipe(
+    return this.http.post<AuthResponse>(`${API_BASE_URL}/auth/register`, payload).pipe(
       tap((response) => this.persistAuth(response))
     );
   }
 
   login(payload: { email: string; password: string }) {
-    return this.http.post<AuthResponse>(`${API_URL}/auth/login`, payload).pipe(
+    return this.http.post<AuthResponse>(`${API_BASE_URL}/auth/login`, payload).pipe(
       tap((response) => this.persistAuth(response))
     );
   }
 
-  logout() {
-    // Signal logout intent - quiz component will auto-submit if needed
+  logout(): void {
     this.beforeLogout.set(true);
-    console.log('🔔 Logout signal set - quiz auto-submit will be triggered');
-    
-    // Fallback: if no quiz is active, complete logout after a short delay
-    // This allows the quiz component time to auto-submit if on quiz page
+
+    // Outside a quiz there is nothing to flush, so log out immediately. On a
+    // quiz page the component auto-submits and calls completeLogout(); this
+    // timer is only a fallback for a hung network request.
+    if (!this.router.url.startsWith('/quiz/')) {
+      this.completeLogout();
+      return;
+    }
+
     setTimeout(() => {
-      // Only complete if logout signal is still set (quiz component hasn't already completed it)
       if (this.beforeLogout()) {
-        console.log('⏱️ Timeout reached - completing logout');
         this.completeLogout();
       }
-    }, 500);
+    }, 8000);
   }
 
-  // Method to complete logout after cleanup (called by quiz component after auto-submit)
+  // Completes logout after the quiz page has finished its cleanup.
   completeLogout(): void {
-    console.log('🚪 Completing logout...');
     this.clearSession();
     this.router.navigateByUrl('/');
   }
