@@ -231,9 +231,16 @@
         Logout
       </button>
     </div>
+
+    <p class="muted answer-review-wait-note" *ngIf="result()?.id && !quiz()?.isAnswerKeyUnlocked">
+      Answer review will appear here once the answer key is unlocked.
+    </p>
   </section>
 
-  <app-attempt-review *ngIf="result()?.id" [attemptId]="result()!.id"></app-attempt-review>
+  <app-attempt-review
+    *ngIf="result()?.id && quiz()?.isAnswerKeyUnlocked"
+    [attemptId]="result()!.id"
+  ></app-attempt-review>
 </ng-template>
 </ng-template>
 

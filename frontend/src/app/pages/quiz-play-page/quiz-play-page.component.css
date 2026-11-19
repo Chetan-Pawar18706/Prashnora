@@ -612,3 +612,10 @@ app-attempt-review {
     width: 100%;
   }
 }
+
+.answer-review-wait-note {
+  margin: 0.85rem 0 0;
+  text-align: center;
+  font-size: 0.9rem;
+}
+

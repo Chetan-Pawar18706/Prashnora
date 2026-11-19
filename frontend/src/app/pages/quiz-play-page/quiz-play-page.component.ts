@@ -185,6 +185,19 @@ export class QuizPlayPageComponent implements OnDestroy {
     });
   }
 
+  private refreshQuizStatus(quizId: string): void {
+    this.quizService.getQuizById(quizId).subscribe({
+      next: ({ quiz }) => {
+        if (!this.destroyed) {
+          this.quiz.set(quiz);
+        }
+      },
+      error: () => {
+        // Keep the quiz already loaded; the unlock state simply stays as-is.
+      }
+    });
+  }
+
   private autoSubmitQuizBeforeLogout(): void {
     const quiz = this.quiz();
     if (!quiz || this.result() || this.isSubmitting()) {
@@ -354,6 +367,7 @@ export class QuizPlayPageComponent implements OnDestroy {
           return;
         }
 
+        this.refreshQuizStatus(quiz._id);
         this.result.set(response.attempt);
       },
       error: (error) => {
