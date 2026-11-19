@@ -40,12 +40,17 @@ export interface AttemptHistory {
   correctCount: number;
   wrongCount: number;
   skippedCount: number;
+  totalQuestions?: number;
+  attemptedCount?: number;
+  marksFromCorrect?: number;
+  negativeMarksLost?: number;
   submittedAt: string;
   quiz: {
     _id: string;
     title: string;
     category: string;
     difficulty: string;
+    durationInMinutes?: number;
     isAnswerKeyUnlocked?: boolean;
   };
 }

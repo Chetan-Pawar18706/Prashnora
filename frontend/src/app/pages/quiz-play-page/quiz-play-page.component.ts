@@ -153,6 +153,11 @@ export class QuizPlayPageComponent implements OnDestroy {
       correctCount: result.correctCount,
       wrongCount: result.wrongCount,
       skippedCount: result.skippedCount,
+      totalQuestions: result.totalQuestions,
+      attemptedCount: result.attemptedCount,
+      marksFromCorrect: result.marksFromCorrect,
+      negativeMarksLost: result.negativeMarksLost,
+      durationInMinutes: this.quiz()?.durationInMinutes,
       submittedAt: result.submittedAt
     });
   }
@@ -171,6 +176,11 @@ export class QuizPlayPageComponent implements OnDestroy {
       correctCount: attempt.correctCount,
       wrongCount: attempt.wrongCount,
       skippedCount: attempt.skippedCount,
+      totalQuestions: attempt.totalQuestions,
+      attemptedCount: attempt.attemptedCount,
+      marksFromCorrect: attempt.marksFromCorrect,
+      negativeMarksLost: attempt.negativeMarksLost,
+      durationInMinutes: attempt.quiz.durationInMinutes,
       submittedAt: attempt.submittedAt
     });
   }

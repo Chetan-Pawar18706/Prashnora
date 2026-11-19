@@ -172,27 +172,61 @@ router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), asyn
 router.get('/me/history', requireAuth, async (req, res, next) => {
   try {
     const attempts = await Attempt.find({ user: req.user._id })
-      .populate({ path: 'quiz', select: '_id title category difficulty isAnswerKeyUnlocked +answerKeySecretHash' })
-      .select('_id score maxScore percentage correctCount wrongCount skippedCount submittedAt quiz user quizTitle quizCategory quizDifficulty')
+      .populate({
+        path: 'quiz',
+        select: '_id title category difficulty durationInMinutes isAnswerKeyUnlocked +answerKeySecretHash'
+      })
+      .select(
+        '_id score maxScore percentage correctCount wrongCount skippedCount submittedAt quiz user ' +
+          'quizTitle quizCategory quizDifficulty questions answers'
+      )
       .sort({ submittedAt: -1 });
 
-    const formattedAttempts = attempts.map((attempt) => ({
-      _id: attempt._id,
-      score: attempt.score || 0,
-      maxScore: attempt.maxScore || 0,
-      percentage: attempt.percentage || 0,
-      correctCount: attempt.correctCount || 0,
-      wrongCount: attempt.wrongCount || 0,
-      skippedCount: attempt.skippedCount || 0,
-      submittedAt: attempt.submittedAt,
-      quiz: {
-        _id: attempt.quiz?._id ?? null,
-        title: attempt.quiz?.title || attempt.quizTitle || 'Unknown Quiz',
-        category: attempt.quiz?.category || attempt.quizCategory || 'N/A',
-        difficulty: attempt.quiz?.difficulty || attempt.quizDifficulty || 'N/A',
-        isAnswerKeyUnlocked: Boolean(attempt.quiz?.answerKeySecretHash && attempt.quiz?.isAnswerKeyUnlocked)
-      }
-    }));
+    const formattedAttempts = attempts.map((attempt) => {
+      const questions = attempt.questions ?? [];
+      const answers = attempt.answers ?? [];
+      const answerByQuestion = new Map(answers.map((answer) => [String(answer.questionId), answer]));
+      let marksFromCorrect = 0;
+      let negativeMarksLost = 0;
+
+      questions.forEach((question) => {
+        const answer = answerByQuestion.get(String(question.questionId));
+        if (!answer?.selectedOptionId) {
+          return;
+        }
+        if (answer.isCorrect) {
+          marksFromCorrect += question.points || 0;
+        } else {
+          negativeMarksLost += question.negativePoints || 0;
+        }
+      });
+
+      const decided = (attempt.correctCount || 0) + (attempt.wrongCount || 0);
+      const skipped = attempt.skippedCount || 0;
+
+      return {
+        _id: attempt._id,
+        score: attempt.score || 0,
+        maxScore: attempt.maxScore || 0,
+        percentage: attempt.percentage || 0,
+        correctCount: attempt.correctCount || 0,
+        wrongCount: attempt.wrongCount || 0,
+        skippedCount: skipped,
+        totalQuestions: questions.length || decided + skipped,
+        attemptedCount: answers.filter((answer) => answer.selectedOptionId).length || decided,
+        marksFromCorrect,
+        negativeMarksLost,
+        submittedAt: attempt.submittedAt,
+        quiz: {
+          _id: attempt.quiz?._id ?? null,
+          title: attempt.quiz?.title || attempt.quizTitle || 'Unknown Quiz',
+          category: attempt.quiz?.category || attempt.quizCategory || 'N/A',
+          difficulty: attempt.quiz?.difficulty || attempt.quizDifficulty || 'N/A',
+          durationInMinutes: attempt.quiz?.durationInMinutes || 0,
+          isAnswerKeyUnlocked: Boolean(attempt.quiz?.answerKeySecretHash && attempt.quiz?.isAnswerKeyUnlocked)
+        }
+      };
+    });
 
     res.json({ attempts: formattedAttempts });
   } catch (error) {

@@ -518,37 +518,6 @@
   color: rgba(55, 62, 68, 0.82);
 }
 
-.dashboard-history-meta-player {
-  gap: 0.25rem;
-}
-
-.score-row-player {
-  display: grid;
-  justify-items: end;
-  gap: 0.3rem;
-}
-
-.score-row-player .score-pill {
-  min-width: 0;
-  padding: 0.28rem 0.55rem;
-  font-size: 0.78rem;
-  white-space: nowrap;
-}
-
-.score-row-player .attempt-breakdown {
-  gap: 0.3rem;
-  flex-wrap: nowrap;
-  font-size: 0.72rem;
-}
-
-.score-row-player .breakdown-item {
-  padding: 0.22rem 0.4rem;
-}
-
-.dashboard-history-meta-player .attempt-date {
-  font-size: 0.72rem;
-}
-
 .dashboard-history-meta {
   display: grid;
   gap: 0.5rem;

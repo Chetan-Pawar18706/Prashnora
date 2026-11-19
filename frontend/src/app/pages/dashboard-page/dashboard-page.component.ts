@@ -187,6 +187,11 @@ export class DashboardPageComponent {
       correctCount: attempt.correctCount,
       wrongCount: attempt.wrongCount,
       skippedCount: attempt.skippedCount,
+      totalQuestions: attempt.totalQuestions,
+      attemptedCount: attempt.attemptedCount,
+      marksFromCorrect: attempt.marksFromCorrect,
+      negativeMarksLost: attempt.negativeMarksLost,
+      durationInMinutes: attempt.quiz.durationInMinutes,
       submittedAt: attempt.submittedAt
     });
   }
