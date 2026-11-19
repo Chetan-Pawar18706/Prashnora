@@ -145,7 +145,10 @@ Each quiz gets its own answer-key secret (12–72 characters) when it is created
 The secret is hashed with bcrypt and never returned by the API. An admin enters
 that quiz's secret on its dashboard card to reveal correct answers and
 explanations; **Lock Answers** hides them again. Changing the secret or editing
-the questions automatically locks the answer key.
+the questions automatically locks the answer key. Older quizzes that were created
+without a secret can be fixed from the dashboard itself: type a new secret in the
+unlock box and choose **Set Secret & Unlock** — it is stored only for that quiz.
+Secrets are never shared between quizzes.
 
 ## Security Notes
 

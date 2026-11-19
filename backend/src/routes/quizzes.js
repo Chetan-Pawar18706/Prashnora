@@ -296,20 +296,29 @@ router.patch('/:id', requireAuth, requireRole('admin'), async (req, res, next) =
 
 router.post('/:id/answer-key/unlock', requireAuth, requireRole('admin'), async (req, res, next) => {
   try {
-    const { secretKey } = req.body ?? {};
+    const { secretKey, newSecretKey } = req.body ?? {};
     const quiz = await Quiz.findById(req.params.id).select('+answerKeySecretHash');
 
     if (!quiz) {
       return res.status(404).json({ message: 'Quiz not found.' });
     }
 
-    if (!quiz.answerKeySecretHash) {
-      return res.status(409).json({
-        message: 'This quiz has no individual answer-key secret. Edit the quiz and set one before unlocking.'
-      });
-    }
+    let successMessage = 'Answer key unlocked. Players can now see correct answers.';
 
-    if (typeof secretKey !== 'string' || !(await bcrypt.compare(secretKey.trim(), quiz.answerKeySecretHash))) {
+    // Legacy quizzes may have no per-quiz secret yet. Let the admin create one
+    // right here instead of forcing a trip to the editor.
+    if (!quiz.answerKeySecretHash) {
+      const normalizedNewSecret = typeof newSecretKey === 'string' ? newSecretKey.trim() : '';
+
+      if (normalizedNewSecret.length < 12 || Buffer.byteLength(normalizedNewSecret, 'utf8') > 72) {
+        return res.status(400).json({
+          message: 'This quiz has no answer-key secret yet. Enter a new secret of 12–72 characters to set it and unlock.'
+        });
+      }
+
+      quiz.answerKeySecretHash = await bcrypt.hash(normalizedNewSecret, 12);
+      successMessage = 'Answer-key secret saved and answers unlocked. Players can now see correct answers.';
+    } else if (typeof secretKey !== 'string' || !(await bcrypt.compare(secretKey.trim(), quiz.answerKeySecretHash))) {
       return res.status(400).json({ message: 'Invalid answer-key secret for this quiz.' });
     }
 
@@ -318,7 +327,7 @@ router.post('/:id/answer-key/unlock', requireAuth, requireRole('admin'), async (
     await quiz.save();
 
     res.json({
-      message: 'Answer key unlocked. Players can now see correct answers.',
+      message: successMessage,
       quiz: sanitizeQuizForAdmins(quiz)
     });
   } catch (error) {

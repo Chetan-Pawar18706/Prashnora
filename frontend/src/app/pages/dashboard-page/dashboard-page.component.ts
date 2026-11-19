@@ -181,45 +181,61 @@ export class DashboardPageComponent {
       return;
     }
 
+    const needsNewSecret = quiz.hasAnswerKeySecret === false;
     const secretKey = this.answerKeyValue(quiz._id).trim();
+
     if (!secretKey) {
-      this.actionError.set('Enter this quiz’s unique answer-key secret to unlock its answers.');
+      this.actionError.set(
+        needsNewSecret
+          ? 'Enter a new answer-key secret (at least 12 characters) for this quiz.'
+          : 'Enter this quiz’s unique answer-key secret to unlock its answers.'
+      );
+      return;
+    }
+
+    if (needsNewSecret && secretKey.length < 12) {
+      this.actionError.set('Use at least 12 characters for the new answer-key secret.');
       return;
     }
 
     this.actionError.set('');
     this.answerKeyFeedback.update((feedback) => ({
       ...feedback,
-      [quiz._id as string]: { type: 'pending', message: 'Checking this quiz’s secret…' }
+      [quiz._id as string]: {
+        type: 'pending',
+        message: needsNewSecret ? 'Saving this quiz’s secret and unlocking…' : 'Checking this quiz’s secret…'
+      }
     }));
     this.unlockingQuizId.set(quiz._id);
 
-    this.quizService.unlockAnswerKey(quiz._id, secretKey).subscribe({
-      next: ({ quiz: updatedQuiz }) => {
-        const unlockedQuiz = { ...updatedQuiz, isAnswerKeyUnlocked: true };
-        this.quizzes.update((quizzes) => quizzes.map((item) => (item._id === unlockedQuiz._id ? unlockedQuiz : item)));
-        this.setRecentQuizUnlockState(unlockedQuiz._id, true);
-        this.answerKeyFeedback.update((feedback) => ({
-          ...feedback,
-          [quiz._id as string]: { type: 'success', message: 'Answer key unlocked for this quiz.' }
-        }));
-        this.answerKeyInputs.update((inputs) => {
-          const nextInputs = { ...inputs };
-          delete nextInputs[quiz._id as string];
-          return nextInputs;
-        });
-        this.unlockingQuizId.set(null);
-      },
-      error: (error: any) => {
-        const message = error.error?.message ?? 'Unable to unlock the answer key.';
-        this.actionError.set(message);
-        this.answerKeyFeedback.update((feedback) => ({
-          ...feedback,
-          [quiz._id as string]: { type: 'error', message }
-        }));
-        this.unlockingQuizId.set(null);
-      }
-    });
+    this.quizService
+      .unlockAnswerKey(quiz._id, needsNewSecret ? '' : secretKey, needsNewSecret ? secretKey : undefined)
+      .subscribe({
+        next: ({ quiz: updatedQuiz }) => {
+          const unlockedQuiz = { ...updatedQuiz, isAnswerKeyUnlocked: true };
+          this.quizzes.update((quizzes) => quizzes.map((item) => (item._id === unlockedQuiz._id ? unlockedQuiz : item)));
+          this.setRecentQuizUnlockState(unlockedQuiz._id, true);
+          this.answerKeyFeedback.update((feedback) => ({
+            ...feedback,
+            [quiz._id as string]: { type: 'success', message: 'Answer key unlocked for this quiz.' }
+          }));
+          this.answerKeyInputs.update((inputs) => {
+            const nextInputs = { ...inputs };
+            delete nextInputs[quiz._id as string];
+            return nextInputs;
+          });
+          this.unlockingQuizId.set(null);
+        },
+        error: (error: any) => {
+          const message = error.error?.message ?? 'Unable to unlock the answer key.';
+          this.actionError.set(message);
+          this.answerKeyFeedback.update((feedback) => ({
+            ...feedback,
+            [quiz._id as string]: { type: 'error', message }
+          }));
+          this.unlockingQuizId.set(null);
+        }
+      });
   }
 
   lockAnswerKey(quiz: Quiz): void {
