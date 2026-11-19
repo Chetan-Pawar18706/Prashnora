@@ -473,7 +473,8 @@
   border: 1px solid rgba(31, 41, 51, 0.08);
 }
 
-.dashboard-history-row-admin {
+.dashboard-history-row-admin,
+.dashboard-history-row-player {
   display: grid;
   grid-template-columns: minmax(0, 1.7fr) auto auto;
   gap: 1rem;
@@ -482,17 +483,9 @@
   padding: 1.05rem 1.1rem;
 }
 
-.dashboard-history-row-admin .attempt-info {
+.dashboard-history-row-admin .attempt-info,
+.dashboard-history-row-player .attempt-info {
   gap: 0.45rem;
-}
-
-.dashboard-history-row-player {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(125px, auto) auto;
-  gap: 0.7rem;
-  min-height: 92px;
-  align-items: center;
-  padding: 0.8rem 0.9rem;
 }
 
 .attempt-info {
