@@ -18,6 +18,7 @@ export interface SubmittedAttempt {
   accuracy?: number;
   marksFromCorrect?: number;
   negativeMarksLost?: number;
+  timeTakenSeconds?: number;
   submittedAt: string;
 }
 
@@ -45,9 +46,14 @@ export class QuizService {
     return this.http.patch<{ quiz: Quiz }>(`${API_BASE_URL}/quizzes/${id}`, payload);
   }
 
-  submitAttempt(quizId: string, answers: { questionId: string; selectedOptionId: string | null }[]) {
+  submitAttempt(
+    quizId: string,
+    answers: { questionId: string; selectedOptionId: string | null }[],
+    timeTakenSeconds = 0
+  ) {
     return this.http.post<{ attempt: SubmittedAttempt }>(`${API_BASE_URL}/attempts/${quizId}/submit`, {
-      answers
+      answers,
+      timeTakenSeconds
     });
   }
 

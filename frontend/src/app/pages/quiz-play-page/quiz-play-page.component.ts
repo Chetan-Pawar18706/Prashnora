@@ -102,6 +102,11 @@ export class QuizPlayPageComponent implements OnDestroy {
     return this.isLastQuestion() ? 'Mark for Review' : 'Mark for Review & Next';
   });
   readonly formattedTimeLeft = computed(() => formatDuration(this.timeLeftInSeconds()));
+  readonly timeTakenSeconds = computed(() => {
+    const total = Math.floor((this.quiz()?.durationInMinutes ?? 0) * 60);
+    return Math.max(0, total - this.timeLeftInSeconds());
+  });
+  readonly formattedTimeTaken = computed(() => formatDuration(this.timeTakenSeconds()));
   readonly currentStatusLabel = computed(() => this.statusLabel(this.currentQuestionIndex()));
 
   constructor() {
@@ -167,6 +172,7 @@ export class QuizPlayPageComponent implements OnDestroy {
       attemptedCount: result.attemptedCount,
       marksFromCorrect: result.marksFromCorrect,
       negativeMarksLost: result.negativeMarksLost,
+      timeTakenSeconds: result.timeTakenSeconds,
       durationInMinutes: this.quiz()?.durationInMinutes,
       submittedAt: result.submittedAt
     });
@@ -192,6 +198,7 @@ export class QuizPlayPageComponent implements OnDestroy {
       attemptedCount: attempt.attemptedCount,
       marksFromCorrect: attempt.marksFromCorrect,
       negativeMarksLost: attempt.negativeMarksLost,
+      timeTakenSeconds: attempt.timeTakenSeconds,
       durationInMinutes: attempt.quiz.durationInMinutes,
       submittedAt: attempt.submittedAt
     });
@@ -301,7 +308,7 @@ export class QuizPlayPageComponent implements OnDestroy {
     }));
 
     const submission = new Promise<boolean>((resolve) => {
-      this.quizService.submitAttempt(quiz._id, answers).subscribe({
+      this.quizService.submitAttempt(quiz._id, answers, this.timeTakenSeconds()).subscribe({
         next: (response) => {
           this.isSubmitting.set(false);
           this.submittedForExit = true;

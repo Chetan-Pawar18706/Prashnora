@@ -12,7 +12,7 @@ function isValidObjectId(value) {
 
 router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), async (req, res, next) => {
   try {
-    const { answers } = req.body ?? {};
+    const { answers, timeTakenSeconds } = req.body ?? {};
 
     if (!Array.isArray(answers)) {
       return res.status(400).json({ message: 'Answers must be provided as an array.' });
@@ -23,6 +23,15 @@ router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), asyn
     if (!quiz || !quiz.isPublished) {
       return res.status(404).json({ message: 'Quiz not available.' });
     }
+
+    // The client owns the countdown, so it reports elapsed time. Clamp it to
+    // the quiz duration to ignore tampered or stale values.
+    const maxTimeSeconds = Math.max(Math.floor((quiz.durationInMinutes || 0) * 60), 0);
+    const parsedTime = Number(timeTakenSeconds);
+    const elapsedSeconds =
+      Number.isFinite(parsedTime) && parsedTime > 0
+        ? Math.min(Math.floor(parsedTime), maxTimeSeconds)
+        : 0;
 
     const questionsById = new Map(quiz.questions.map((question) => [String(question._id), question]));
     const answerMap = new Map();
@@ -140,7 +149,8 @@ router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), asyn
       percentage,
       correctCount,
       wrongCount,
-      skippedCount
+      skippedCount,
+      timeTakenSeconds: elapsedSeconds
     });
 
     res.status(201).json({
@@ -157,6 +167,7 @@ router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), asyn
         accuracy,
         marksFromCorrect,
         negativeMarksLost,
+        timeTakenSeconds: attempt.timeTakenSeconds,
         submittedAt: attempt.submittedAt
       }
     });
@@ -178,7 +189,7 @@ router.get('/me/history', requireAuth, async (req, res, next) => {
         select: '_id title category difficulty durationInMinutes isAnswerKeyUnlocked +answerKeySecretHash'
       })
       .select(
-        '_id score maxScore percentage correctCount wrongCount skippedCount submittedAt quiz user ' +
+        '_id score maxScore percentage correctCount wrongCount skippedCount timeTakenSeconds submittedAt quiz user ' +
           'quizTitle quizCategory quizDifficulty questions answers'
       )
       .sort({ submittedAt: -1 });
@@ -217,6 +228,7 @@ router.get('/me/history', requireAuth, async (req, res, next) => {
         attemptedCount: answers.filter((answer) => answer.selectedOptionId).length || decided,
         marksFromCorrect,
         negativeMarksLost,
+        timeTakenSeconds: attempt.timeTakenSeconds ?? 0,
         submittedAt: attempt.submittedAt,
         quiz: {
           _id: attempt.quiz?._id ?? null,
@@ -243,7 +255,7 @@ router.get('/admin/overview', requireAuth, requireRole('admin'), async (req, res
       Attempt.find()
         .populate('user', 'name email')
         .populate({ path: 'quiz', select: '_id title category difficulty isAnswerKeyUnlocked +answerKeySecretHash' })
-        .select('_id score maxScore percentage correctCount wrongCount skippedCount submittedAt user quiz quizTitle quizCategory quizDifficulty')
+        .select('_id score maxScore percentage correctCount wrongCount skippedCount timeTakenSeconds submittedAt user quiz quizTitle quizCategory quizDifficulty')
         .sort({ submittedAt: -1 })
         .limit(50)
     ]);
@@ -258,6 +270,7 @@ router.get('/admin/overview', requireAuth, requireRole('admin'), async (req, res
         correctCount: attempt.correctCount || 0,
         wrongCount: attempt.wrongCount || 0,
         skippedCount: attempt.skippedCount || 0,
+        timeTakenSeconds: attempt.timeTakenSeconds ?? 0,
         submittedAt: attempt.submittedAt,
         user: {
           _id: attempt.user._id,
@@ -405,6 +418,7 @@ router.get('/:id/review', requireAuth, async (req, res, next) => {
         accuracy,
         marksFromCorrect,
         negativeMarksLost,
+        timeTakenSeconds: attempt.timeTakenSeconds ?? 0,
         submittedAt: attempt.submittedAt
       },
       quiz: {

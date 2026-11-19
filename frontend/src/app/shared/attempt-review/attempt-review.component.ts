@@ -3,7 +3,11 @@ import { Component, Input, OnChanges, computed, inject, signal } from '@angular/
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { AttemptReview, AttemptReviewQuestion } from '../../core/models/quiz.model';
 import { QuizService } from '../../core/services/quiz.service';
-import { gradeClass as gradeClassFor, gradeLabel as gradeLabelFor } from '../../shared/grading';
+import {
+  formatDuration as formatDurationFor,
+  gradeClass as gradeClassFor,
+  gradeLabel as gradeLabelFor
+} from '../../shared/grading';
 
 @Component({
   selector: 'app-attempt-review',
@@ -62,6 +66,7 @@ import { gradeClass as gradeClassFor, gradeLabel as gradeLabelFor } from '../../
               </span>
               <span>Correct marks <strong>{{ data.attempt.marksFromCorrect ?? 0 }}</strong></span>
               <span>Negative marks <strong>{{ data.attempt.negativeMarksLost ?? 0 }}</strong></span>
+              <span>Time taken <strong>{{ formatTimeTaken(data.attempt.timeTakenSeconds) }}</strong></span>
               <span>Submitted <strong>{{ data.attempt.submittedAt | date: 'medium' }}</strong></span>
             </div>
           </div>
@@ -637,6 +642,10 @@ export class AttemptReviewComponent implements OnChanges {
 
   trustedImage(imageUrl: string): SafeUrl {
     return this.sanitizer.bypassSecurityTrustUrl(imageUrl);
+  }
+
+  formatTimeTaken(seconds?: number): string {
+    return formatDurationFor(seconds ?? 0);
   }
 
   imageFailed(imageUrl: string): boolean {

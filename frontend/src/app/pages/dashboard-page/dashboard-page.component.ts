@@ -195,6 +195,7 @@ export class DashboardPageComponent {
       attemptedCount: attempt.attemptedCount,
       marksFromCorrect: attempt.marksFromCorrect,
       negativeMarksLost: attempt.negativeMarksLost,
+      timeTakenSeconds: attempt.timeTakenSeconds,
       durationInMinutes: attempt.quiz.durationInMinutes,
       submittedAt: attempt.submittedAt
     });

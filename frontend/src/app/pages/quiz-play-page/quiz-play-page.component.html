@@ -248,6 +248,10 @@
         <strong>{{ quiz()?.durationInMinutes }} min</strong>
       </div>
       <div class="result-detail-row">
+        <span>Time taken</span>
+        <strong>{{ formattedTimeTaken() }}</strong>
+      </div>
+      <div class="result-detail-row">
         <span>Submitted</span>
         <strong>{{ result()!.submittedAt | date: 'medium' }}</strong>
       </div>

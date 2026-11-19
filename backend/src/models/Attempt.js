@@ -132,6 +132,10 @@ const attemptSchema = new mongoose.Schema(
       type: Number,
       default: 0
     },
+    timeTakenSeconds: {
+      type: Number,
+      default: 0
+    },
     submittedAt: {
       type: Date,
       default: Date.now

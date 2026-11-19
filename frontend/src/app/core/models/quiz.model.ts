@@ -45,6 +45,7 @@ export interface AttemptHistory {
   attemptedCount?: number;
   marksFromCorrect?: number;
   negativeMarksLost?: number;
+  timeTakenSeconds?: number;
   submittedAt: string;
   quiz: {
     _id: string;
@@ -91,6 +92,7 @@ export interface AttemptReview {
     accuracy?: number;
     marksFromCorrect?: number;
     negativeMarksLost?: number;
+    timeTakenSeconds?: number;
     submittedAt: string;
   };
   quiz: {

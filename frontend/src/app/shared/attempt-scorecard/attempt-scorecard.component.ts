@@ -3,6 +3,7 @@ import { Component, EventEmitter, HostListener, Input, Output, computed, signal 
 import { AttemptReviewComponent } from '../attempt-review/attempt-review.component';
 import {
   distributionShare,
+  formatDuration,
   gradeClass as gradeClassFor,
   gradeLabel as gradeLabelFor,
   gradeRemark as gradeRemarkFor
@@ -20,6 +21,7 @@ export interface AttemptScorecardData {
   attemptedCount?: number;
   marksFromCorrect?: number;
   negativeMarksLost?: number;
+  timeTakenSeconds?: number;
   durationInMinutes?: number;
   submittedAt: string;
 }
@@ -127,6 +129,10 @@ export interface AttemptScorecardData {
               <div class="result-detail-row">
                 <span>Exam duration</span>
                 <strong>{{ scorecard.durationInMinutes ?? 0 }} min</strong>
+              </div>
+              <div class="result-detail-row">
+                <span>Time taken</span>
+                <strong>{{ formattedTimeTaken() }}</strong>
               </div>
               <div class="result-detail-row">
                 <span>Submitted</span>
@@ -486,6 +492,8 @@ export class AttemptScorecardComponent {
     }
     return card.attemptedCount ?? card.correctCount + card.wrongCount;
   });
+
+  readonly formattedTimeTaken = computed(() => formatDuration(this._card()?.timeTakenSeconds ?? 0));
 
   readonly correctShare = computed(() => distributionShare(this._card()?.correctCount ?? 0, this.totalQuestions()));
   readonly wrongShare = computed(() => distributionShare(this._card()?.wrongCount ?? 0, this.totalQuestions()));
