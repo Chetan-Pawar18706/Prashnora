@@ -1,0 +1,157 @@
+<section class="panel leaderboard-page">
+  <div class="leaderboard-header">
+    <div>
+      <span class="eyebrow">Admin</span>
+      <h1>Player Leaderboard</h1>
+      <p>Every saved scorecard in one place. Filter by quiz, category, level, duration, questions or marks — and spot winners and the best player.</p>
+    </div>
+    <div class="leaderboard-header-actions">
+      <a routerLink="/dashboard" class="ghost-button">Back to Dashboard</a>
+      <button type="button" class="primary-button" (click)="load()" [disabled]="loading()">Refresh</button>
+    </div>
+  </div>
+
+  <div class="leaderboard-highlight" *ngIf="bestPlayer() as best">
+    <div class="highlight-crown">★</div>
+    <div class="highlight-copy">
+      <span class="eyebrow">Best Player</span>
+      <strong>{{ best.user.name }}</strong>
+      <p>{{ best.score }} / {{ best.maxScore }} marks · {{ best.percentage }}% · {{ formatTime(best.timeTakenSeconds) }}</p>
+    </div>
+    <span class="highlight-quiz">{{ best.quiz.title }}</span>
+  </div>
+
+  <div class="leaderboard-filters">
+    <label>
+      Search player or quiz
+      <input
+        type="text"
+        placeholder="Name, email or quiz title"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+      />
+    </label>
+    <label>
+      Quiz name
+      <select [value]="quizFilter()" (change)="quizFilter.set($any($event.target).value)">
+        <option value="">All quizzes</option>
+        <option *ngFor="let option of quizOptions()" [value]="option.value">{{ option.label }}</option>
+      </select>
+    </label>
+    <label>
+      Category
+      <select [value]="categoryFilter()" (change)="categoryFilter.set($any($event.target).value)">
+        <option value="">All categories</option>
+        <option *ngFor="let option of categoryOptions()" [value]="option">{{ option }}</option>
+      </select>
+    </label>
+    <label>
+      Level
+      <select [value]="levelFilter()" (change)="levelFilter.set($any($event.target).value)">
+        <option value="">All levels</option>
+        <option *ngFor="let option of levelOptions()" [value]="option">{{ option }}</option>
+      </select>
+    </label>
+    <label>
+      Duration (min)
+      <select [value]="durationFilter()" (change)="durationFilter.set($any($event.target).value)">
+        <option value="">Any duration</option>
+        <option *ngFor="let option of durationOptions()" [value]="option">{{ option }} min</option>
+      </select>
+    </label>
+    <label>
+      Total questions
+      <select [value]="questionsFilter()" (change)="questionsFilter.set($any($event.target).value)">
+        <option value="">Any questions</option>
+        <option *ngFor="let option of questionsOptions()" [value]="option">{{ option }}</option>
+      </select>
+    </label>
+    <label>
+      Total marks
+      <select [value]="marksFilter()" (change)="marksFilter.set($any($event.target).value)">
+        <option value="">Any marks</option>
+        <option *ngFor="let option of marksOptions()" [value]="option">{{ option }}</option>
+      </select>
+    </label>
+    <label>
+      Result
+      <select [value]="resultFilter()" (change)="setResultFilter($any($event.target).value)">
+        <option value="all">All scorecards</option>
+        <option value="winners">Winners only ({{ winnerCount() }})</option>
+        <option value="best">Best player only</option>
+      </select>
+    </label>
+    <button type="button" class="ghost-button clear-filters" (click)="clearFilters()">Clear filters</button>
+  </div>
+
+  <p class="error" *ngIf="errorMessage()">{{ errorMessage() }}</p>
+  <p class="muted" *ngIf="loading()">Loading leaderboard…</p>
+
+  <div class="leaderboard-table" *ngIf="!loading() && !errorMessage()">
+    <div class="leaderboard-head">
+      <span>Rank</span>
+      <span>Player</span>
+      <span>Quiz</span>
+      <span>Details</span>
+      <span>Marks</span>
+      <span>Time</span>
+      <span>Result</span>
+      <span>Scorecard</span>
+    </div>
+
+    <div
+      class="leaderboard-row"
+      *ngFor="let entry of filteredEntries(); trackBy: trackById"
+      [class.row-best]="entry.isBestPlayer"
+      [class.row-winner]="entry.isWinner"
+    >
+      <span class="rank-cell">#{{ entry.rankOverall }}</span>
+      <span class="player-cell">
+        <strong>{{ entry.user.name }}</strong>
+        <small>{{ entry.user.email }}</small>
+      </span>
+      <span class="quiz-cell">
+        <strong>{{ entry.quiz.title }}</strong>
+        <small>{{ entry.quiz.category }} · {{ entry.quiz.difficulty }}</small>
+      </span>
+      <span class="details-cell">
+        {{ entry.quiz.durationInMinutes }} min · {{ entry.totalQuestions }} questions · {{ entry.maxScore }} marks
+      </span>
+      <span class="marks-cell">
+        <strong>{{ entry.score }} / {{ entry.maxScore }}</strong>
+        <small>{{ entry.percentage }}%</small>
+      </span>
+      <span class="time-cell">{{ formatTime(entry.timeTakenSeconds) }}</span>
+      <span class="badges-cell">
+        <span class="leaderboard-badge badge-best" *ngIf="entry.isBestPlayer">Best Player</span>
+        <span class="leaderboard-badge badge-winner" *ngIf="entry.isWinner">Winner</span>
+        <span class="muted" *ngIf="!entry.isBestPlayer && !entry.isWinner">#{{ entry.rankInQuiz }} in quiz</span>
+      </span>
+      <span class="scorecard-cell">
+        <button
+          *ngIf="entry.quiz.isAnswerKeyUnlocked"
+          type="button"
+          class="ghost-button view-answers-link"
+          (click)="openScorecard(entry, true)"
+        >
+          View Answers
+        </button>
+        <button *ngIf="!entry.quiz.isAnswerKeyUnlocked" type="button" class="ghost-button" (click)="openScorecard(entry)">
+          Scorecard
+        </button>
+      </span>
+    </div>
+
+    <p class="dashboard-empty" *ngIf="filteredEntries().length === 0">
+      No scorecards match these filters.
+    </p>
+  </div>
+</section>
+
+<app-attempt-scorecard
+  *ngIf="selectedScorecard() as card"
+  [data]="card"
+  [attemptId]="scorecardAttemptId()"
+  [showAnswers]="scorecardShowAnswers()"
+  (closed)="closeScorecard()"
+></app-attempt-scorecard>

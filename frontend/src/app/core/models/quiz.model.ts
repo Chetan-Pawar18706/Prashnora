@@ -53,8 +53,18 @@ export interface AttemptHistory {
     category: string;
     difficulty: string;
     durationInMinutes?: number;
+    maxMarks?: number;
     isAnswerKeyUnlocked?: boolean;
   };
+}
+
+export interface LeaderboardEntry extends AttemptHistory {
+  user: { _id: string; name: string; email?: string };
+  quizKey: string;
+  rankOverall: number;
+  rankInQuiz: number;
+  isWinner: boolean;
+  isBestPlayer: boolean;
 }
 
 export interface AttemptReviewOption {

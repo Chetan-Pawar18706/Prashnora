@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API_BASE_URL } from '../config/api';
-import { AttemptHistory, AttemptReview, Quiz } from '../models/quiz.model';
+import { AttemptHistory, AttemptReview, LeaderboardEntry, Quiz } from '../models/quiz.model';
 
 type QuizWritePayload = Partial<Quiz> & { answerKeySecret?: string };
 
@@ -59,6 +59,10 @@ export class QuizService {
 
   getAttemptHistory() {
     return this.http.get<{ attempts: AttemptHistory[] }>(`${API_BASE_URL}/attempts/me/history`);
+  }
+
+  getAdminLeaderboard() {
+    return this.http.get<{ attempts: LeaderboardEntry[] }>(`${API_BASE_URL}/attempts/admin/leaderboard`);
   }
 
   getAttemptReview(attemptId: string) {

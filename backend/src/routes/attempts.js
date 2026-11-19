@@ -297,6 +297,110 @@ router.get('/admin/overview', requireAuth, requireRole('admin'), async (req, res
   }
 });
 
+// Admin leaderboard: every saved scorecard with quiz/player metadata and
+// winner / best-player flags for filtering in the UI.
+router.get('/admin/leaderboard', requireAuth, requireRole('admin'), async (req, res, next) => {
+  try {
+    const attempts = await Attempt.find()
+      .populate('user', 'name email')
+      .populate({
+        path: 'quiz',
+        select: '_id title category difficulty durationInMinutes isAnswerKeyUnlocked +answerKeySecretHash'
+      })
+      .sort({ submittedAt: -1 });
+
+    const timeForRanking = (attempt) => {
+      const seconds = Number(attempt.timeTakenSeconds);
+      return Number.isFinite(seconds) && seconds > 0 ? seconds : Number.MAX_SAFE_INTEGER;
+    };
+
+    const entries = attempts
+      .filter((attempt) => attempt.user && (attempt.quiz || attempt.quizTitle))
+      .map((attempt) => {
+        const questions = attempt.questions ?? [];
+        const answers = attempt.answers ?? [];
+        const answerByQuestion = new Map(answers.map((answer) => [String(answer.questionId), answer]));
+        let marksFromCorrect = 0;
+        let negativeMarksLost = 0;
+
+        questions.forEach((question) => {
+          const answer = answerByQuestion.get(String(question.questionId));
+          if (!answer?.selectedOptionId) {
+            return;
+          }
+          if (answer.isCorrect) {
+            marksFromCorrect += question.points || 0;
+          } else {
+            negativeMarksLost += question.negativePoints || 0;
+          }
+        });
+
+        const quizKey = String(attempt.quiz?._id ?? attempt.quizTitle ?? 'unknown');
+
+        return {
+          _id: attempt._id,
+          score: attempt.score || 0,
+          maxScore: attempt.maxScore || 0,
+          percentage: attempt.percentage || 0,
+          correctCount: attempt.correctCount || 0,
+          wrongCount: attempt.wrongCount || 0,
+          skippedCount: attempt.skippedCount || 0,
+          totalQuestions: questions.length || attempt.correctCount + attempt.wrongCount + attempt.skippedCount,
+          attemptedCount: answers.filter((answer) => answer.selectedOptionId).length,
+          marksFromCorrect,
+          negativeMarksLost,
+          timeTakenSeconds: attempt.timeTakenSeconds ?? 0,
+          submittedAt: attempt.submittedAt,
+          quizKey,
+          user: {
+            _id: attempt.user._id,
+            name: attempt.user.name || 'Unknown User',
+            email: attempt.user.email || ''
+          },
+          quiz: {
+            _id: attempt.quiz?._id ?? null,
+            title: attempt.quiz?.title || attempt.quizTitle || 'Unknown Quiz',
+            category: attempt.quiz?.category || attempt.quizCategory || 'N/A',
+            difficulty: attempt.quiz?.difficulty || attempt.quizDifficulty || 'N/A',
+            durationInMinutes: attempt.quiz?.durationInMinutes || 0,
+            maxMarks: questions.reduce((total, question) => total + (Number(question.points) || 0), 0),
+            isAnswerKeyUnlocked: Boolean(attempt.quiz?.answerKeySecretHash && attempt.quiz?.isAnswerKeyUnlocked)
+          }
+        };
+      });
+
+    const overallOrder = [...entries].sort(
+      (a, b) =>
+        b.percentage - a.percentage ||
+        b.score - a.score ||
+        timeForRanking(a) - timeForRanking(b) ||
+        new Date(a.submittedAt) - new Date(b.submittedAt)
+    );
+    const overallRanks = new Map(overallOrder.map((entry, index) => [String(entry._id), index + 1]));
+
+    const quizOrder = [...entries].sort(
+      (a, b) =>
+        a.quizKey.localeCompare(b.quizKey) ||
+        b.score - a.score ||
+        timeForRanking(a) - timeForRanking(b) ||
+        new Date(a.submittedAt) - new Date(b.submittedAt)
+    );
+    const quizRanks = new Map();
+    quizOrder.forEach((entry) => {
+      const current = quizRanks.get(entry.quizKey) ?? 1;
+      quizRanks.set(entry.quizKey, current + 1);
+      entry.rankOverall = overallRanks.get(String(entry._id));
+      entry.rankInQuiz = current;
+      entry.isWinner = current === 1;
+      entry.isBestPlayer = entry.rankOverall === 1;
+    });
+
+    res.json({ attempts: entries });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // Detailed, per-question review of a single attempt.
 // Correct answers and explanations are only returned once the admin has
 // unlocked the answer key for that specific quiz.

@@ -1,0 +1,202 @@
+.leaderboard-page {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.leaderboard-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.leaderboard-header h1 {
+  margin: 0.25rem 0 0.4rem;
+}
+
+.leaderboard-header p {
+  margin: 0;
+  color: var(--muted);
+  max-width: 720px;
+  line-height: 1.6;
+}
+
+.leaderboard-header-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.leaderboard-highlight {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem;
+  border-radius: 20px;
+  border: 1px solid rgba(232, 164, 63, 0.45);
+  background: linear-gradient(120deg, rgba(255, 236, 194, 0.85), rgba(255, 255, 255, 0.7));
+}
+
+.highlight-crown {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 1.5rem;
+}
+
+.highlight-copy {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.highlight-copy strong {
+  font-size: 1.15rem;
+}
+
+.highlight-copy p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.highlight-quiz {
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.leaderboard-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.85rem;
+  align-items: end;
+  padding: 1.1rem;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(31, 41, 51, 0.08);
+}
+
+.leaderboard-filters label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.leaderboard-filters select,
+.leaderboard-filters input {
+  width: 100%;
+}
+
+.clear-filters {
+  justify-self: start;
+}
+
+.leaderboard-table {
+  display: grid;
+  gap: 0.5rem;
+  overflow-x: auto;
+}
+
+.leaderboard-head,
+.leaderboard-row {
+  display: grid;
+  grid-template-columns: 70px minmax(150px, 1.3fr) minmax(180px, 1.5fr) minmax(190px, 1.4fr) 120px 110px minmax(140px, 1.1fr) 140px;
+  gap: 0.85rem;
+  align-items: center;
+  min-width: 1100px;
+}
+
+.leaderboard-head {
+  padding: 0 1rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.leaderboard-row {
+  padding: 1rem;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(31, 41, 51, 0.08);
+}
+
+.leaderboard-row.row-winner {
+  border-color: rgba(232, 164, 63, 0.55);
+}
+
+.leaderboard-row.row-best {
+  background: linear-gradient(120deg, rgba(255, 244, 219, 0.95), rgba(255, 255, 255, 0.85));
+  border-color: var(--accent);
+}
+
+.leaderboard-row > span {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.leaderboard-row small {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.rank-cell {
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.player-cell strong,
+.quiz-cell strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.marks-cell strong {
+  font-size: 1rem;
+}
+
+.badges-cell {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.leaderboard-badge {
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.badge-best {
+  background: var(--accent);
+  color: #fff;
+}
+
+.badge-winner {
+  background: rgba(76, 175, 122, 0.16);
+  color: #2f7d50;
+}
+
+.scorecard-cell button {
+  width: 100%;
+  padding: 0.45rem 0.7rem;
+  font-size: 0.82rem;
+}
+
+@media (max-width: 900px) {
+  .highlight-quiz {
+    margin-left: 0;
+  }
+}

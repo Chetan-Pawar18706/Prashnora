@@ -1,0 +1,177 @@
+import { CommonModule } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { LeaderboardEntry } from '../../core/models/quiz.model';
+import { QuizService } from '../../core/services/quiz.service';
+import {
+  AttemptScorecardComponent,
+  AttemptScorecardData
+} from '../../shared/attempt-scorecard/attempt-scorecard.component';
+import { formatDuration } from '../../shared/grading';
+
+type ResultFilter = 'all' | 'winners' | 'best';
+
+@Component({
+  selector: 'app-admin-leaderboard-page',
+  standalone: true,
+  imports: [CommonModule, RouterLink, AttemptScorecardComponent],
+  templateUrl: './admin-leaderboard-page.component.html',
+  styleUrl: './admin-leaderboard-page.component.css'
+})
+export class AdminLeaderboardPageComponent {
+  private readonly quizService = inject(QuizService);
+
+  readonly entries = signal<LeaderboardEntry[]>([]);
+  readonly loading = signal(false);
+  readonly errorMessage = signal('');
+
+  readonly search = signal('');
+  readonly quizFilter = signal('');
+  readonly categoryFilter = signal('');
+  readonly levelFilter = signal('');
+  readonly durationFilter = signal('');
+  readonly questionsFilter = signal('');
+  readonly marksFilter = signal('');
+  readonly resultFilter = signal<ResultFilter>('all');
+
+  readonly selectedScorecard = signal<AttemptScorecardData | null>(null);
+  readonly scorecardAttemptId = signal<string | null>(null);
+  readonly scorecardShowAnswers = signal(false);
+
+  readonly quizOptions = computed(() =>
+    this.uniqueOptions(this.entries().map((entry) => ({ value: entry.quizKey, label: entry.quiz.title })))
+  );
+  readonly categoryOptions = computed(() => this.uniqueStrings(this.entries().map((entry) => entry.quiz.category)));
+  readonly levelOptions = computed(() => this.uniqueStrings(this.entries().map((entry) => entry.quiz.difficulty)));
+  readonly durationOptions = computed(() => this.uniqueNumbers(this.entries().map((entry) => entry.quiz.durationInMinutes)));
+  readonly questionsOptions = computed(() => this.uniqueNumbers(this.entries().map((entry) => entry.totalQuestions)));
+  readonly marksOptions = computed(() => this.uniqueNumbers(this.entries().map((entry) => entry.maxScore)));
+
+  readonly bestPlayer = computed(() => this.entries().find((entry) => entry.isBestPlayer) ?? null);
+  readonly winnerCount = computed(() => this.entries().filter((entry) => entry.isWinner).length);
+
+  readonly filteredEntries = computed(() => {
+    const search = this.search().trim().toLowerCase();
+    const quiz = this.quizFilter();
+    const category = this.categoryFilter();
+    const level = this.levelFilter();
+    const duration = this.durationFilter();
+    const questions = this.questionsFilter();
+    const marks = this.marksFilter();
+    const result = this.resultFilter();
+
+    return this.entries()
+      .filter((entry) => {
+        if (
+          search &&
+          !`${entry.user.name} ${entry.user.email ?? ''} ${entry.quiz.title}`
+            .toLowerCase()
+            .includes(search)
+        ) {
+          return false;
+        }
+        if (quiz && entry.quizKey !== quiz) return false;
+        if (category && entry.quiz.category !== category) return false;
+        if (level && entry.quiz.difficulty !== level) return false;
+        if (duration && String(entry.quiz.durationInMinutes ?? 0) !== duration) return false;
+        if (questions && String(entry.totalQuestions ?? 0) !== questions) return false;
+        if (marks && String(entry.maxScore ?? 0) !== marks) return false;
+        if (result === 'winners' && !entry.isWinner) return false;
+        if (result === 'best' && !entry.isBestPlayer) return false;
+        return true;
+      })
+      .sort(
+        (a, b) =>
+          a.rankOverall - b.rankOverall ||
+          b.percentage - a.percentage ||
+          new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
+      );
+  });
+
+  constructor() {
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.errorMessage.set('');
+
+    this.quizService.getAdminLeaderboard().subscribe({
+      next: ({ attempts }) => {
+        this.entries.set(attempts);
+        this.loading.set(false);
+      },
+      error: (error: any) => {
+        this.errorMessage.set(error.error?.message ?? 'Unable to load the leaderboard.');
+        this.loading.set(false);
+      }
+    });
+  }
+
+  setResultFilter(value: string): void {
+    this.resultFilter.set(value as ResultFilter);
+  }
+
+  clearFilters(): void {
+    this.search.set('');
+    this.quizFilter.set('');
+    this.categoryFilter.set('');
+    this.levelFilter.set('');
+    this.durationFilter.set('');
+    this.questionsFilter.set('');
+    this.marksFilter.set('');
+    this.resultFilter.set('all');
+  }
+
+  formatTime(seconds?: number): string {
+    return formatDuration(seconds ?? 0);
+  }
+
+  openScorecard(entry: LeaderboardEntry, withAnswers = false): void {
+    this.scorecardAttemptId.set(withAnswers && entry.quiz.isAnswerKeyUnlocked ? entry._id : null);
+    this.scorecardShowAnswers.set(Boolean(withAnswers && entry.quiz.isAnswerKeyUnlocked));
+    this.selectedScorecard.set({
+      quizTitle: entry.quiz.title,
+      score: entry.score,
+      maxScore: entry.maxScore,
+      percentage: entry.percentage,
+      correctCount: entry.correctCount,
+      wrongCount: entry.wrongCount,
+      skippedCount: entry.skippedCount,
+      totalQuestions: entry.totalQuestions,
+      attemptedCount: entry.attemptedCount,
+      marksFromCorrect: entry.marksFromCorrect,
+      negativeMarksLost: entry.negativeMarksLost,
+      timeTakenSeconds: entry.timeTakenSeconds,
+      durationInMinutes: entry.quiz.durationInMinutes,
+      submittedAt: entry.submittedAt
+    });
+  }
+
+  closeScorecard(): void {
+    this.selectedScorecard.set(null);
+    this.scorecardAttemptId.set(null);
+    this.scorecardShowAnswers.set(false);
+  }
+
+  trackById(_: number, entry: LeaderboardEntry): string {
+    return entry._id;
+  }
+
+  private uniqueStrings(values: string[]): string[] {
+    return [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  }
+
+  private uniqueNumbers(values: Array<number | undefined>): number[] {
+    return [...new Set(values.filter((value): value is number => typeof value === 'number' && value > 0))].sort(
+      (a, b) => a - b
+    );
+  }
+
+  private uniqueOptions(values: Array<{ value: string; label: string }>): Array<{ value: string; label: string }> {
+    const byValue = new Map(values.map((option) => [option.value, option.label]));
+    return [...byValue.entries()]
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }
+}
