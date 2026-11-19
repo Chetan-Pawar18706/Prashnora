@@ -88,7 +88,8 @@ type EditorQuestion = {
             Enter a new secret only to replace the current one. Leave blank to keep it.
           </span>
           <span class="muted" *ngIf="quizId() && !existingAnswerSecretConfigured()">
-            This quiz needs its own secret before its answer key can be unlocked. Use at least 12 characters.
+            This quiz has no secret yet. Add one here (12–72 characters) if you want to unlock its answer key later.
+            You can still save other changes without it.
           </span>
         </label>
 
@@ -244,10 +245,6 @@ export class QuizEditorPageComponent {
       next: ({ quiz }) => {
         this.loadingQuiz.set(false);
         this.existingAnswerSecretConfigured.set(quiz.hasAnswerKeySecret === true);
-        if (!quiz.hasAnswerKeySecret) {
-          this.form.controls.answerKeySecret.addValidators(Validators.required);
-          this.form.controls.answerKeySecret.updateValueAndValidity();
-        }
         this.form.patchValue({
           title: quiz.title,
           slug: quiz.slug,

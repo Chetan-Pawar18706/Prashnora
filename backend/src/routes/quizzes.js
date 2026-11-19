@@ -296,29 +296,21 @@ router.patch('/:id', requireAuth, requireRole('admin'), async (req, res, next) =
 
 router.post('/:id/answer-key/unlock', requireAuth, requireRole('admin'), async (req, res, next) => {
   try {
-    const { secretKey, newSecretKey } = req.body ?? {};
+    const { secretKey } = req.body ?? {};
     const quiz = await Quiz.findById(req.params.id).select('+answerKeySecretHash');
 
     if (!quiz) {
       return res.status(404).json({ message: 'Quiz not found.' });
     }
 
-    let successMessage = 'Answer key unlocked. Players can now see correct answers.';
-
-    // Legacy quizzes may have no per-quiz secret yet. Let the admin create one
-    // right here instead of forcing a trip to the editor.
+    // A secret can only be created while creating or editing the quiz.
     if (!quiz.answerKeySecretHash) {
-      const normalizedNewSecret = typeof newSecretKey === 'string' ? newSecretKey.trim() : '';
+      return res.status(409).json({
+        message: 'This quiz has no answer-key secret. Open Edit Quiz, set a secret, save it, then unlock here.'
+      });
+    }
 
-      if (normalizedNewSecret.length < 12 || Buffer.byteLength(normalizedNewSecret, 'utf8') > 72) {
-        return res.status(400).json({
-          message: 'This quiz has no answer-key secret yet. Enter a new secret of 12–72 characters to set it and unlock.'
-        });
-      }
-
-      quiz.answerKeySecretHash = await bcrypt.hash(normalizedNewSecret, 12);
-      successMessage = 'Answer-key secret saved and answers unlocked. Players can now see correct answers.';
-    } else if (typeof secretKey !== 'string' || !(await bcrypt.compare(secretKey.trim(), quiz.answerKeySecretHash))) {
+    if (typeof secretKey !== 'string' || !(await bcrypt.compare(secretKey.trim(), quiz.answerKeySecretHash))) {
       return res.status(400).json({ message: 'Invalid answer-key secret for this quiz.' });
     }
 
@@ -327,7 +319,7 @@ router.post('/:id/answer-key/unlock', requireAuth, requireRole('admin'), async (
     await quiz.save();
 
     res.json({
-      message: successMessage,
+      message: 'Answer key unlocked. Players can now see correct answers.',
       quiz: sanitizeQuizForAdmins(quiz)
     });
   } catch (error) {

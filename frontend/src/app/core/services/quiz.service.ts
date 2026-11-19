@@ -62,14 +62,10 @@ export class QuizService {
     });
   }
 
-  unlockAnswerKey(quizId: string, secretKey: string, newSecretKey?: string) {
-    return this.http.post<{ message: string; quiz: Quiz }>(
-      `${API_BASE_URL}/quizzes/${quizId}/answer-key/unlock`,
-      {
-        secretKey,
-        ...(newSecretKey ? { newSecretKey } : {})
-      }
-    );
+  unlockAnswerKey(quizId: string, secretKey: string) {
+    return this.http.post<{ message: string; quiz: Quiz }>(`${API_BASE_URL}/quizzes/${quizId}/answer-key/unlock`, {
+      secretKey
+    });
   }
 
   lockAnswerKey(quizId: string) {

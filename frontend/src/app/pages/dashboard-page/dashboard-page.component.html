@@ -176,16 +176,25 @@
             <ng-template #lockedAnswerKey>
               <input
                 type="password"
-                [placeholder]="quiz.hasAnswerKeySecret === false ? 'New secret (12+ characters)' : 'This quiz’s secret'"
+                placeholder="This quiz’s secret"
                 autocomplete="off"
                 [value]="answerKeyValue(quiz._id)"
                 (input)="onAnswerKeyInput(quiz._id, $event)"
               />
-              <span *ngIf="quiz.hasAnswerKeySecret === false" class="answer-key-note">
-                No secret yet — enter one above to set it for this quiz and unlock.
-              </span>
-              <button class="secondary-button" type="button" (click)="unlockAnswerKey(quiz)" [disabled]="unlockingQuizId() === quiz._id">
-                {{ unlockingQuizId() === quiz._id ? 'Saving...' : quiz.hasAnswerKeySecret === false ? 'Set Secret & Unlock' : 'Unlock Answers' }}
+              <a
+                *ngIf="quiz.hasAnswerKeySecret === false"
+                class="answer-key-note"
+                [routerLink]="['/admin/quizzes', quiz._id, 'edit']"
+              >
+                Set this quiz’s secret in Edit Quiz first.
+              </a>
+              <button
+                class="secondary-button"
+                type="button"
+                (click)="unlockAnswerKey(quiz)"
+                [disabled]="unlockingQuizId() === quiz._id || quiz.hasAnswerKeySecret === false"
+              >
+                {{ unlockingQuizId() === quiz._id ? 'Unlocking...' : 'Unlock Answers' }}
               </button>
               <span
                 *ngIf="answerKeyFeedback()[quiz._id] as feedback"
