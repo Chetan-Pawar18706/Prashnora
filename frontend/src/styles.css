@@ -284,8 +284,8 @@ label {
 .quiz-question-image,
 .review-question-image {
   display: block;
-  max-width: 100%;
-  max-height: 320px;
+  max-width: 240px;
+  max-height: 180px;
   border: 1px solid var(--border);
   border-radius: 14px;
   object-fit: contain;

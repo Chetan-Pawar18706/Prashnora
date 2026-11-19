@@ -124,7 +124,7 @@ type EditorQuestion = {
               />
             </label>
             <div class="image-preview-row" *ngIf="questionImageUrl(questionIndex) as imageUrl">
-              <img [src]="imageUrl" alt="Question preview" class="question-image-preview" />
+              <img [src]="imageUrl" alt="Question preview" class="question-image-preview" referrerpolicy="no-referrer" />
               <button type="button" class="ghost-button" (click)="clearQuestionImage(questionIndex)">
                 Remove image
               </button>
