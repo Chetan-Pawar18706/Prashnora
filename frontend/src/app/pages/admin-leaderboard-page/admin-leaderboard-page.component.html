@@ -105,29 +105,29 @@
       [class.row-best]="entry.isBestPlayer"
       [class.row-winner]="entry.isWinner"
     >
-      <span class="rank-cell">#{{ entry.rankOverall }}</span>
-      <span class="player-cell">
+      <span class="rank-cell" data-label="Rank">#{{ entry.rankOverall }}</span>
+      <span class="player-cell" data-label="Player">
         <strong>{{ entry.user.name }}</strong>
         <small>{{ entry.user.email }}</small>
       </span>
-      <span class="quiz-cell">
+      <span class="quiz-cell" data-label="Quiz">
         <strong>{{ entry.quiz.title }}</strong>
         <small>{{ entry.quiz.category }} · {{ entry.quiz.difficulty }}</small>
       </span>
-      <span class="details-cell">
+      <span class="details-cell" data-label="Details">
         {{ entry.quiz.durationInMinutes }} min · {{ entry.totalQuestions }} questions · {{ entry.maxScore }} marks
       </span>
-      <span class="marks-cell">
+      <span class="marks-cell" data-label="Marks">
         <strong>{{ entry.score }} / {{ entry.maxScore }}</strong>
         <small>{{ entry.percentage }}%</small>
       </span>
-      <span class="time-cell">{{ formatTime(entry.timeTakenSeconds) }}</span>
-      <span class="badges-cell">
+      <span class="time-cell" data-label="Time">{{ formatTime(entry.timeTakenSeconds) }}</span>
+      <span class="badges-cell" data-label="Result">
         <span class="leaderboard-badge badge-best" *ngIf="entry.isBestPlayer">Best Player</span>
         <span class="leaderboard-badge badge-winner" *ngIf="entry.isWinner">Winner</span>
         <span class="muted" *ngIf="!entry.isBestPlayer && !entry.isWinner">#{{ entry.rankInQuiz }} in quiz</span>
       </span>
-      <span class="scorecard-cell">
+      <span class="scorecard-cell" data-label="Scorecard">
         <button
           *ngIf="entry.quiz.isAnswerKeyUnlocked"
           type="button"
