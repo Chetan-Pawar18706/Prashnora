@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, HostListener, Input, Output, computed, signal } from '@angular/core';
+import { AttemptReviewComponent } from '../attempt-review/attempt-review.component';
 import {
   distributionShare,
   gradeClass as gradeClassFor,
@@ -26,7 +27,7 @@ export interface AttemptScorecardData {
 @Component({
   selector: 'app-attempt-scorecard',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, AttemptReviewComponent],
   template: `
     <div class="scorecard-overlay" (click)="onBackdropClick($event)">
       <section
@@ -134,6 +135,12 @@ export interface AttemptScorecardData {
             </div>
 
           </div>
+
+          <app-attempt-review
+            *ngIf="showAnswers && attemptId"
+            [attemptId]="attemptId"
+            [compact]="true"
+          ></app-attempt-review>
 
           <footer class="scorecard-actions">
             <button type="button" class="primary-button" (click)="closed.emit()">Close</button>
@@ -438,6 +445,8 @@ export class AttemptScorecardComponent {
     this._card.set(value);
   }
 
+  @Input() attemptId: string | null = null;
+  @Input() showAnswers = false;
   @Output() readonly closed = new EventEmitter<void>();
 
   readonly card = this._card.asReadonly();

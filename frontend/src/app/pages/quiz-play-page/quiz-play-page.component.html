@@ -13,13 +13,14 @@
       You have already attempted this quiz. Only one attempt per quiz is allowed.
     </p>
     <div class="already-attempted-actions">
-      <a
+      <button
         *ngIf="existingAttemptId() && quiz()?.isAnswerKeyUnlocked"
-        [routerLink]="['/attempts', existingAttemptId(), 'review']"
+        type="button"
         class="primary-button"
+        (click)="openExistingScorecard(true)"
       >
         View Answer
-      </a>
+      </button>
       <button
         *ngIf="existingAttemptId() && !quiz()?.isAnswerKeyUnlocked"
         type="button"
@@ -234,13 +235,14 @@
 
     <!-- Result Actions -->
     <div class="result-actions">
-      <a
+      <button
         *ngIf="result()?.id && quiz()?.isAnswerKeyUnlocked"
-        [routerLink]="['/attempts', result()!.id, 'review']"
+        type="button"
         class="primary-button"
+        (click)="openResultScorecard(true)"
       >
         View Answer
-      </a>
+      </button>
       <a href="/dashboard" class="secondary-button">Back to Dashboard</a>
       <button class="secondary-button" type="button" (click)="openResultScorecard()">Scorecard</button>
       <button class="ghost-button" type="button" (click)="completeLogoutFromResult()">
@@ -267,5 +269,7 @@
 <app-attempt-scorecard
   *ngIf="selectedScorecard()"
   [data]="selectedScorecard()"
+  [attemptId]="scorecardAttemptId()"
+  [showAnswers]="scorecardShowAnswers()"
   (closed)="closeScorecard()"
 ></app-attempt-scorecard>

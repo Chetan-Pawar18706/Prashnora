@@ -10,7 +10,7 @@ import { gradeClass as gradeClassFor, gradeLabel as gradeLabelFor } from '../../
   imports: [CommonModule],
   template: `
     <section class="panel answer-review">
-      <div class="review-heading">
+      <div class="review-heading" *ngIf="!compact">
         <div>
           <span class="eyebrow">{{ isAdminView() ? 'Player Answer Review' : 'Answer Review' }}</span>
           <h2>{{ review()?.quiz?.title || (isAdminView() ? 'Player answers' : 'Your answers') }}</h2>
@@ -33,7 +33,7 @@ import { gradeClass as gradeClassFor, gradeLabel as gradeLabelFor } from '../../
       <p class="error" *ngIf="errorMessage()">{{ errorMessage() }}</p>
 
       <ng-container *ngIf="review() as data">
-        <div class="review-score-card">
+        <div class="review-score-card" *ngIf="!compact">
           <div class="review-score-ring" [style.background]="scoreRingBackground()">
             <div class="review-score-ring-inner">
               <strong>{{ data.attempt.percentage }}%</strong>
@@ -66,13 +66,18 @@ import { gradeClass as gradeClassFor, gradeLabel as gradeLabelFor } from '../../
           </div>
         </div>
 
-        <div class="review-locked" *ngIf="!data.answerKeyUnlocked">
+        <div class="review-locked" *ngIf="!compact && !data.answerKeyUnlocked">
           <strong>🔒 Correct answers are hidden</strong>
           <p *ngIf="data.viewerIsAdmin">Unlock this quiz's answer key from its quiz card to reveal correct answers and explanations here.</p>
           <p *ngIf="!data.viewerIsAdmin">Your admin must use this quiz's unique secret to reveal the correct answers and explanations.</p>
           <button class="secondary-button" type="button" (click)="load()" [disabled]="loading()">
             {{ loading() ? 'Checking...' : 'Check again' }}
           </button>
+        </div>
+
+        <div class="compact-review-heading" *ngIf="compact">
+          <span class="eyebrow">Answer Review</span>
+          <h3>Your answers with the released answer key</h3>
         </div>
 
         <div class="review-list">
@@ -363,9 +368,21 @@ import { gradeClass as gradeClassFor, gradeLabel as gradeLabelFor } from '../../
         color: var(--muted);
       }
 
+      .compact-review-heading {
+        display: grid;
+        gap: 0.25rem;
+        margin: 1.5rem 0 0;
+      }
+
+      .compact-review-heading h3 {
+        margin: 0;
+        font-size: 1.15rem;
+      }
+
       .review-list {
         display: grid;
         gap: 1rem;
+        margin-top: 0.85rem;
       }
 
       .review-question {
@@ -510,6 +527,7 @@ import { gradeClass as gradeClassFor, gradeLabel as gradeLabelFor } from '../../
 })
 export class AttemptReviewComponent implements OnChanges {
   @Input({ required: true }) attemptId!: string;
+  @Input() compact = false;
 
   private readonly quizService = inject(QuizService);
 

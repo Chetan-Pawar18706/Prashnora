@@ -50,6 +50,8 @@ export class QuizPlayPageComponent implements OnDestroy {
   readonly existingAttemptId = signal<string | null>(null);
   readonly existingAttempt = signal<AttemptHistory | null>(null);
   readonly selectedScorecard = signal<AttemptScorecardData | null>(null);
+  readonly scorecardAttemptId = signal<string | null>(null);
+  readonly scorecardShowAnswers = signal(false);
   readonly candidateName = computed(() => this.authService.currentUser()?.name ?? 'Candidate');
   readonly totalQuestions = computed(() => this.quiz()?.questions.length ?? 0);
   readonly attemptedCount = computed(() => {
@@ -139,12 +141,14 @@ export class QuizPlayPageComponent implements OnDestroy {
     }
   }
 
-  openResultScorecard(): void {
+  openResultScorecard(withAnswers = false): void {
     const result = this.result();
     if (!result) {
       return;
     }
 
+    this.scorecardAttemptId.set(withAnswers ? result.id : null);
+    this.scorecardShowAnswers.set(withAnswers);
     this.selectedScorecard.set({
       quizTitle: this.quiz()?.title ?? 'Quiz attempt',
       score: result.score,
@@ -162,12 +166,14 @@ export class QuizPlayPageComponent implements OnDestroy {
     });
   }
 
-  openExistingScorecard(): void {
+  openExistingScorecard(withAnswers = false): void {
     const attempt = this.existingAttempt();
     if (!attempt) {
       return;
     }
 
+    this.scorecardAttemptId.set(withAnswers ? attempt._id : null);
+    this.scorecardShowAnswers.set(withAnswers);
     this.selectedScorecard.set({
       quizTitle: attempt.quiz.title,
       score: attempt.score,
@@ -187,6 +193,8 @@ export class QuizPlayPageComponent implements OnDestroy {
 
   closeScorecard(): void {
     this.selectedScorecard.set(null);
+    this.scorecardAttemptId.set(null);
+    this.scorecardShowAnswers.set(false);
   }
 
   private loadQuiz(quizId: string): void {

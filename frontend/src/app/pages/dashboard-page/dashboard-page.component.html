@@ -483,13 +483,14 @@
           </div>
 
           <div class="attempt-actions">
-            <a
+            <button
               *ngIf="attempt.quiz.isAnswerKeyUnlocked"
+              type="button"
               class="ghost-button view-answers-link attempt-view-btn"
-              [routerLink]="['/attempts', attempt._id, 'review']"
+              (click)="openScorecard(attempt, true)"
             >
               View Answer
-            </a>
+            </button>
             <button
               *ngIf="!attempt.quiz.isAnswerKeyUnlocked"
               type="button"
@@ -514,6 +515,8 @@
     <app-attempt-scorecard
       *ngIf="selectedScorecard()"
       [data]="selectedScorecard()"
+      [attemptId]="scorecardAttemptId()"
+      [showAnswers]="scorecardShowAnswers()"
       (closed)="closeScorecard()"
     ></app-attempt-scorecard>
   </section>

@@ -157,8 +157,8 @@ an old scorecard days or months later. Locked rows have a **Scorecard** button
 that opens the same result layout shown right after submitting — score ring,
 grade, breakdown, distribution, marks, duration, and submission date — without
 revealing correct answers. Once the admin unlocks that quiz's answer key, the row shows
-**View Answer**, which opens the full review containing both the scorecard and
-the per-question answers/explanations. The same controls appear on the quiz page
+**View Answer**, which opens that same detailed scorecard with the per-question
+answer review (correct options, marks, and explanations) added below it. The same controls appear on the quiz page
 after submitting or when revisiting an already-attempted quiz.
 
 ## Security Notes

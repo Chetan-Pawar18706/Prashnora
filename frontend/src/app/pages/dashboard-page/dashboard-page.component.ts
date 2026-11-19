@@ -57,6 +57,8 @@ export class DashboardPageComponent {
   readonly actionError = signal('');
   readonly loadError = signal('');
   readonly selectedScorecard = signal<AttemptScorecardData | null>(null);
+  readonly scorecardAttemptId = signal<string | null>(null);
+  readonly scorecardShowAnswers = signal(false);
 
   // Shared helpers used by the template
   readonly formatAttemptDate = formatAttemptDate;
@@ -178,7 +180,9 @@ export class DashboardPageComponent {
     });
   }
 
-  openScorecard(attempt: AttemptHistory): void {
+  openScorecard(attempt: AttemptHistory, withAnswers = false): void {
+    this.scorecardAttemptId.set(withAnswers ? attempt._id : null);
+    this.scorecardShowAnswers.set(withAnswers);
     this.selectedScorecard.set({
       quizTitle: attempt.quiz.title,
       score: attempt.score,
@@ -198,6 +202,8 @@ export class DashboardPageComponent {
 
   closeScorecard(): void {
     this.selectedScorecard.set(null);
+    this.scorecardAttemptId.set(null);
+    this.scorecardShowAnswers.set(false);
   }
 
   unlockAnswerKey(quiz: Quiz): void {
