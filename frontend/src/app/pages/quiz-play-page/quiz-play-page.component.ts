@@ -53,6 +53,7 @@ export class QuizPlayPageComponent implements OnDestroy {
   readonly existingAttempt = signal<AttemptHistory | null>(null);
   readonly selectedScorecard = signal<AttemptScorecardData | null>(null);
   readonly imageLoadFailed = signal(false);
+  readonly imageHovered = signal(false);
   readonly scorecardAttemptId = signal<string | null>(null);
   readonly scorecardShowAnswers = signal(false);
   readonly candidateName = computed(() => this.authService.currentUser()?.name ?? 'Candidate');

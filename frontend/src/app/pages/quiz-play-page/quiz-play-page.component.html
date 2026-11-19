@@ -102,7 +102,12 @@
         <article class="question-card" *ngIf="currentQuestion() as question">
           <div class="question-row" [class.question-row-with-image]="question.imageUrl">
             <p class="question-text">{{ question.questionText }}</p>
-            <div *ngIf="question.imageUrl as imageUrl" class="question-image-wrap">
+            <div
+              *ngIf="question.imageUrl as imageUrl"
+              class="question-image-wrap"
+              (mouseenter)="imageHovered.set(true)"
+              (mouseleave)="imageHovered.set(false)"
+            >
               <img
                 [src]="trustedImage(imageUrl)"
                 [alt]="'Image for question ' + (currentQuestionIndex() + 1)"
@@ -288,3 +293,13 @@
   [showAnswers]="scorecardShowAnswers()"
   (closed)="closeScorecard()"
 ></app-attempt-scorecard>
+
+<ng-container *ngIf="currentQuestion() as hoverQuestion">
+  <div class="image-hover-preview" *ngIf="imageHovered() && hoverQuestion.imageUrl">
+    <img
+      [src]="trustedImage(hoverQuestion.imageUrl!)"
+      [alt]="'Enlarged image for question ' + (currentQuestionIndex() + 1)"
+      referrerpolicy="no-referrer"
+    />
+  </div>
+</ng-container>

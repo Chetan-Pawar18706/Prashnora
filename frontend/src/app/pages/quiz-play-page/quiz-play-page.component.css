@@ -236,6 +236,38 @@
   max-height: 140px;
   border-radius: 12px;
   object-fit: contain;
+  cursor: zoom-in;
+}
+
+.image-hover-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.image-hover-preview img {
+  width: 40vw;
+  max-width: 40vw;
+  max-height: 40vh;
+  border-radius: 18px;
+  object-fit: contain;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 24px 70px rgba(15, 20, 26, 0.4);
+  animation: image-hover-pop 0.18s ease-out;
+}
+
+@keyframes image-hover-pop {
+  from {
+    opacity: 0.4;
+    transform: scale(0.75);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .image-load-error {

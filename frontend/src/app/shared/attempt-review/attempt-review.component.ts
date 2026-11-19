@@ -92,7 +92,12 @@ import { gradeClass as gradeClassFor, gradeLabel as gradeLabelFor } from '../../
 
             <div class="review-question-row" [class.review-question-row-with-image]="question.imageUrl">
               <p class="review-question-text">{{ question.questionText }}</p>
-              <div *ngIf="question.imageUrl as imageUrl" class="review-image-wrap">
+              <div
+                *ngIf="question.imageUrl as imageUrl"
+                class="review-image-wrap"
+                (mouseenter)="hoveredImageUrl.set(imageUrl)"
+                (mouseleave)="hoveredImageUrl.set(null)"
+              >
                 <img
                   [src]="trustedImage(imageUrl)"
                   [alt]="'Image for question ' + (index + 1)"
@@ -154,6 +159,14 @@ import { gradeClass as gradeClassFor, gradeLabel as gradeLabelFor } from '../../
           </article>
         </div>
       </ng-container>
+
+      <div class="image-hover-preview" *ngIf="hoveredImageUrl() as hoveredUrl">
+        <img
+          [src]="trustedImage(hoveredUrl)"
+          alt="Enlarged question image"
+          referrerpolicy="no-referrer"
+        />
+      </div>
     </section>
   `,
   styles: [
@@ -437,6 +450,38 @@ import { gradeClass as gradeClassFor, gradeLabel as gradeLabelFor } from '../../
 
       .review-question-image {
         width: 100%;
+        cursor: zoom-in;
+      }
+
+      .image-hover-preview {
+        position: fixed;
+        inset: 0;
+        z-index: 1500;
+        display: grid;
+        place-items: center;
+        pointer-events: none;
+      }
+
+      .image-hover-preview img {
+        width: 40vw;
+        max-width: 40vw;
+        max-height: 40vh;
+        border-radius: 18px;
+        object-fit: contain;
+        background: rgba(255, 255, 255, 0.96);
+        box-shadow: 0 24px 70px rgba(15, 20, 26, 0.4);
+        animation: image-hover-pop 0.18s ease-out;
+      }
+
+      @keyframes image-hover-pop {
+        from {
+          opacity: 0.4;
+          transform: scale(0.75);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
       }
 
       .review-image-error {
@@ -581,6 +626,7 @@ export class AttemptReviewComponent implements OnChanges {
   readonly loading = signal(false);
   readonly errorMessage = signal('');
   readonly failedImageUrls = signal<string[]>([]);
+  readonly hoveredImageUrl = signal<string | null>(null);
   readonly gradeLabel = computed(() => gradeLabelFor(this.review()?.attempt.percentage ?? 0));
   readonly gradeClass = computed(() => gradeClassFor(this.review()?.attempt.percentage ?? 0));
   readonly isAdminView = computed(() => this.review()?.viewerIsAdmin === true);
