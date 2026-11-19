@@ -14,6 +14,7 @@ type EditorOption = {
 type EditorQuestion = {
   _id?: string;
   questionText: string;
+  imageUrl: string;
   explanation: string;
   points: number;
   negativePoints: number;
@@ -107,6 +108,28 @@ type EditorQuestion = {
               <input type="text" formControlName="questionText" />
             </label>
             <label>
+              Question Image URL (optional)
+              <input
+                type="text"
+                formControlName="imageUrl"
+                placeholder="https://example.com/question.png — or upload a file below"
+              />
+            </label>
+            <label>
+              Or upload an image (PNG, JPG, GIF or WebP, up to 3 MB)
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/gif,image/webp"
+                (change)="onImageSelected($event, questionIndex)"
+              />
+            </label>
+            <div class="image-preview-row" *ngIf="questionImageUrl(questionIndex) as imageUrl">
+              <img [src]="imageUrl" alt="Question preview" class="question-image-preview" />
+              <button type="button" class="ghost-button" (click)="clearQuestionImage(questionIndex)">
+                Remove image
+              </button>
+            </div>
+            <label>
               Explanation
               <textarea rows="3" formControlName="explanation"></textarea>
             </label>
@@ -134,6 +157,7 @@ type EditorQuestion = {
         </div>
         <button class="secondary-button" type="button" (click)="addQuestion()">Add Question</button>
         <p class="error" *ngIf="errorMessage()">{{ errorMessage() }}</p>
+        <p class="error" *ngIf="imageError()">{{ imageError() }}</p>
         <button class="primary-button" type="submit" [disabled]="form.invalid || saving() || loadingQuiz()">
           {{ saving() ? 'Saving...' : quizId() ? 'Update Quiz' : 'Save Quiz' }}
         </button>
@@ -148,6 +172,7 @@ export class QuizEditorPageComponent {
   private readonly route = inject(ActivatedRoute);
 
   readonly errorMessage = signal('');
+  readonly imageError = signal('');
   readonly saving = signal(false);
   readonly loadingQuiz = signal(false);
   readonly quizId = signal<string | null>(this.route.snapshot.paramMap.get('id'));
@@ -201,6 +226,7 @@ export class QuizEditorPageComponent {
     return this.formBuilder.group({
       _id: [question?._id ?? ''],
       questionText: [question?.questionText ?? '', Validators.required],
+      imageUrl: [question?.imageUrl ?? ''],
       explanation: [question?.explanation ?? ''],
       points: [question?.points ?? 1, [Validators.required, Validators.min(1)]],
       negativePoints: [question?.negativePoints ?? 0, [Validators.required, Validators.min(0)]],
@@ -236,6 +262,45 @@ export class QuizEditorPageComponent {
     this.getOptions(questionIndex).controls.forEach((control, index) => {
       control.patchValue({ isCorrect: index === optionIndex });
     });
+  }
+
+  questionImageUrl(questionIndex: number): string {
+    return String(this.questionForms.at(questionIndex)?.get('imageUrl')?.value ?? '').trim();
+  }
+
+  clearQuestionImage(questionIndex: number): void {
+    this.questionForms.at(questionIndex)?.get('imageUrl')?.setValue('');
+    this.imageError.set('');
+  }
+
+  onImageSelected(event: Event, questionIndex: number): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+
+    if (!file) {
+      return;
+    }
+
+    if (!['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(file.type)) {
+      this.imageError.set('Choose a PNG, JPG, GIF or WebP image.');
+      return;
+    }
+
+    if (file.size > 3 * 1024 * 1024) {
+      this.imageError.set('Image is larger than 3 MB. Choose a smaller file.');
+      return;
+    }
+
+    this.imageError.set('');
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        this.questionForms.at(questionIndex)?.get('imageUrl')?.setValue(reader.result);
+      }
+    };
+    reader.onerror = () => this.imageError.set('Unable to read that image. Try again.');
+    reader.readAsDataURL(file);
   }
 
   private loadQuiz(id: string) {
@@ -302,6 +367,7 @@ export class QuizEditorPageComponent {
       questions: rawValue.questions.map((question) => ({
         _id: question._id || undefined,
         questionText: question.questionText,
+        imageUrl: question.imageUrl?.trim() || undefined,
         explanation: question.explanation,
         points: question.points,
         negativePoints: question.negativePoints,

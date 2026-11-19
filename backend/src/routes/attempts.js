@@ -118,6 +118,7 @@ router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), asyn
       return {
         questionId: question._id,
         questionText: question.questionText,
+        imageUrl: question.imageUrl ?? '',
         options: question.options.map((option) => ({ _id: option._id, text: option.text })),
         correctOptionId: correctOption?._id ?? question.options[0]._id,
         explanation: question.explanation ?? '',
@@ -336,6 +337,7 @@ router.get('/:id/review', requireAuth, async (req, res, next) => {
       ? snapshot.map((question) => ({
           questionId: question.questionId,
           questionText: question.questionText,
+          imageUrl: question.imageUrl ?? '',
           options: question.options.map((option) => ({ _id: option._id, text: option.text })),
           correctOptionId: question.correctOptionId,
           explanation: question.explanation ?? '',
@@ -345,6 +347,7 @@ router.get('/:id/review', requireAuth, async (req, res, next) => {
       : quiz.questions.map((question) => ({
           questionId: question._id,
           questionText: question.questionText,
+          imageUrl: question.imageUrl ?? '',
           options: question.options.map((option) => ({ _id: option._id, text: option.text })),
           correctOptionId: question.options.find((option) => option.isCorrect)?._id ?? null,
           explanation: question.explanation ?? '',
@@ -361,6 +364,7 @@ router.get('/:id/review', requireAuth, async (req, res, next) => {
       const review = {
         questionId: question.questionId,
         questionText: question.questionText,
+        imageUrl: question.imageUrl ?? '',
         options: question.options,
         selectedOptionId: selectedOption?._id ?? null,
         selectedOptionText: selectedOption?.text ?? null

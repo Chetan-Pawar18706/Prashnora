@@ -20,7 +20,8 @@ app.use(
     origin: process.env.CLIENT_URL || 'http://localhost:4200'
   })
 );
-app.use(express.json({ limit: '1mb' }));
+// Larger limit because admins can upload question images as base64 data URLs.
+app.use(express.json({ limit: '6mb' }));
 app.use(morgan('dev'));
 
 const authLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 30 });

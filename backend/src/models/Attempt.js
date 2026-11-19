@@ -48,6 +48,10 @@ const snapshotQuestionSchema = new mongoose.Schema(
       type: String,
       required: true
     },
+    imageUrl: {
+      type: String,
+      default: ''
+    },
     options: {
       type: [snapshotOptionSchema],
       default: []

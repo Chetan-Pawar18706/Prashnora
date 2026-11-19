@@ -91,6 +91,16 @@ import { gradeClass as gradeClassFor, gradeLabel as gradeLabelFor } from '../../
 
             <p class="review-question-text">{{ question.questionText }}</p>
 
+            <div
+              *ngIf="question.imageUrl as imageUrl"
+              class="review-image-wrap"
+              (mouseenter)="openImageZoom(imageUrl)"
+              (mouseleave)="scheduleImageZoomClose()"
+            >
+              <img [src]="imageUrl" [alt]="'Image for question ' + (index + 1)" class="review-question-image" />
+              <span class="image-zoom-hint">Hover to enlarge</span>
+            </div>
+
             <div class="review-options">
               <div
                 class="review-option"
@@ -138,6 +148,17 @@ import { gradeClass as gradeClassFor, gradeLabel as gradeLabelFor } from '../../
           </article>
         </div>
       </ng-container>
+
+      <div
+        class="image-zoom-overlay"
+        *ngIf="zoomedImage() as zoomedUrl"
+        (mouseenter)="openImageZoom(zoomedUrl)"
+        (mouseleave)="scheduleImageZoomClose()"
+        (click)="closeImageZoom()"
+      >
+        <img [src]="zoomedUrl" alt="Enlarged question image" />
+        <span class="image-zoom-close-hint">Click to close</span>
+      </div>
     </section>
   `,
   styles: [
@@ -404,6 +425,61 @@ import { gradeClass as gradeClassFor, gradeLabel as gradeLabelFor } from '../../
         line-height: 1.6;
       }
 
+      .review-image-wrap {
+        position: relative;
+        display: inline-block;
+        width: fit-content;
+        max-width: 100%;
+      }
+
+      .review-question-image {
+        cursor: zoom-in;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      .review-image-wrap:hover .review-question-image {
+        transform: scale(1.04);
+        box-shadow: 0 14px 32px rgba(58, 40, 27, 0.18);
+      }
+
+      .image-zoom-hint {
+        position: absolute;
+        right: 0.6rem;
+        bottom: 0.6rem;
+        padding: 0.25rem 0.55rem;
+        border-radius: 999px;
+        background: rgba(31, 41, 51, 0.72);
+        color: #fff;
+        font-size: 0.7rem;
+        pointer-events: none;
+      }
+
+      .image-zoom-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        display: grid;
+        place-items: center;
+        padding: 2rem;
+        background: rgba(15, 20, 26, 0.82);
+        cursor: zoom-out;
+      }
+
+      .image-zoom-overlay img {
+        max-width: 94vw;
+        max-height: 88vh;
+        border-radius: 18px;
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+        object-fit: contain;
+      }
+
+      .image-zoom-close-hint {
+        position: absolute;
+        bottom: 1.25rem;
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 0.85rem;
+      }
+
       .review-options {
         display: grid;
         gap: 0.6rem;
@@ -534,6 +610,8 @@ export class AttemptReviewComponent implements OnChanges {
   readonly review = signal<AttemptReview | null>(null);
   readonly loading = signal(false);
   readonly errorMessage = signal('');
+  readonly zoomedImage = signal<string | null>(null);
+  private zoomCloseTimer: ReturnType<typeof setTimeout> | null = null;
   readonly gradeLabel = computed(() => gradeLabelFor(this.review()?.attempt.percentage ?? 0));
   readonly gradeClass = computed(() => gradeClassFor(this.review()?.attempt.percentage ?? 0));
   readonly isAdminView = computed(() => this.review()?.viewerIsAdmin === true);
@@ -541,6 +619,32 @@ export class AttemptReviewComponent implements OnChanges {
     const percentage = Math.max(0, Math.min(100, this.review()?.attempt.percentage ?? 0));
     return `conic-gradient(var(--accent) ${percentage}%, rgba(31, 41, 51, 0.09) ${percentage}% 100%)`;
   });
+
+  openImageZoom(imageUrl: string): void {
+    if (this.zoomCloseTimer) {
+      clearTimeout(this.zoomCloseTimer);
+      this.zoomCloseTimer = null;
+    }
+    this.zoomedImage.set(imageUrl);
+  }
+
+  scheduleImageZoomClose(): void {
+    if (this.zoomCloseTimer) {
+      clearTimeout(this.zoomCloseTimer);
+    }
+    this.zoomCloseTimer = setTimeout(() => {
+      this.zoomedImage.set(null);
+      this.zoomCloseTimer = null;
+    }, 150);
+  }
+
+  closeImageZoom(): void {
+    if (this.zoomCloseTimer) {
+      clearTimeout(this.zoomCloseTimer);
+      this.zoomCloseTimer = null;
+    }
+    this.zoomedImage.set(null);
+  }
 
   ngOnChanges(): void {
     if (this.attemptId) {

@@ -7,6 +7,7 @@ export interface QuizOption {
 export interface QuizQuestion {
   _id?: string;
   questionText: string;
+  imageUrl?: string;
   options: QuizOption[];
   explanation?: string;
   points: number;
@@ -63,6 +64,7 @@ export interface AttemptReviewOption {
 export interface AttemptReviewQuestion {
   questionId: string;
   questionText: string;
+  imageUrl?: string;
   options: AttemptReviewOption[];
   selectedOptionId: string | null;
   selectedOptionText: string | null;

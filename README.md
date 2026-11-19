@@ -18,6 +18,8 @@ negative marking, and review their answers after the admin releases the answer k
 - Registration and login with JWT authentication
 - Admin and player roles with route guards
 - Admin quiz builder with dynamic questions and four options per question
+- Optional question images: paste an http(s) URL or upload a PNG/JPG/GIF/WebP (up to 3 MB, stored as a data URL)
+- Players see the final image above the options; hovering enlarges it to a full-screen preview
 - Publish/unpublish workflow, plus delete that also removes the quiz's attempts
 - Timed attempts with question palette, mark-for-review, and auto-submit on timeout
 - One attempt per player per quiz, enforced by a unique database index

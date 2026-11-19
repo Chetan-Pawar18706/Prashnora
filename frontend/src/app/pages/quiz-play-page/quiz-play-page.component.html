@@ -101,6 +101,15 @@
 
         <article class="question-card" *ngIf="currentQuestion() as question">
           <p class="question-text">{{ question.questionText }}</p>
+          <div
+            *ngIf="question.imageUrl as imageUrl"
+            class="question-image-wrap"
+            (mouseenter)="openImageZoom(imageUrl)"
+            (mouseleave)="scheduleImageZoomClose()"
+          >
+            <img [src]="imageUrl" [alt]="'Image for question ' + (currentQuestionIndex() + 1)" class="quiz-question-image" />
+            <span class="image-zoom-hint">Hover to enlarge</span>
+          </div>
           <p class="marking-hint">Correct: +{{ question.points }} marks | Wrong answer: -{{ question.negativePoints || 0 }} marks</p>
           <div class="options-list">
             <label
@@ -273,3 +282,14 @@
   [showAnswers]="scorecardShowAnswers()"
   (closed)="closeScorecard()"
 ></app-attempt-scorecard>
+
+<div
+  class="image-zoom-overlay"
+  *ngIf="zoomedImage() as zoomedUrl"
+  (mouseenter)="openImageZoom(zoomedUrl)"
+  (mouseleave)="scheduleImageZoomClose()"
+  (click)="closeImageZoom()"
+>
+  <img [src]="zoomedUrl" alt="Enlarged question image" />
+  <span class="image-zoom-close-hint">Click to close</span>
+</div>

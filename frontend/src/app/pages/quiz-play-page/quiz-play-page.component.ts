@@ -50,6 +50,8 @@ export class QuizPlayPageComponent implements OnDestroy {
   readonly existingAttemptId = signal<string | null>(null);
   readonly existingAttempt = signal<AttemptHistory | null>(null);
   readonly selectedScorecard = signal<AttemptScorecardData | null>(null);
+  readonly zoomedImage = signal<string | null>(null);
+  private zoomCloseTimer: ReturnType<typeof setTimeout> | null = null;
   readonly scorecardAttemptId = signal<string | null>(null);
   readonly scorecardShowAnswers = signal(false);
   readonly candidateName = computed(() => this.authService.currentUser()?.name ?? 'Candidate');
@@ -456,9 +458,38 @@ export class QuizPlayPageComponent implements OnDestroy {
     return distributionShare(count, total);
   }
 
+  openImageZoom(imageUrl: string): void {
+    if (this.zoomCloseTimer) {
+      clearTimeout(this.zoomCloseTimer);
+      this.zoomCloseTimer = null;
+    }
+    this.zoomedImage.set(imageUrl);
+  }
+
+  scheduleImageZoomClose(): void {
+    if (this.zoomCloseTimer) {
+      clearTimeout(this.zoomCloseTimer);
+    }
+    this.zoomCloseTimer = setTimeout(() => {
+      this.zoomedImage.set(null);
+      this.zoomCloseTimer = null;
+    }, 150);
+  }
+
+  closeImageZoom(): void {
+    if (this.zoomCloseTimer) {
+      clearTimeout(this.zoomCloseTimer);
+      this.zoomCloseTimer = null;
+    }
+    this.zoomedImage.set(null);
+  }
+
   ngOnDestroy(): void {
     this.destroyed = true;
     this.clearTimer();
+    if (this.zoomCloseTimer) {
+      clearTimeout(this.zoomCloseTimer);
+    }
   }
 
   private setCurrentQuestion(index: number): void {

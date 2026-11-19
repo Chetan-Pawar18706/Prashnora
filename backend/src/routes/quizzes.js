@@ -37,6 +37,7 @@ function sanitizeQuizForPlayers(quiz) {
     questions: (data.questions ?? []).map((question) => ({
       _id: question._id,
       questionText: question.questionText,
+      imageUrl: question.imageUrl ?? '',
       points: question.points,
       negativePoints: question.negativePoints ?? 0,
       options: (question.options ?? []).map((option) => ({
@@ -45,6 +46,32 @@ function sanitizeQuizForPlayers(quiz) {
       }))
     }))
   };
+}
+
+function validateQuestionImage(question, label) {
+  const value = question.imageUrl;
+  if (value === undefined || value === null || (typeof value === 'string' && !value.trim())) {
+    return;
+  }
+
+  if (typeof value !== 'string') {
+    throw badRequest(`${label} image must be a URL or an uploaded image.`);
+  }
+
+  const image = value.trim();
+
+  if (/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=\s]+$/.test(image)) {
+    if (image.length > 4_500_000) {
+      throw badRequest(`${label} image is too large. Use a file under 3 MB.`);
+    }
+    return;
+  }
+
+  if (/^https?:\/\/[^\s]+$/i.test(image) && image.length <= 2048) {
+    return;
+  }
+
+  throw badRequest(`${label} image must be an http(s) URL or a PNG/JPG/GIF/WebP upload.`);
 }
 
 function validateQuestionPayload(questions) {
@@ -62,6 +89,8 @@ function validateQuestionPayload(questions) {
     if (typeof question.questionText !== 'string' || !question.questionText.trim()) {
       throw badRequest(`${label} needs question text.`);
     }
+
+    validateQuestionImage(question, label);
 
     if (!Array.isArray(question.options) || question.options.length !== 4) {
       throw badRequest(`${label} must have exactly 4 options.`);
@@ -102,6 +131,7 @@ function buildQuestions(questions, existingQuestions = new Map()) {
     return {
       ...(existingQuestion ? { _id: existingQuestion._id } : {}),
       questionText: question.questionText.trim(),
+      imageUrl: typeof question.imageUrl === 'string' ? question.imageUrl.trim() : '',
       explanation: typeof question.explanation === 'string' ? question.explanation : '',
       points: Number(question.points ?? 1),
       negativePoints: Number(question.negativePoints ?? 0),

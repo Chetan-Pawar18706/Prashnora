@@ -22,6 +22,10 @@ const questionSchema = new mongoose.Schema(
       required: true,
       trim: true
     },
+    imageUrl: {
+      type: String,
+      default: ''
+    },
     options: {
       type: [optionSchema],
       validate: {
