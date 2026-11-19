@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { AttemptHistory, Quiz } from '../../core/models/quiz.model';
 import { AuthService } from '../../core/services/auth.service';
 import { QuizService } from '../../core/services/quiz.service';
+import { AttemptScorecardComponent, AttemptScorecardData } from '../../shared/attempt-scorecard/attempt-scorecard.component';
 import {
   filterAttempts,
   filterQuizzes,
@@ -18,7 +19,7 @@ import { RecentAttempt } from './dashboard-page.types';
 @Component({
   selector: 'app-dashboard-page',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule],
+  imports: [CommonModule, RouterLink, FormsModule, AttemptScorecardComponent],
   templateUrl: './dashboard-page.component.html',
   styleUrl: './dashboard-page.component.css'
 })
@@ -55,6 +56,7 @@ export class DashboardPageComponent {
   readonly answerKeyFeedback = signal<Record<string, { type: 'pending' | 'success' | 'error'; message: string }>>({});
   readonly actionError = signal('');
   readonly loadError = signal('');
+  readonly selectedScorecard = signal<AttemptScorecardData | null>(null);
 
   // Shared helpers used by the template
   readonly formatAttemptDate = formatAttemptDate;
@@ -174,6 +176,23 @@ export class DashboardPageComponent {
       delete nextFeedback[quizId];
       return nextFeedback;
     });
+  }
+
+  openScorecard(attempt: AttemptHistory): void {
+    this.selectedScorecard.set({
+      quizTitle: attempt.quiz.title,
+      score: attempt.score,
+      maxScore: attempt.maxScore,
+      percentage: attempt.percentage,
+      correctCount: attempt.correctCount,
+      wrongCount: attempt.wrongCount,
+      skippedCount: attempt.skippedCount,
+      submittedAt: attempt.submittedAt
+    });
+  }
+
+  closeScorecard(): void {
+    this.selectedScorecard.set(null);
   }
 
   unlockAnswerKey(quiz: Quiz): void {

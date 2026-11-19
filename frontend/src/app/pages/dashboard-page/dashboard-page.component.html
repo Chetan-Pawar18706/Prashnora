@@ -488,9 +488,17 @@
               class="ghost-button view-answers-link attempt-view-btn"
               [routerLink]="['/attempts', attempt._id, 'review']"
             >
-              View Answers
+              View Answer
             </a>
-            <span *ngIf="!attempt.quiz.isAnswerKeyUnlocked" class="muted answer-locked-note">Answers locked</span>
+            <button
+              *ngIf="!attempt.quiz.isAnswerKeyUnlocked"
+              type="button"
+              class="ghost-button attempt-view-btn"
+              title="View saved scorecard (answers are locked)"
+              (click)="openScorecard(attempt)"
+            >
+              Scorecard
+            </button>
           </div>
         </div>
       </div>
@@ -502,5 +510,11 @@
         </div>
       </ng-template>
     </article>
+
+    <app-attempt-scorecard
+      *ngIf="selectedScorecard()"
+      [data]="selectedScorecard()"
+      (closed)="closeScorecard()"
+    ></app-attempt-scorecard>
   </section>
 </ng-template>

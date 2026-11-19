@@ -18,8 +18,16 @@
         [routerLink]="['/attempts', existingAttemptId(), 'review']"
         class="primary-button"
       >
-        View Answers
+        View Answer
       </a>
+      <button
+        *ngIf="existingAttemptId() && !quiz()?.isAnswerKeyUnlocked"
+        type="button"
+        class="primary-button"
+        (click)="openExistingScorecard()"
+      >
+        Scorecard
+      </button>
       <a routerLink="/dashboard" class="secondary-button">Return to Dashboard</a>
     </div>
   </div>
@@ -226,8 +234,16 @@
 
     <!-- Result Actions -->
     <div class="result-actions">
-      <a href="/dashboard" class="primary-button">Back to Dashboard</a>
-      <button class="secondary-button" type="button" (click)="completeLogoutFromResult()">
+      <a
+        *ngIf="result()?.id && quiz()?.isAnswerKeyUnlocked"
+        [routerLink]="['/attempts', result()!.id, 'review']"
+        class="primary-button"
+      >
+        View Answer
+      </a>
+      <a href="/dashboard" class="secondary-button">Back to Dashboard</a>
+      <button class="secondary-button" type="button" (click)="openResultScorecard()">Scorecard</button>
+      <button class="ghost-button" type="button" (click)="completeLogoutFromResult()">
         Logout
       </button>
     </div>
@@ -247,3 +263,9 @@
 <ng-template #loadingState>
   <section class="panel" *ngIf="!loadError()"><p class="muted">Loading quiz...</p></section>
 </ng-template>
+
+<app-attempt-scorecard
+  *ngIf="selectedScorecard()"
+  [data]="selectedScorecard()"
+  (closed)="closeScorecard()"
+></app-attempt-scorecard>

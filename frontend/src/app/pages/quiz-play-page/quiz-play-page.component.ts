@@ -6,6 +6,7 @@ import { AttemptHistory, Quiz } from '../../core/models/quiz.model';
 import { AuthService } from '../../core/services/auth.service';
 import { QuizService, SubmittedAttempt } from '../../core/services/quiz.service';
 import { AttemptReviewComponent } from '../../shared/attempt-review/attempt-review.component';
+import { AttemptScorecardComponent, AttemptScorecardData } from '../../shared/attempt-scorecard/attempt-scorecard.component';
 import {
   distributionShare,
   formatDuration,
@@ -24,7 +25,7 @@ interface QuestionUiState {
 @Component({
   selector: 'app-quiz-play-page',
   standalone: true,
-  imports: [CommonModule, RouterLink, AttemptReviewComponent],
+  imports: [CommonModule, RouterLink, AttemptReviewComponent, AttemptScorecardComponent],
   templateUrl: './quiz-play-page.component.html',
   styleUrl: './quiz-play-page.component.css'
 })
@@ -47,6 +48,8 @@ export class QuizPlayPageComponent implements OnDestroy {
   readonly questionStates = signal<QuestionUiState[]>([]);
   readonly alreadyAttempted = signal(false);
   readonly existingAttemptId = signal<string | null>(null);
+  readonly existingAttempt = signal<AttemptHistory | null>(null);
+  readonly selectedScorecard = signal<AttemptScorecardData | null>(null);
   readonly candidateName = computed(() => this.authService.currentUser()?.name ?? 'Candidate');
   readonly totalQuestions = computed(() => this.quiz()?.questions.length ?? 0);
   readonly attemptedCount = computed(() => {
@@ -136,6 +139,46 @@ export class QuizPlayPageComponent implements OnDestroy {
     }
   }
 
+  openResultScorecard(): void {
+    const result = this.result();
+    if (!result) {
+      return;
+    }
+
+    this.selectedScorecard.set({
+      quizTitle: this.quiz()?.title ?? 'Quiz attempt',
+      score: result.score,
+      maxScore: result.maxScore,
+      percentage: result.percentage,
+      correctCount: result.correctCount,
+      wrongCount: result.wrongCount,
+      skippedCount: result.skippedCount,
+      submittedAt: result.submittedAt
+    });
+  }
+
+  openExistingScorecard(): void {
+    const attempt = this.existingAttempt();
+    if (!attempt) {
+      return;
+    }
+
+    this.selectedScorecard.set({
+      quizTitle: attempt.quiz.title,
+      score: attempt.score,
+      maxScore: attempt.maxScore,
+      percentage: attempt.percentage,
+      correctCount: attempt.correctCount,
+      wrongCount: attempt.wrongCount,
+      skippedCount: attempt.skippedCount,
+      submittedAt: attempt.submittedAt
+    });
+  }
+
+  closeScorecard(): void {
+    this.selectedScorecard.set(null);
+  }
+
   private loadQuiz(quizId: string): void {
     this.loadError.set('');
 
@@ -156,6 +199,7 @@ export class QuizPlayPageComponent implements OnDestroy {
         const existingAttempt = history.attempts.find((attempt) => attempt.quiz?._id === quizId);
         if (existingAttempt) {
           this.existingAttemptId.set(existingAttempt._id);
+          this.existingAttempt.set(existingAttempt);
           this.alreadyAttempted.set(true);
           this.clearTimer();
           return;

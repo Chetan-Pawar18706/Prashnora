@@ -150,6 +150,16 @@ or editing the questions automatically locks the answer key. Secrets are only
 set on the create/edit form — never on the dashboard — and are never shared
 between quizzes.
 
+## Player Scorecards
+
+Every attempt stays in **Your Attempt History** permanently, so a player can open
+an old scorecard days or months later. Locked rows have a **Scorecard** button
+that opens the saved marks, breakdown, and submission date without revealing
+correct answers. Once the admin unlocks that quiz's answer key, the row shows
+**View Answer**, which opens the full review containing both the scorecard and
+the per-question answers/explanations. The same controls appear on the quiz page
+after submitting or when revisiting an already-attempted quiz.
+
 ## Security Notes
 
 - Passwords are hashed with bcrypt; registration rejects passwords over 72 bytes.
