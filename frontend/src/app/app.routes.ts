@@ -8,13 +8,19 @@ import { QuizEditorPageComponent } from './pages/quiz-editor-page/quiz-editor-pa
 import { QuizPlayPageComponent } from './pages/quiz-play-page/quiz-play-page.component';
 import { adminGuard } from './core/guards/admin.guard';
 import { authGuard } from './core/guards/auth.guard';
+import { quizExitGuard } from './core/guards/quiz-exit.guard';
 
 export const routes: Routes = [
   { path: '', component: HomePageComponent },
   { path: 'login', component: AuthPageComponent, data: { mode: 'login' } },
   { path: 'register', component: AuthPageComponent, data: { mode: 'register' } },
   { path: 'dashboard', component: DashboardPageComponent, canActivate: [authGuard] },
-  { path: 'quiz/:id', component: QuizPlayPageComponent, canActivate: [authGuard] },
+  {
+    path: 'quiz/:id',
+    component: QuizPlayPageComponent,
+    canActivate: [authGuard],
+    canDeactivate: [quizExitGuard]
+  },
   { path: 'attempts/:id/review', component: AttemptReviewPageComponent, canActivate: [authGuard] },
   { path: 'admin/attempts/:id/review', component: AdminAttemptReviewPageComponent, canActivate: [authGuard, adminGuard] },
   { path: 'admin/quizzes/new', component: QuizEditorPageComponent, canActivate: [authGuard, adminGuard] },

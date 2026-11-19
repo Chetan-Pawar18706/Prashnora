@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, computed, effect, inject, signal } from '@angular/core';
+import { Component, HostListener, OnDestroy, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { catchError, forkJoin, of } from 'rxjs';
@@ -38,6 +38,8 @@ export class QuizPlayPageComponent implements OnDestroy {
   private timerInterval: ReturnType<typeof setInterval> | null = null;
   private destroyed = false;
   private logoutHandled = false;
+  private pendingSubmit: Promise<boolean> | null = null;
+  private submittedForExit = false;
 
   readonly quiz = signal<Quiz | null>(null);
   readonly result = signal<SubmittedAttempt | null>(null);
@@ -264,10 +266,29 @@ export class QuizPlayPageComponent implements OnDestroy {
     });
   }
 
+  // Used by the route guard and the logout flow. While an active attempt is
+  // in progress, leaving the page flashes the answers before navigation.
+  hasActiveQuiz(): boolean {
+    return Boolean(this.quiz()) && !this.alreadyAttempted() && !this.result() && !this.submittedForExit;
+  }
+
+  submitBeforeExit(): Promise<boolean> {
+    return this.performSubmit(this.authService.beforeLogout());
+  }
+
   private autoSubmitQuizBeforeLogout(): void {
+    this.performSubmit(true);
+  }
+
+  private performSubmit(completeLogout: boolean): Promise<boolean> {
+    const existing = this.pendingSubmit;
+    if (existing) {
+      return existing;
+    }
+
     const quiz = this.quiz();
-    if (!quiz || this.result() || this.isSubmitting()) {
-      return;
+    if (!quiz || this.result() || this.alreadyAttempted()) {
+      return Promise.resolve(true);
     }
 
     this.finalizeCurrentQuestion();
@@ -279,18 +300,44 @@ export class QuizPlayPageComponent implements OnDestroy {
       selectedOptionId: this.selectedOptionId(question._id ?? '') || null
     }));
 
-    this.quizService.submitAttempt(quiz._id, answers).subscribe({
-      next: () => {
-        this.isSubmitting.set(false);
-        this.authService.completeLogout();
-      },
-      error: () => {
-        // Logging out should still succeed even if the attempt could not be
-        // saved (for example, the session already expired).
-        this.isSubmitting.set(false);
-        this.authService.completeLogout();
-      }
+    const submission = new Promise<boolean>((resolve) => {
+      this.quizService.submitAttempt(quiz._id, answers).subscribe({
+        next: (response) => {
+          this.isSubmitting.set(false);
+          this.submittedForExit = true;
+          this.pendingSubmit = null;
+
+          if (completeLogout || this.authService.beforeLogout()) {
+            this.authService.completeLogout();
+            resolve(true);
+            return;
+          }
+
+          this.refreshQuizStatus(quiz._id);
+          this.result.set(response.attempt);
+          resolve(true);
+        },
+        error: (error) => {
+          // 403 means another tab/device already submitted this quiz.
+          if (error.status === 403) {
+            this.alreadyAttempted.set(true);
+            this.clearTimer();
+          }
+          this.isSubmitting.set(false);
+          this.submittedForExit = true;
+          this.pendingSubmit = null;
+
+          if (completeLogout || this.authService.beforeLogout()) {
+            this.authService.completeLogout();
+          }
+          // Navigation still proceeds if saving failed; the user asked to leave.
+          resolve(true);
+        }
+      });
     });
+
+    this.pendingSubmit = submission;
+    return submission;
   }
 
   togglePalette(): void {
@@ -409,46 +456,7 @@ export class QuizPlayPageComponent implements OnDestroy {
   }
 
   submitQuiz(): void {
-    const quiz = this.quiz();
-    if (!quiz || this.result() || this.isSubmitting() || this.alreadyAttempted()) {
-      return;
-    }
-
-    this.finalizeCurrentQuestion();
-    this.clearTimer();
-    this.isSubmitting.set(true);
-
-    const answers = quiz.questions.map((question) => ({
-      questionId: question._id ?? '',
-      selectedOptionId: this.selectedOptionId(question._id ?? '') || null
-    }));
-
-    this.quizService.submitAttempt(quiz._id, answers).subscribe({
-      next: (response) => {
-        this.isSubmitting.set(false);
-
-        // A logout may have been requested while the request was in flight.
-        if (this.authService.beforeLogout()) {
-          this.authService.completeLogout();
-          return;
-        }
-
-        this.refreshQuizStatus(quiz._id);
-        this.result.set(response.attempt);
-      },
-      error: (error) => {
-        // 403 means another tab/device already submitted this quiz.
-        if (error.status === 403) {
-          this.alreadyAttempted.set(true);
-          this.clearTimer();
-        }
-        this.isSubmitting.set(false);
-
-        if (this.authService.beforeLogout()) {
-          this.authService.completeLogout();
-        }
-      }
-    });
+    this.performSubmit(false);
   }
 
   completeLogoutFromResult(): void {
@@ -466,6 +474,15 @@ export class QuizPlayPageComponent implements OnDestroy {
 
   clearImageLoadError(): void {
     this.imageLoadFailed.set(false);
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  confirmExitOnReload(event: BeforeUnloadEvent): void {
+    if (!this.hasActiveQuiz()) {
+      return;
+    }
+    event.preventDefault();
+    event.returnValue = '';
   }
 
   ngOnDestroy(): void {
