@@ -361,13 +361,14 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
+  align-items: stretch;
   flex: 0 0 420px;
   width: 420px;
-  min-width: 400px;
+  min-width: 0;
   position: static;
 }
 
-/* Activity panel: equal inner padding, no clipping of the card borders. */
+/* Activity panel: header/filters stay on top; only the list scrolls. */
 .right-col .dashboard-panel-activity,
 .right-col .dashboard-history-list,
 .right-col .dashboard-history-row-admin {
@@ -385,21 +386,61 @@
 }
 
 .right-col .dashboard-panel-activity {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  min-width: 400px;
   padding: 24px;
   overflow: visible;
 }
 
-.right-col .dashboard-history-list {
-  padding-left: 0;
-  padding-right: 0;
-  overflow: visible;
+.right-col .dashboard-panel-activity > .dashboard-panel-header,
+.right-col .dashboard-panel-activity > .attempt-search {
+  flex: 0 0 auto;
 }
 
-/* Slightly taller admin side panels without fixing their height.
-   No local scroll container: the page scrolls, so card borders are never clipped. */
-.right-col .dashboard-panel-activity,
+/* 40+ rows scroll inside this container instead of spilling over the panel. */
+.right-col .dashboard-history-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 560px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-left: 0;
+  padding-right: 8px;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.right-col .dashboard-history-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.right-col .dashboard-history-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.right-col .dashboard-history-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+}
+
 .right-col .dashboard-panel-operations {
+  position: static;
   min-height: 560px;
+}
+
+.right-col .admin-action-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.right-col .admin-action-grid > * {
+  width: 100%;
 }
 
 .right-col .admin-action-card {
@@ -1214,8 +1255,10 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
+  align-self: flex-start;
   gap: 8px;
   flex: 0 0 auto;
+  width: max-content;
   min-width: 0;
 }
 
@@ -1223,6 +1266,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
   height: 34px;
   min-width: 0;
   padding: 0 16px !important;
@@ -1237,6 +1281,13 @@
   background: transparent;
   color: var(--text);
   border: 1px solid rgba(226, 232, 240, 0.45);
+}
+
+/* Locked rows keep the same pill footprint without opening the review page. */
+.dashboard-history-row-admin .attempt-top-actions .attempt-view-btn-placeholder {
+  opacity: 0.62;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 .dashboard-history-row-admin .attempt-top-actions .attempt-delete-btn {
@@ -1325,6 +1376,7 @@
 
   .attempt-top-actions {
     flex-direction: row;
+    align-self: stretch;
     width: 100%;
   }
 
@@ -1426,6 +1478,10 @@
   .right-col .dashboard-panel-activity {
     width: 100%;
     min-width: 0;
+  }
+
+  .right-col .dashboard-history-list {
+    max-height: 480px;
   }
 }
 
