@@ -660,6 +660,65 @@
   max-width: 100%;
 }
 
+/* Info tags (Category / Level / Duration / Questions / Negative / Marks):
+   exactly 3 per row, comfortable size so nothing looks cramped. */
+.dashboard-quiz-card-admin .quiz-meta {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.dashboard-quiz-card-admin .quiz-meta > span:not(.status-badge) {
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+  min-height: 28px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--muted-strong);
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 600;
+  white-space: normal;
+}
+
+.dashboard-quiz-card-admin .quiz-meta .status-badge {
+  min-height: 28px;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+/* Compact action buttons inside Quiz Library cards. */
+.dashboard-quiz-card-admin .quiz-actions-admin {
+  gap: 0.4rem;
+}
+
+.dashboard-quiz-card-admin .quiz-actions-admin .primary-button,
+.dashboard-quiz-card-admin .quiz-actions-admin .secondary-button,
+.dashboard-quiz-card-admin .quiz-actions-admin .ghost-button,
+.dashboard-quiz-card-admin .quiz-actions-admin .danger-button {
+  min-width: 0;
+  min-height: 34px;
+  padding: 0.5rem 0.8rem;
+  font-size: 0.8rem;
+  border-radius: 999px;
+}
+
+.dashboard-quiz-card-admin .answer-key-control {
+  gap: 0.4rem;
+  padding: 0.6rem;
+}
+
+.dashboard-quiz-card-admin .answer-key-control input {
+  padding: 0.55rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+.dashboard-quiz-card-admin .answer-key-note {
+  font-size: 0.76rem;
+}
+
 .dashboard-quiz-card-player {
   background: linear-gradient(150deg, var(--surface-strong), var(--surface-soft));
 }
