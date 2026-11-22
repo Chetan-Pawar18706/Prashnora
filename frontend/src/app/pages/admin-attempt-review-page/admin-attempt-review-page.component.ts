@@ -52,8 +52,8 @@ import { AttemptReviewComponent } from '../../shared/attempt-review/attempt-revi
       .admin-only-badge {
         padding: 0.4rem 0.8rem;
         border-radius: 999px;
-        background: rgba(239, 124, 83, 0.14);
-        color: var(--accent-dark);
+        background: var(--primary-soft);
+        color: var(--primary);
         font-size: 0.78rem;
         font-weight: 800;
         letter-spacing: 0.08em;

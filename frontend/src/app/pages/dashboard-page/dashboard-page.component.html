@@ -1,3 +1,52 @@
+<div class="dashboard-layout">
+  <aside class="dashboard-sidebar" aria-label="Dashboard navigation">
+    <div class="sidebar-brand">
+      <span class="sidebar-brand-mark">P</span>
+      <div>
+        <strong>Prashnora</strong>
+        <span>Your workspace</span>
+      </div>
+    </div>
+
+    <span class="sidebar-section-label">Workspace</span>
+    <nav class="sidebar-nav">
+      <a
+        class="sidebar-link"
+        routerLink="/dashboard"
+        routerLinkActive="sidebar-link-active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        <span class="sidebar-link-icon">▦</span>
+        <span>Overview</span>
+      </a>
+      <a class="sidebar-link" routerLink="/explore" routerLinkActive="sidebar-link-active">
+        <span class="sidebar-link-icon">◈</span>
+        <span>Explore Quizzes</span>
+      </a>
+      <a *ngIf="authService.isAdmin()" class="sidebar-link" routerLink="/admin/leaderboard" routerLinkActive="sidebar-link-active">
+        <span class="sidebar-link-icon">♛</span>
+        <span>Leaderboard</span>
+      </a>
+      <a *ngIf="authService.isAdmin()" class="sidebar-link" routerLink="/admin/quizzes/new" routerLinkActive="sidebar-link-active">
+        <span class="sidebar-link-icon">＋</span>
+        <span>Create Quiz</span>
+      </a>
+      <a class="sidebar-link" routerLink="/profile" routerLinkActive="sidebar-link-active">
+        <span class="sidebar-link-icon">◎</span>
+        <span>Profile</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-user">
+      <span class="sidebar-avatar">{{ userInitial() }}</span>
+      <div class="sidebar-user-meta">
+        <strong>{{ authService.currentUser()?.name }}</strong>
+        <span>{{ authService.isAdmin() ? 'Administrator' : 'Player' }}</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="dashboard-content">
 <section class="dashboard-hero panel" [class.dashboard-hero-admin]="authService.isAdmin()" [class.dashboard-hero-player]="!authService.isAdmin()">
   <div class="dashboard-hero-copy">
     <span class="eyebrow">Dashboard</span>
@@ -32,23 +81,41 @@
   <button class="secondary-button" type="button" (click)="loadDashboard()">Retry</button>
 </section>
 
+<ng-container *ngIf="loading(); else dashboardLoaded">
+  <div class="dashboard-skeleton-stack" aria-label="Loading dashboard">
+    <div class="skeleton skeleton-hero"></div>
+    <div class="dashboard-skeleton-stats">
+      <div class="skeleton skeleton-card" *ngFor="let item of [1, 2, 3, 4]"></div>
+    </div>
+    <div class="skeleton skeleton-card skeleton-card-lg"></div>
+    <div class="dashboard-skeleton-columns">
+      <div class="skeleton skeleton-card" *ngFor="let item of [1, 2]"></div>
+    </div>
+  </div>
+</ng-container>
+
+<ng-template #dashboardLoaded>
 <section class="dashboard-stats" *ngIf="!authService.isAdmin(); else adminStats">
   <article class="metric-card dashboard-stat-card dashboard-stat-card-player">
+    <span class="stat-icon stat-icon-primary">◈</span>
     <span>Available Quizzes</span>
     <strong>{{ quizzes().length }}</strong>
     <p>Fresh quizzes ready to attempt.</p>
   </article>
   <article class="metric-card dashboard-stat-card dashboard-stat-card-player">
+    <span class="stat-icon stat-icon-info">↻</span>
     <span>Total Attempts</span>
     <strong>{{ attempts().length }}</strong>
     <p>Your completed quiz submissions.</p>
   </article>
   <article class="metric-card dashboard-stat-card dashboard-stat-card-player">
+    <span class="stat-icon stat-icon-success">★</span>
     <span>Best Score</span>
     <strong>{{ bestScore() }}%</strong>
     <p>Your top performance so far.</p>
   </article>
   <article class="metric-card dashboard-stat-card dashboard-stat-card-player">
+    <span class="stat-icon stat-icon-accent">↗</span>
     <span>Latest Score</span>
     <strong>{{ latestScore() }}%</strong>
     <p>Your most recent submitted quiz result.</p>
@@ -58,21 +125,25 @@
 <ng-template #adminStats>
   <section class="dashboard-stats dashboard-stats-admin">
     <article class="metric-card dashboard-stat-card dashboard-stat-card-accent">
+      <span class="stat-icon stat-icon-primary">◈</span>
       <span>Total Quizzes</span>
       <strong>{{ adminMetrics().totalQuizzes }}</strong>
       <p>Full quiz library under your control.</p>
     </article>
     <article class="metric-card dashboard-stat-card">
+      <span class="stat-icon stat-icon-success">●</span>
       <span>Published</span>
       <strong>{{ publishedQuizCount() }}</strong>
       <p>Currently visible to users.</p>
     </article>
     <article class="metric-card dashboard-stat-card">
+      <span class="stat-icon stat-icon-warning">◌</span>
       <span>Drafts</span>
       <strong>{{ draftQuizCount() }}</strong>
       <p>Quizzes waiting to be published.</p>
     </article>
     <article class="metric-card dashboard-stat-card">
+      <span class="stat-icon stat-icon-info">↻</span>
       <span>Total Attempts</span>
       <strong>{{ adminMetrics().totalAttempts }}</strong>
       <p>All submissions across the platform.</p>
@@ -81,147 +152,8 @@
 </ng-template>
 
 <section class="dashboard-grid dashboard-grid-admin" *ngIf="authService.isAdmin(); else playerGrid">
-  <article class="panel dashboard-panel dashboard-panel-wide dashboard-panel-highlight">
-    <div class="dashboard-panel-header">
-      <div>
-        <span class="eyebrow">Operations</span>
-        <h2>Admin Control Panel</h2>
-        <p class="dashboard-panel-note">Quick actions and live publishing visibility from one place.</p>
-      </div>
-    </div>
-
-    <div class="admin-action-grid">
-      <a class="admin-action-card admin-action-card-primary" routerLink="/admin/quizzes/new">
-        <span class="admin-action-kicker">Action</span>
-        <strong>Create Quiz</strong>
-        <p>Start a fresh quiz with timer, questions, answer key, and scoring.</p>
-      </a>
-      <div class="admin-action-card">
-        <span class="admin-action-kicker">Status</span>
-        <strong>Publishing Overview</strong>
-        <p>{{ publishedQuizCount() }} published and {{ draftQuizCount() }} draft quizzes in the library.</p>
-      </div>
-      <div class="admin-action-card">
-        <span class="admin-action-kicker">Live Feed</span>
-        <strong>Latest Activity</strong>
-        <p>{{ latestAttemptSummary() }}</p>
-      </div>
-    </div>
-  </article>
-
-  <article class="panel dashboard-panel dashboard-panel-library">
-    <div class="dashboard-panel-header">
-      <div>
-        <span class="eyebrow">Quiz Zone</span>
-        <h2>Quiz Library</h2>
-        <p class="dashboard-panel-note">Preview, edit, activate, or deactivate any quiz directly from here.</p>
-      </div>
-      <span class="dashboard-counter">{{ quizzes().length }}</span>
-    </div>
-
-    <p class="error" *ngIf="actionError()">{{ actionError() }}</p>
-
-    <div class="attempt-search" *ngIf="quizzes().length">
-      <input 
-        type="text" 
-        placeholder="Search by quiz name, description, or category..." 
-        [value]="quizSearchQuery()"
-        (input)="onQuizSearchChange($event)"
-        class="search-input"
-      />
-      <div class="search-actions">
-        <span class="search-count">{{ filteredQuizzes().length }} of {{ quizzes().length }}</span>
-        <button type="button" class="search-apply-btn" (click)="applyQuizSearch()">
-          Apply
-        </button>
-        <button type="button" class="search-clear-btn" (click)="clearQuizSearch()" [disabled]="!appliedQuizSearchQuery()">
-          Clear
-        </button>
-      </div>
-    </div>
-
-    <div class="dashboard-quiz-list" *ngIf="filteredQuizzes().length; else noQuizState">
-      <div class="quiz-card dashboard-quiz-card dashboard-quiz-card-admin" *ngFor="let quiz of filteredQuizzes()">
-        <div class="dashboard-quiz-main">
-          <div>
-            <h3>{{ quiz.title }}</h3>
-            <p>{{ quiz.description || 'No description added for this quiz yet.' }}</p>
-          </div>
-          <div class="quiz-meta">
-            <span>Category: {{ quiz.category }}</span>
-            <span>Level: {{ quiz.difficulty }}</span>
-            <span>Duration: {{ quiz.durationInMinutes }} min</span>
-            <span>Questions: {{ quiz.questions.length }}</span>
-            <span>Negative : {{ hasNegativeMarking(quiz) ? 'Yes' : 'No' }}</span>
-            <span>Total Marks: {{ getTotalMarks(quiz) }}</span>
-            <span class="status-badge" [class.status-live]="quiz.isPublished">{{ quiz.isPublished ? 'Published' : 'Draft' }}</span>
-            <span class="status-badge" [class.status-answers-unlocked]="quiz.isAnswerKeyUnlocked">{{ quiz.isAnswerKeyUnlocked ? 'Answers Visible' : 'Answers Locked' }}</span>
-          </div>
-        </div>
-        <div class="quiz-actions quiz-actions-admin">
-          <button class="secondary-button" type="button" (click)="toggleQuizStatus(quiz)" [disabled]="togglingQuizId() === quiz._id">
-            {{ togglingQuizId() === quiz._id ? 'Updating...' : quiz.isPublished ? 'Deactivate' : 'Activate' }}
-          </button>
-          <a class="primary-button" [routerLink]="['/quiz', quiz._id]">Preview Quiz</a>
-          <a class="ghost-button" [routerLink]="['/admin/quizzes', quiz._id, 'edit']">Edit Quiz</a>
-          <button class="danger-button" type="button" (click)="deleteQuiz(quiz)" [disabled]="deletingQuizId() === quiz._id">
-            {{ deletingQuizId() === quiz._id ? 'Deleting...' : 'Delete' }}
-          </button>
-          <div class="answer-key-control">
-            <ng-container *ngIf="quiz.isAnswerKeyUnlocked; else lockedAnswerKey">
-              <span class="answer-key-note">Correct answers are visible to players.</span>
-              <button class="ghost-button" type="button" (click)="lockAnswerKey(quiz)" [disabled]="lockingQuizId() === quiz._id">
-                {{ lockingQuizId() === quiz._id ? 'Locking...' : 'Lock Answers' }}
-              </button>
-            </ng-container>
-            <ng-template #lockedAnswerKey>
-              <input
-                type="password"
-                placeholder="This quiz’s secret"
-                autocomplete="off"
-                [value]="answerKeyValue(quiz._id)"
-                (input)="onAnswerKeyInput(quiz._id, $event)"
-              />
-              <a
-                *ngIf="quiz.hasAnswerKeySecret === false"
-                class="answer-key-note"
-                [routerLink]="['/admin/quizzes', quiz._id, 'edit']"
-              >
-                Set this quiz’s secret in Edit Quiz first.
-              </a>
-              <button
-                class="secondary-button"
-                type="button"
-                (click)="unlockAnswerKey(quiz)"
-                [disabled]="unlockingQuizId() === quiz._id || quiz.hasAnswerKeySecret === false"
-              >
-                {{ unlockingQuizId() === quiz._id ? 'Unlocking...' : 'Unlock Answers' }}
-              </button>
-              <span
-                *ngIf="answerKeyFeedback()[quiz._id] as feedback"
-                class="answer-key-feedback"
-                [class.answer-key-feedback-success]="feedback.type === 'success'"
-                [class.answer-key-feedback-error]="feedback.type === 'error'"
-                [class.answer-key-feedback-pending]="feedback.type === 'pending'"
-                role="status"
-              >
-                {{ feedback.message }}
-              </span>
-            </ng-template>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <ng-template #noQuizState>
-      <div class="dashboard-empty">
-        <h3>{{ appliedQuizSearchQuery() ? 'No quizzes found matching your search' : 'No quizzes available yet' }}</h3>
-        <p class="muted">{{ appliedQuizSearchQuery() ? 'Try adjusting your search criteria.' : 'Once quizzes are added, they will appear here.' }}</p>
-      </div>
-    </ng-template>
-  </article>
-
-  <article class="panel dashboard-panel dashboard-panel-activity">
+  <div class="dashboard-left-column">
+    <article class="panel dashboard-panel dashboard-panel-activity">
     <div class="dashboard-panel-header">
       <div>
         <span class="eyebrow">Activity</span>
@@ -332,6 +264,147 @@
       <div class="dashboard-empty">
         <h3>No attempts recorded yet</h3>
         <p class="muted">Attempt activity will start appearing here once users submit quizzes.</p>
+      </div>
+    </ng-template>
+  </article>
+
+    <article class="panel dashboard-panel dashboard-panel-wide dashboard-panel-highlight">
+      <div class="dashboard-panel-header">
+      <div>
+        <span class="eyebrow">Operations</span>
+        <h2>Admin Control Panel</h2>
+        <p class="dashboard-panel-note">Quick actions and live publishing visibility from one place.</p>
+      </div>
+    </div>
+
+    <div class="admin-action-grid">
+      <a class="admin-action-card admin-action-card-primary" routerLink="/admin/quizzes/new">
+        <span class="admin-action-kicker">Action</span>
+        <strong>Create Quiz</strong>
+        <p>Start a fresh quiz with timer, questions, answer key, and scoring.</p>
+      </a>
+      <div class="admin-action-card">
+        <span class="admin-action-kicker">Status</span>
+        <strong>Publishing Overview</strong>
+        <p>{{ publishedQuizCount() }} published and {{ draftQuizCount() }} draft quizzes in the library.</p>
+      </div>
+      <div class="admin-action-card">
+        <span class="admin-action-kicker">Live Feed</span>
+        <strong>Latest Activity</strong>
+        <p>{{ latestAttemptSummary() }}</p>
+      </div>
+    </div>
+    </article>
+  </div>
+
+  <article class="panel dashboard-panel dashboard-panel-library">
+    <div class="dashboard-panel-header">
+      <div>
+        <span class="eyebrow">Quiz Zone</span>
+        <h2>Quiz Library</h2>
+        <p class="dashboard-panel-note">Preview, edit, activate, or deactivate any quiz directly from here.</p>
+      </div>
+      <span class="dashboard-counter">{{ quizzes().length }}</span>
+    </div>
+
+    <p class="error" *ngIf="actionError()">{{ actionError() }}</p>
+
+    <div class="attempt-search" *ngIf="quizzes().length">
+      <input 
+        type="text" 
+        placeholder="Search by quiz name, description, or category..." 
+        [value]="quizSearchQuery()"
+        (input)="onQuizSearchChange($event)"
+        class="search-input"
+      />
+      <div class="search-actions">
+        <span class="search-count">{{ filteredQuizzes().length }} of {{ quizzes().length }}</span>
+        <button type="button" class="search-apply-btn" (click)="applyQuizSearch()">
+          Apply
+        </button>
+        <button type="button" class="search-clear-btn" (click)="clearQuizSearch()" [disabled]="!appliedQuizSearchQuery()">
+          Clear
+        </button>
+      </div>
+    </div>
+
+    <div class="dashboard-quiz-list" *ngIf="filteredQuizzes().length; else noQuizState">
+      <div class="quiz-card dashboard-quiz-card dashboard-quiz-card-admin" *ngFor="let quiz of filteredQuizzes()">
+        <div class="dashboard-quiz-main">
+          <div>
+            <h3>{{ quiz.title }}</h3>
+            <p>{{ quiz.description || 'No description added for this quiz yet.' }}</p>
+          </div>
+          <div class="quiz-meta">
+            <span>Category: {{ quiz.category }}</span>
+            <span>Level: {{ quiz.difficulty }}</span>
+            <span>Duration: {{ quiz.durationInMinutes }} min</span>
+            <span>Questions: {{ quiz.questions.length }}</span>
+            <span>Negative : {{ hasNegativeMarking(quiz) ? 'Yes' : 'No' }}</span>
+            <span>Total Marks: {{ getTotalMarks(quiz) }}</span>
+            <span class="status-badge" [class.status-live]="quiz.isPublished">{{ quiz.isPublished ? 'Published' : 'Draft' }}</span>
+            <span class="status-badge" [class.status-answers-unlocked]="quiz.isAnswerKeyUnlocked">{{ quiz.isAnswerKeyUnlocked ? 'Answers Visible' : 'Answers Locked' }}</span>
+          </div>
+        </div>
+        <div class="quiz-actions quiz-actions-admin">
+          <button class="secondary-button" type="button" (click)="toggleQuizStatus(quiz)" [disabled]="togglingQuizId() === quiz._id">
+            {{ togglingQuizId() === quiz._id ? 'Updating...' : quiz.isPublished ? 'Deactivate' : 'Activate' }}
+          </button>
+          <a class="primary-button" [routerLink]="['/quiz', quiz._id]">Preview Quiz</a>
+          <a class="ghost-button" [routerLink]="['/admin/quizzes', quiz._id, 'edit']">Edit Quiz</a>
+          <button class="danger-button" type="button" (click)="deleteQuiz(quiz)" [disabled]="deletingQuizId() === quiz._id">
+            {{ deletingQuizId() === quiz._id ? 'Deleting...' : 'Delete' }}
+          </button>
+          <div class="answer-key-control">
+            <ng-container *ngIf="quiz.isAnswerKeyUnlocked; else lockedAnswerKey">
+              <span class="answer-key-note">Correct answers are visible to players.</span>
+              <button class="ghost-button" type="button" (click)="lockAnswerKey(quiz)" [disabled]="lockingQuizId() === quiz._id">
+                {{ lockingQuizId() === quiz._id ? 'Locking...' : 'Lock Answers' }}
+              </button>
+            </ng-container>
+            <ng-template #lockedAnswerKey>
+              <input
+                type="password"
+                placeholder="This quiz’s secret"
+                autocomplete="off"
+                [value]="answerKeyValue(quiz._id)"
+                (input)="onAnswerKeyInput(quiz._id, $event)"
+              />
+              <a
+                *ngIf="quiz.hasAnswerKeySecret === false"
+                class="answer-key-note"
+                [routerLink]="['/admin/quizzes', quiz._id, 'edit']"
+              >
+                Set this quiz’s secret in Edit Quiz first.
+              </a>
+              <button
+                class="secondary-button"
+                type="button"
+                (click)="unlockAnswerKey(quiz)"
+                [disabled]="unlockingQuizId() === quiz._id || quiz.hasAnswerKeySecret === false"
+              >
+                {{ unlockingQuizId() === quiz._id ? 'Unlocking...' : 'Unlock Answers' }}
+              </button>
+              <span
+                *ngIf="answerKeyFeedback()[quiz._id] as feedback"
+                class="answer-key-feedback"
+                [class.answer-key-feedback-success]="feedback.type === 'success'"
+                [class.answer-key-feedback-error]="feedback.type === 'error'"
+                [class.answer-key-feedback-pending]="feedback.type === 'pending'"
+                role="status"
+              >
+                {{ feedback.message }}
+              </span>
+            </ng-template>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <ng-template #noQuizState>
+      <div class="dashboard-empty">
+        <h3>{{ appliedQuizSearchQuery() ? 'No quizzes found matching your search' : 'No quizzes available yet' }}</h3>
+        <p class="muted">{{ appliedQuizSearchQuery() ? 'Try adjusting your search criteria.' : 'Once quizzes are added, they will appear here.' }}</p>
       </div>
     </ng-template>
   </article>
@@ -522,3 +595,6 @@
     ></app-attempt-scorecard>
   </section>
 </ng-template>
+</ng-template>
+  </div>
+</div>

@@ -1,10 +1,11 @@
 ﻿import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AttemptHistory, Quiz } from '../../core/models/quiz.model';
 import { AuthService } from '../../core/services/auth.service';
 import { QuizService } from '../../core/services/quiz.service';
+import { ToastService } from '../../core/services/toast.service';
 import { AttemptScorecardComponent, AttemptScorecardData } from '../../shared/attempt-scorecard/attempt-scorecard.component';
 import {
   filterAttempts,
@@ -19,13 +20,14 @@ import { RecentAttempt } from './dashboard-page.types';
 @Component({
   selector: 'app-dashboard-page',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule, AttemptScorecardComponent],
+  imports: [CommonModule, RouterLink, RouterLinkActive, FormsModule, AttemptScorecardComponent],
   templateUrl: './dashboard-page.component.html',
   styleUrl: './dashboard-page.component.css'
 })
 export class DashboardPageComponent {
   readonly authService = inject(AuthService);
   private readonly quizService = inject(QuizService);
+  private readonly toast = inject(ToastService);
 
   // Data
   readonly quizzes = signal<Quiz[]>([]);
@@ -47,6 +49,7 @@ export class DashboardPageComponent {
   readonly filterQuizTitle = signal('');
 
   // UI state
+  readonly loading = signal(true);
   readonly togglingQuizId = signal<string | null>(null);
   readonly deletingQuizId = signal<string | null>(null);
   readonly deletingAttemptId = signal<string | null>(null);
@@ -65,6 +68,10 @@ export class DashboardPageComponent {
   readonly getTotalMarks = getTotalMarks;
   readonly hasNegativeMarking = hasNegativeMarking;
 
+  readonly userInitial = computed(() => {
+    const name = this.authService.currentUser()?.name ?? 'P';
+    return name.trim().charAt(0).toUpperCase() || 'P';
+  });
   readonly featuredQuiz = computed(() => this.quizzes()[0] ?? null);
   readonly publishedQuizCount = computed(() => this.quizzes().filter((quiz) => quiz.isPublished).length);
   readonly draftQuizCount = computed(() => this.quizzes().filter((quiz) => !quiz.isPublished).length);
@@ -112,16 +119,21 @@ export class DashboardPageComponent {
 
   loadDashboard(): void {
     this.loadError.set('');
+    this.loading.set(true);
 
     const handleError = (error: any) => {
       this.loadError.set(
         error?.error?.message ?? 'Unable to load the dashboard. Check that the backend is running and try again.'
       );
+      this.loading.set(false);
     };
 
     if (this.authService.isAdmin()) {
       this.quizService.getAllQuizzes().subscribe({
-        next: (response) => this.quizzes.set(response.quizzes),
+        next: (response) => {
+          this.quizzes.set(response.quizzes);
+          this.loading.set(false);
+        },
         error: handleError
       });
 
@@ -129,6 +141,7 @@ export class DashboardPageComponent {
         next: (response) => {
           this.adminMetrics.set(response.metrics);
           this.recentAttempts.set(response.recentAttempts);
+          this.loading.set(false);
         },
         error: handleError
       });
@@ -136,12 +149,18 @@ export class DashboardPageComponent {
     }
 
     this.quizService.getPublishedQuizzes().subscribe({
-      next: (response) => this.quizzes.set(response.quizzes),
+      next: (response) => {
+        this.quizzes.set(response.quizzes);
+        this.loading.set(false);
+      },
       error: handleError
     });
 
     this.quizService.getAttemptHistory().subscribe({
-      next: (response) => this.attempts.set(response.attempts),
+      next: (response) => {
+        this.attempts.set(response.attempts);
+        this.loading.set(false);
+      },
       error: handleError
     });
   }
@@ -157,10 +176,13 @@ export class DashboardPageComponent {
     this.quizService.updateQuiz(quiz._id, { isPublished: !quiz.isPublished }).subscribe({
       next: ({ quiz: updatedQuiz }) => {
         this.quizzes.update((quizzes) => quizzes.map((item) => (item._id === updatedQuiz._id ? updatedQuiz : item)));
+        this.toast.success(updatedQuiz.isPublished ? 'Quiz published.' : 'Quiz moved back to drafts.');
         this.togglingQuizId.set(null);
       },
       error: (error: any) => {
-        this.actionError.set(error.error?.message ?? 'Unable to update quiz status.');
+        const message = error.error?.message ?? 'Unable to update quiz status.';
+        this.actionError.set(message);
+        this.toast.error(message);
         this.togglingQuizId.set(null);
       }
     });
@@ -239,11 +261,13 @@ export class DashboardPageComponent {
           delete nextInputs[quiz._id as string];
           return nextInputs;
         });
+        this.toast.success('Answer key unlocked.');
         this.unlockingQuizId.set(null);
       },
       error: (error: any) => {
         const message = error.error?.message ?? 'Unable to unlock the answer key.';
         this.actionError.set(message);
+        this.toast.error(message);
         this.answerKeyFeedback.update((feedback) => ({
           ...feedback,
           [quiz._id as string]: { type: 'error', message }
@@ -265,10 +289,13 @@ export class DashboardPageComponent {
       next: ({ quiz: updatedQuiz }) => {
         this.quizzes.update((quizzes) => quizzes.map((item) => (item._id === updatedQuiz._id ? updatedQuiz : item)));
         this.setRecentQuizUnlockState(updatedQuiz._id, updatedQuiz.isAnswerKeyUnlocked === true);
+        this.toast.success('Answer key locked.');
         this.lockingQuizId.set(null);
       },
       error: (error: any) => {
-        this.actionError.set(error.error?.message ?? 'Unable to lock the answer key.');
+        const message = error.error?.message ?? 'Unable to lock the answer key.';
+        this.actionError.set(message);
+        this.toast.error(message);
         this.lockingQuizId.set(null);
       }
     });
@@ -294,10 +321,13 @@ export class DashboardPageComponent {
           totalQuizzes: Math.max(0, metrics.totalQuizzes - 1),
           totalAttempts: Math.max(0, metrics.totalAttempts - deletedAttempts)
         }));
+        this.toast.success(`Quiz deleted. ${deletedAttempts} attempt(s) removed.`);
         this.deletingQuizId.set(null);
       },
       error: (error: any) => {
-        this.actionError.set(error.error?.message ?? 'Unable to delete quiz.');
+        const message = error.error?.message ?? 'Unable to delete quiz.';
+        this.actionError.set(message);
+        this.toast.error(message);
         this.deletingQuizId.set(null);
       }
     });
@@ -323,10 +353,13 @@ export class DashboardPageComponent {
           ...metrics,
           totalAttempts: Math.max(0, metrics.totalAttempts - 1)
         }));
+        this.toast.success('Attempt deleted.');
         this.deletingAttemptId.set(null);
       },
       error: (error: any) => {
-        this.actionError.set(error.error?.message ?? 'Unable to delete attempt.');
+        const message = error.error?.message ?? 'Unable to delete attempt.';
+        this.actionError.set(message);
+        this.toast.error(message);
         this.deletingAttemptId.set(null);
       }
     });

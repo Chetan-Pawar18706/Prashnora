@@ -1,0 +1,288 @@
+<section class="editor-page">
+  <!-- Sticky builder header: live title, count and publish state -->
+  <header class="builder-header">
+    <div class="builder-header-row">
+      <div class="builder-identity">
+        <span class="eyebrow">Admin Builder</span>
+        <div class="builder-title-line">
+          <h1>{{ quizId() ? 'Edit quiz' : 'Create a new quiz' }}</h1>
+          <span class="chip title-badge" [title]="quizTitle || 'Untitled quiz'">{{ quizTitle || 'Untitled quiz' }}</span>
+        </div>
+      </div>
+
+      <div class="builder-header-actions">
+        <span class="chip badge-primary">{{ totalQuestions }} question{{ totalQuestions === 1 ? '' : 's' }}</span>
+        <span class="chip" [class.badge-published]="isPublished" [class.badge-draft]="!isPublished">
+          {{ isPublished ? 'Published' : 'Draft' }}
+        </span>
+        <button class="secondary-button" type="button" (click)="addQuestion()">Add Question</button>
+      </div>
+    </div>
+
+    <div class="builder-progress">
+      <div
+        class="progress-track"
+        role="progressbar"
+        aria-label="Quiz completeness"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-valuenow]="completionPercent"
+      >
+        <div class="progress-fill" [style.width.%]="completionPercent"></div>
+      </div>
+      <span class="progress-label">{{ completionPercent }}% ready</span>
+    </div>
+  </header>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" class="editor-form">
+    <div class="builder-content" [attr.aria-busy]="loadingQuiz()">
+      <!-- 01 / Basics -->
+      <section class="panel builder-section">
+        <div class="section-heading">
+          <div class="section-intro">
+            <span class="step-index">01</span>
+            <div>
+              <h2 class="section-title">Basics</h2>
+              <p class="muted">The details candidates see before they begin.</p>
+            </div>
+          </div>
+          <span class="chip badge-info">Start here</span>
+        </div>
+
+        <div class="grid-two">
+          <label>
+            Title
+            <input type="text" formControlName="title" />
+          </label>
+          <label>
+            Slug
+            <input type="text" formControlName="slug" placeholder="javascript-basics-test" />
+          </label>
+          <label>
+            Category
+            <input type="text" formControlName="category" />
+          </label>
+          <label>
+            Difficulty
+            <select formControlName="difficulty">
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate">Intermediate</option>
+              <option value="Advanced">Advanced</option>
+            </select>
+          </label>
+          <label>
+            Duration (minutes)
+            <input type="number" formControlName="durationInMinutes" min="1" />
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" formControlName="isPublished" />
+            Publish immediately
+          </label>
+        </div>
+
+        <label class="description-field">
+          Description
+          <textarea rows="4" formControlName="description"></textarea>
+        </label>
+      </section>
+
+      <!-- 02 / Answer key -->
+      <section class="panel builder-section">
+        <div class="section-heading">
+          <div class="section-intro">
+            <span class="step-index">02</span>
+            <div>
+              <h2 class="section-title">Answer key</h2>
+              <p class="muted">Protect the solution bundle for this quiz.</p>
+            </div>
+          </div>
+          <span class="chip" [class.badge-success]="secretReady" [class.badge-warning]="!secretReady">
+            {{ secretReady ? 'Secured' : quizId() ? 'Optional' : 'Required' }}
+          </span>
+        </div>
+
+        <label class="secret-field">
+          {{ quizId() ? 'Quiz answer-key secret' : 'Unique quiz answer-key secret' }}
+          <input
+            type="password"
+            formControlName="answerKeySecret"
+            autocomplete="new-password"
+            minlength="12"
+            maxlength="72"
+            [placeholder]="quizId() ? 'Leave blank to keep the current secret' : 'At least 12 characters'"
+          />
+          <span class="muted" *ngIf="!quizId()">
+            Set a unique secret for this quiz. You will need it to unlock answers from the dashboard.
+          </span>
+          <span class="muted" *ngIf="quizId() && existingAnswerSecretConfigured()">
+            Enter a new secret only to replace the current one. Leave blank to keep it.
+          </span>
+          <span class="muted" *ngIf="quizId() && !existingAnswerSecretConfigured()">
+            This quiz has no secret yet. Add one here (12–72 characters) if you want to unlock its answer key later.
+            You can still save other changes without it.
+          </span>
+        </label>
+      </section>
+
+      <!-- 03 / Questions -->
+      <section class="builder-section questions-section">
+        <div class="section-heading">
+          <div class="section-intro">
+            <span class="step-index">03</span>
+            <div>
+              <h2 class="section-title">Questions</h2>
+              <p class="muted">Build each question and mark its correct answer.</p>
+            </div>
+          </div>
+          <div class="question-summary">
+            <span class="chip badge-primary">{{ totalQuestions }} total</span>
+            <span class="chip">{{ totalMarks }} marks</span>
+            <button class="secondary-button" type="button" (click)="addQuestion()">Add Question</button>
+          </div>
+        </div>
+
+        <div formArrayName="questions" class="question-list">
+          <article
+            class="panel question-card"
+            *ngFor="let question of questionForms.controls; let questionIndex = index"
+            [formGroupName]="questionIndex"
+          >
+            <div class="question-heading">
+              <span class="question-number">{{ questionIndex + 1 }}</span>
+              <div class="question-heading-copy">
+                <h3>Question {{ questionIndex + 1 }}</h3>
+                <span class="question-subtitle">
+                  <span class="chip badge-primary">+{{ questionPoints(questionIndex) }} pts</span>
+                  <span class="chip badge-danger" *ngIf="questionNegativePoints(questionIndex) > 0">
+                    −{{ questionNegativePoints(questionIndex) }} pts
+                  </span>
+                </span>
+              </div>
+              <button
+                class="danger-button"
+                type="button"
+                (click)="removeQuestion(questionIndex)"
+                [disabled]="questionForms.length === 1"
+              >
+                Remove
+              </button>
+            </div>
+
+            <div class="question-fields">
+              <label>
+                Question Text
+                <input type="text" formControlName="questionText" />
+              </label>
+
+              <label>
+                Question Image URL (optional)
+                <input
+                  type="text"
+                  formControlName="imageUrl"
+                  placeholder="https://example.com/question.png — or upload a file below"
+                />
+              </label>
+
+              <label class="upload-field">
+                Or upload an image (PNG, JPG, GIF or WebP, up to 3 MB)
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/gif,image/webp"
+                  (change)="onImageSelected($event, questionIndex)"
+                />
+              </label>
+
+              <div class="image-preview-row" *ngIf="questionImageUrl(questionIndex) as imageUrl">
+                <img
+                  [src]="imageUrl"
+                  alt="Question preview"
+                  class="question-image-preview"
+                  referrerpolicy="no-referrer"
+                />
+                <button type="button" class="ghost-button" (click)="clearQuestionImage(questionIndex)">
+                  Remove image
+                </button>
+              </div>
+
+              <label>
+                Explanation
+                <textarea rows="3" formControlName="explanation"></textarea>
+              </label>
+
+              <div class="question-meta">
+                <label>
+                  Points
+                  <input type="number" formControlName="points" min="1" />
+                </label>
+                <label>
+                  Negative Marking
+                  <input type="number" formControlName="negativePoints" min="0" step="0.25" />
+                </label>
+              </div>
+            </div>
+
+            <div class="options-section">
+              <div class="options-header">
+                <p class="muted">Each question must have exactly 4 options.</p>
+                <span class="chip">Choose one correct</span>
+              </div>
+              <div formArrayName="options" class="option-list">
+                <div
+                  class="option-row"
+                  *ngFor="let option of getOptions(questionIndex).controls; let optionIndex = index"
+                  [formGroupName]="optionIndex"
+                >
+                  <label class="correct-pill" [class.is-correct]="option.value.isCorrect">
+                    <input
+                      type="radio"
+                      [attr.name]="'correct-' + questionIndex"
+                      [checked]="option.value.isCorrect"
+                      (change)="setCorrectOption(questionIndex, optionIndex)"
+                    />
+                    <span class="correct-dot" aria-hidden="true"></span>
+                    <span>Correct</span>
+                  </label>
+                  <input type="text" formControlName="text" [placeholder]="'Option ' + (optionIndex + 1)" />
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <!-- Sticky save bar -->
+    <div class="builder-submit-bar">
+      <div class="submit-summary">
+        <span class="submit-stat"><strong>{{ totalQuestions }}</strong> questions</span>
+        <span class="submit-divider" aria-hidden="true"></span>
+        <span class="submit-stat"><strong>{{ totalMarks }}</strong> total marks</span>
+        <span class="submit-divider" aria-hidden="true"></span>
+        <span class="chip" [class.badge-published]="isPublished" [class.badge-draft]="!isPublished">
+          {{ isPublished ? 'Published' : 'Draft' }}
+        </span>
+      </div>
+      <div class="submit-actions">
+        <div class="submit-errors">
+          <p class="error" *ngIf="errorMessage()">{{ errorMessage() }}</p>
+          <p class="error" *ngIf="imageError()">{{ imageError() }}</p>
+        </div>
+        <button class="primary-button" type="submit" [disabled]="form.invalid || saving() || loadingQuiz()">
+          {{ saving() ? 'Saving...' : quizId() ? 'Update Quiz' : 'Save Quiz' }}
+        </button>
+      </div>
+    </div>
+  </form>
+
+  <!-- Skeleton overlay while an existing quiz loads -->
+  <div class="loading-overlay" *ngIf="loadingQuiz()" role="status" aria-live="polite">
+    <div class="loading-card">
+      <div class="skeleton skeleton-line medium"></div>
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-line"></div>
+      <div class="skeleton skeleton-line short"></div>
+      <div class="skeleton skeleton-card"></div>
+      <p class="muted">Loading quiz…</p>
+    </div>
+  </div>
+</section>

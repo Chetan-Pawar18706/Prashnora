@@ -4,6 +4,8 @@ import { AttemptReviewPageComponent } from './pages/attempt-review-page/attempt-
 import { AuthPageComponent } from './pages/auth-page/auth-page.component';
 import { DashboardPageComponent } from './pages/dashboard-page/dashboard-page.component';
 import { AdminLeaderboardPageComponent } from './pages/admin-leaderboard-page/admin-leaderboard-page.component';
+import { ExplorePageComponent } from './pages/explore-page/explore-page.component';
+import { ProfilePageComponent } from './pages/profile-page/profile-page.component';
 import { HomePageComponent } from './pages/home-page/home-page.component';
 import { QuizEditorPageComponent } from './pages/quiz-editor-page/quiz-editor-page.component';
 import { QuizPlayPageComponent } from './pages/quiz-play-page/quiz-play-page.component';
@@ -16,6 +18,8 @@ export const routes: Routes = [
   { path: 'login', component: AuthPageComponent, data: { mode: 'login' } },
   { path: 'register', component: AuthPageComponent, data: { mode: 'register' } },
   { path: 'dashboard', component: DashboardPageComponent, canActivate: [authGuard] },
+  { path: 'explore', component: ExplorePageComponent, canActivate: [authGuard] },
+  { path: 'profile', component: ProfilePageComponent, canActivate: [authGuard] },
   {
     path: 'quiz/:id',
     component: QuizPlayPageComponent,

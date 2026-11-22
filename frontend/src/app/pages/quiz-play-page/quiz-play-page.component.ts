@@ -58,6 +58,7 @@ export class QuizPlayPageComponent implements OnDestroy {
   readonly imageHovered = signal(false);
   readonly scorecardAttemptId = signal<string | null>(null);
   readonly scorecardShowAnswers = signal(false);
+  readonly showSubmitConfirm = signal(false);
   readonly candidateName = computed(() => this.authService.currentUser()?.name ?? 'Candidate');
   readonly totalQuestions = computed(() => this.quiz()?.questions.length ?? 0);
   readonly attemptedCount = computed(() => {
@@ -108,6 +109,20 @@ export class QuizPlayPageComponent implements OnDestroy {
   });
   readonly formattedTimeTaken = computed(() => formatDuration(this.timeTakenSeconds()));
   readonly currentStatusLabel = computed(() => this.statusLabel(this.currentQuestionIndex()));
+  readonly progressPercent = computed(() => {
+    const total = this.totalQuestions();
+    return total === 0 ? 0 : Math.round(((this.currentQuestionIndex() + 1) / total) * 100);
+  });
+  readonly answeredCount = computed(() => this.questionStates().filter((state) => state.answered).length);
+  readonly timerUrgency = computed(() => {
+    const secondsLeft = this.timeLeftInSeconds();
+    const totalSeconds = Math.max(Math.floor((this.quiz()?.durationInMinutes ?? 0) * 60), 1);
+    if (secondsLeft <= 60) {
+      return 'timer-critical';
+    }
+
+    return secondsLeft / totalSeconds <= 0.2 ? 'timer-warning' : 'timer-normal';
+  });
 
   constructor() {
     const quizId = this.route.snapshot.paramMap.get('id');
@@ -298,6 +313,8 @@ export class QuizPlayPageComponent implements OnDestroy {
       return Promise.resolve(true);
     }
 
+    // The timer/guard can submit while the confirmation dialog is open.
+    this.showSubmitConfirm.set(false);
     this.finalizeCurrentQuestion();
     this.clearTimer();
     this.isSubmitting.set(true);
@@ -460,6 +477,33 @@ export class QuizPlayPageComponent implements OnDestroy {
     }
 
     return 'status-visited';
+  }
+
+  requestSubmit(): void {
+    if (this.isSubmitting() || this.result() || this.alreadyAttempted()) {
+      return;
+    }
+
+    this.showSubmitConfirm.set(true);
+  }
+
+  cancelSubmit(): void {
+    this.showSubmitConfirm.set(false);
+  }
+
+  confirmSubmit(): void {
+    if (!this.showSubmitConfirm()) {
+      return;
+    }
+
+    this.showSubmitConfirm.set(false);
+    this.submitQuiz();
+  }
+
+  onConfirmBackdropClick(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.showSubmitConfirm.set(false);
+    }
   }
 
   submitQuiz(): void {

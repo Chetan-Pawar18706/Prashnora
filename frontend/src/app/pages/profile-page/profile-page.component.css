@@ -1,0 +1,336 @@
+/* ============================================================
+   Profile — identity, real stats, achievements and settings
+   ============================================================ */
+:host {
+  display: grid;
+  gap: 1.35rem;
+}
+
+.profile-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  overflow: hidden;
+  background:
+    radial-gradient(600px 280px at 100% 0%, var(--secondary-soft), transparent 65%),
+    var(--surface);
+}
+
+.profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  min-width: 0;
+}
+
+.profile-avatar {
+  display: grid;
+  place-items: center;
+  width: 86px;
+  height: 86px;
+  flex: 0 0 auto;
+  border-radius: 26px;
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  color: #fff;
+  font-size: 1.9rem;
+  font-weight: 900;
+  box-shadow: 0 16px 36px var(--primary-glow);
+}
+
+.profile-identity-copy {
+  min-width: 0;
+}
+
+.profile-identity-copy h1 {
+  margin: 0.35rem 0 0.25rem;
+  font-size: clamp(1.6rem, 3.2vw, 2.2rem);
+}
+
+.profile-identity-copy p {
+  font-size: 0.9rem;
+}
+
+.profile-identity-chips {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+}
+
+.profile-hero-actions {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+/* ---------- Stats ---------- */
+.profile-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.profile-stat {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: linear-gradient(150deg, var(--surface-strong), var(--surface-soft));
+  box-shadow: var(--shadow-sm);
+}
+
+.profile-stat::after {
+  content: '';
+  position: absolute;
+  right: -40px;
+  bottom: -60px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  border: 22px solid var(--primary-soft);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.profile-stat-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 0.3rem;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.profile-stat-primary { background: linear-gradient(150deg, var(--primary-soft), var(--surface-strong)); }
+.profile-stat-success { background: linear-gradient(150deg, var(--success-soft), var(--surface-strong)); }
+.profile-stat-success .profile-stat-icon { background: var(--success-soft); color: var(--success); }
+.profile-stat-accent { background: linear-gradient(150deg, var(--accent-soft), var(--surface-strong)); }
+.profile-stat-accent .profile-stat-icon { background: var(--accent-soft); color: var(--accent); }
+.profile-stat-info { background: linear-gradient(150deg, var(--info-soft), var(--surface-strong)); }
+.profile-stat-info .profile-stat-icon { background: var(--info-soft); color: var(--info); }
+
+.profile-stat > span:not(.profile-stat-icon) {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.profile-stat strong {
+  font-size: clamp(1.8rem, 3vw, 2.3rem);
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+}
+
+.profile-stat p {
+  font-size: 0.82rem;
+}
+
+/* ---------- Sections ---------- */
+.profile-section {
+  display: grid;
+  gap: 1.15rem;
+}
+
+.profile-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.profile-section-heading h2 {
+  margin: 0.3rem 0 0.35rem;
+  font-size: 1.4rem;
+}
+
+.profile-section-heading p {
+  font-size: 0.88rem;
+}
+
+/* ---------- Achievements ---------- */
+.achievement-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 0.8rem;
+}
+
+.achievement-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-soft);
+  opacity: 0.75;
+}
+
+.achievement-unlocked {
+  opacity: 1;
+  border-color: var(--success);
+  background: linear-gradient(150deg, var(--success-soft), var(--surface-strong));
+  box-shadow: var(--shadow-xs);
+}
+
+.achievement-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--surface-strong);
+  color: var(--muted);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.achievement-unlocked .achievement-icon {
+  background: var(--success);
+  color: #fff;
+}
+
+.achievement-card strong {
+  font-size: 0.95rem;
+}
+
+.achievement-card p {
+  font-size: 0.78rem;
+  line-height: 1.5;
+  margin-top: 0.25rem;
+}
+
+.achievement-card > .badge {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+/* ---------- History ---------- */
+.profile-history-list {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.profile-attempt-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) auto auto;
+  gap: 1rem;
+  align-items: center;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-strong);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.profile-attempt-row:hover {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-xs);
+}
+
+.profile-attempt-info {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.profile-attempt-info strong {
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.profile-attempt-info .muted {
+  font-size: 0.78rem;
+}
+
+.profile-attempt-date {
+  font-size: 0.74rem !important;
+}
+
+.profile-attempt-score {
+  display: grid;
+  gap: 0.45rem;
+  justify-items: end;
+}
+
+.profile-breakdown {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.breakdown-item {
+  padding: 0.28rem 0.55rem;
+  border-radius: var(--pill);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.breakdown-correct { background: var(--success-soft); color: var(--success); }
+.breakdown-wrong { background: var(--danger-soft); color: var(--danger); }
+.breakdown-skipped { background: var(--info-soft); color: var(--info); }
+
+.profile-attempt-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* ---------- Settings ---------- */
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.8rem;
+}
+
+.setting-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-soft);
+}
+
+.setting-card strong {
+  font-size: 0.95rem;
+}
+
+.setting-card p {
+  font-size: 0.8rem;
+  margin-top: 0.2rem;
+}
+
+@media (max-width: 1080px) {
+  .profile-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 760px) {
+  .profile-attempt-row { grid-template-columns: 1fr; }
+  .profile-attempt-score,
+  .profile-attempt-actions { justify-items: start; justify-content: flex-start; }
+  .profile-breakdown { justify-content: flex-start; }
+  .profile-avatar { width: 66px; height: 66px; border-radius: 20px; font-size: 1.5rem; }
+}
+
+@media (max-width: 520px) {
+  .profile-stats { grid-template-columns: 1fr; }
+}

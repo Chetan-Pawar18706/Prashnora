@@ -11,6 +11,35 @@
     </div>
   </div>
 
+  <section class="leaderboard-podium" *ngIf="podium().first as first" aria-label="Top three players">
+    <div class="podium-slot podium-second" *ngIf="podium().second as second">
+      <span class="podium-medal">♛</span>
+      <span class="podium-avatar">{{ second.initials }}</span>
+      <strong>{{ second.entry.user.name }}</strong>
+      <span class="podium-score">{{ second.entry.percentage }}%</span>
+      <span class="podium-rank">#{{ second.place }}</span>
+      <div class="podium-block"><span>2</span></div>
+    </div>
+
+    <div class="podium-slot podium-first">
+      <span class="podium-crown">♛</span>
+      <span class="podium-avatar podium-avatar-champion">{{ first.initials }}</span>
+      <strong>{{ first.entry.user.name }}</strong>
+      <span class="podium-score">{{ first.entry.percentage }}%</span>
+      <span class="podium-rank">#{{ first.place }}</span>
+      <div class="podium-block"><span>1</span></div>
+    </div>
+
+    <div class="podium-slot podium-third" *ngIf="podium().third as third">
+      <span class="podium-medal">♛</span>
+      <span class="podium-avatar">{{ third.initials }}</span>
+      <strong>{{ third.entry.user.name }}</strong>
+      <span class="podium-score">{{ third.entry.percentage }}%</span>
+      <span class="podium-rank">#{{ third.place }}</span>
+      <div class="podium-block"><span>3</span></div>
+    </div>
+  </section>
+
   <div class="leaderboard-highlight" *ngIf="bestPlayer() as best">
     <div class="highlight-crown">★</div>
     <div class="highlight-copy">
@@ -85,7 +114,12 @@
   </div>
 
   <p class="error" *ngIf="errorMessage()">{{ errorMessage() }}</p>
-  <p class="muted" *ngIf="loading()">Loading leaderboard…</p>
+
+  <div class="leaderboard-skeletons" *ngIf="loading()" aria-label="Loading leaderboard">
+    <div class="skeleton skeleton-podium"></div>
+    <div class="skeleton skeleton-line medium"></div>
+    <div class="skeleton skeleton-card" *ngFor="let item of [1, 2, 3, 4]"></div>
+  </div>
 
   <div class="leaderboard-table" *ngIf="!loading() && !errorMessage()">
     <div class="leaderboard-head">
@@ -104,11 +138,13 @@
       *ngFor="let entry of filteredEntries(); trackBy: trackById"
       [class.row-best]="entry.isBestPlayer"
       [class.row-winner]="entry.isWinner"
+      [class.row-current-user]="isCurrentUser(entry)"
     >
       <span class="rank-cell" data-label="Rank">#{{ entry.rankOverall }}</span>
       <span class="player-cell" data-label="Player">
         <strong>{{ entry.user.name }}</strong>
         <small>{{ entry.user.email }}</small>
+        <span class="leaderboard-badge badge-you" *ngIf="isCurrentUser(entry)">You</span>
       </span>
       <span class="quiz-cell" data-label="Quiz">
         <strong>{{ entry.quiz.title }}</strong>

@@ -25,145 +25,8 @@ type EditorQuestion = {
   selector: 'app-quiz-editor-page',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
-  template: `
-    <section class="panel editor-page">
-      <div class="section-heading">
-        <div>
-          <span class="eyebrow">Admin Builder</span>
-          <h1>{{ quizId() ? 'Edit quiz' : 'Create a new quiz' }}</h1>
-        </div>
-        <button class="secondary-button" type="button" (click)="addQuestion()">Add Question</button>
-      </div>
-
-      <form [formGroup]="form" (ngSubmit)="submit()" class="editor-form">
-        <div class="grid-two">
-          <label>
-            Title
-            <input type="text" formControlName="title" />
-          </label>
-          <label>
-            Slug
-            <input type="text" formControlName="slug" placeholder="javascript-basics-test" />
-          </label>
-          <label>
-            Category
-            <input type="text" formControlName="category" />
-          </label>
-          <label>
-            Difficulty
-            <select formControlName="difficulty">
-              <option value="Beginner">Beginner</option>
-              <option value="Intermediate">Intermediate</option>
-              <option value="Advanced">Advanced</option>
-            </select>
-          </label>
-          <label>
-            Duration (minutes)
-            <input type="number" formControlName="durationInMinutes" min="1" />
-          </label>
-          <label class="checkbox-row">
-            <input type="checkbox" formControlName="isPublished" />
-            Publish immediately
-          </label>
-        </div>
-
-        <label>
-          Description
-          <textarea rows="4" formControlName="description"></textarea>
-        </label>
-
-        <label>
-          {{ quizId() ? 'Quiz answer-key secret' : 'Unique quiz answer-key secret' }}
-          <input
-            type="password"
-            formControlName="answerKeySecret"
-            autocomplete="new-password"
-            minlength="12"
-            maxlength="72"
-            [placeholder]="quizId() ? 'Leave blank to keep the current secret' : 'At least 12 characters'"
-          />
-          <span class="muted" *ngIf="!quizId()">
-            Set a unique secret for this quiz. You will need it to unlock answers from the dashboard.
-          </span>
-          <span class="muted" *ngIf="quizId() && existingAnswerSecretConfigured()">
-            Enter a new secret only to replace the current one. Leave blank to keep it.
-          </span>
-          <span class="muted" *ngIf="quizId() && !existingAnswerSecretConfigured()">
-            This quiz has no secret yet. Add one here (12–72 characters) if you want to unlock its answer key later.
-            You can still save other changes without it.
-          </span>
-        </label>
-
-        <div formArrayName="questions" class="stack">
-          <article class="question-card" *ngFor="let question of questionForms.controls; let questionIndex = index" [formGroupName]="questionIndex">
-            <div class="section-heading">
-              <h2>Question {{ questionIndex + 1 }}</h2>
-              <button class="danger-button" type="button" (click)="removeQuestion(questionIndex)" [disabled]="questionForms.length === 1">
-                Remove
-              </button>
-            </div>
-
-            <label>
-              Question Text
-              <input type="text" formControlName="questionText" />
-            </label>
-            <label>
-              Question Image URL (optional)
-              <input
-                type="text"
-                formControlName="imageUrl"
-                placeholder="https://example.com/question.png — or upload a file below"
-              />
-            </label>
-            <label>
-              Or upload an image (PNG, JPG, GIF or WebP, up to 3 MB)
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/gif,image/webp"
-                (change)="onImageSelected($event, questionIndex)"
-              />
-            </label>
-            <div class="image-preview-row" *ngIf="questionImageUrl(questionIndex) as imageUrl">
-              <img [src]="imageUrl" alt="Question preview" class="question-image-preview" referrerpolicy="no-referrer" />
-              <button type="button" class="ghost-button" (click)="clearQuestionImage(questionIndex)">
-                Remove image
-              </button>
-            </div>
-            <label>
-              Explanation
-              <textarea rows="3" formControlName="explanation"></textarea>
-            </label>
-            <label>
-              Points
-              <input type="number" formControlName="points" min="1" />
-            </label>
-            <label>
-              Negative Marking
-              <input type="number" formControlName="negativePoints" min="0" step="0.25" />
-            </label>
-
-            <p class="muted">Each question must have exactly 4 options.</p>
-            <div formArrayName="options" class="stack">
-              <div class="option-builder" *ngFor="let option of getOptions(questionIndex).controls; let optionIndex = index" [formGroupName]="optionIndex">
-                <input type="text" formControlName="text" [placeholder]="'Option ' + (optionIndex + 1)" />
-                <label class="checkbox-row">
-                  <input type="radio" [checked]="option.value.isCorrect" (change)="setCorrectOption(questionIndex, optionIndex)" />
-                  Correct
-                </label>
-              </div>
-            </div>
-            
-          </article>
-        </div>
-        <button class="secondary-button" type="button" (click)="addQuestion()">Add Question</button>
-        <p class="error" *ngIf="errorMessage()">{{ errorMessage() }}</p>
-        <p class="error" *ngIf="imageError()">{{ imageError() }}</p>
-        <button class="primary-button" type="submit" [disabled]="form.invalid || saving() || loadingQuiz()">
-          {{ saving() ? 'Saving...' : quizId() ? 'Update Quiz' : 'Save Quiz' }}
-        </button>
-      </form>
-    </section>
-  `
+  templateUrl: './quiz-editor-page.component.html',
+  styleUrl: './quiz-editor-page.component.css'
 })
 export class QuizEditorPageComponent {
   private readonly formBuilder = inject(FormBuilder).nonNullable;
@@ -204,6 +67,72 @@ export class QuizEditorPageComponent {
 
   get questionForms() {
     return this.form.controls.questions as FormArray;
+  }
+
+  /* ---------- Read-only builder chrome helpers (no form logic changes) ---------- */
+
+  get quizTitle(): string {
+    return String(this.form.controls.title.value ?? '').trim();
+  }
+
+  get totalQuestions(): number {
+    return this.questionForms.length;
+  }
+
+  get totalMarks(): number {
+    return this.questionForms.controls.reduce(
+      (total, question) => total + Number(question.get('points')?.value ?? 0),
+      0
+    );
+  }
+
+  get isPublished(): boolean {
+    return this.form.controls.isPublished.value === true;
+  }
+
+  get secretReady(): boolean {
+    const secret = this.form.controls.answerKeySecret.value;
+    if (this.quizId()) {
+      const trimmed = secret.trim();
+      return this.existingAnswerSecretConfigured() || (trimmed.length >= 12 && trimmed.length <= 72);
+    }
+    return secret.length >= 12 && secret.length <= 72;
+  }
+
+  get completedQuestions(): number {
+    return this.questionForms.controls.filter((question) => {
+      const options = question.get('options') as FormArray | null;
+      const questionText = String(question.get('questionText')?.value ?? '').trim();
+      if (!options || options.length !== 4 || !questionText) {
+        return false;
+      }
+
+      const allOptionsFilled = options.controls.every(
+        (option) => String(option.get('text')?.value ?? '').trim().length > 0
+      );
+      const correctCount = options.controls.filter((option) => option.get('isCorrect')?.value === true).length;
+      return allOptionsFilled && correctCount === 1;
+    }).length;
+  }
+
+  get completionPercent(): number {
+    const basicsComplete = [
+      this.form.controls.title.value,
+      this.form.controls.slug.value,
+      this.form.controls.description.value,
+      this.form.controls.category.value
+    ].filter((value) => String(value ?? '').trim().length > 0).length;
+    const stepsDone = basicsComplete + (this.secretReady ? 1 : 0) + this.completedQuestions;
+    const stepsTotal = 5 + this.totalQuestions;
+    return Math.min(100, Math.round((stepsDone / stepsTotal) * 100));
+  }
+
+  questionPoints(questionIndex: number): number {
+    return Number(this.questionForms.at(questionIndex)?.get('points')?.value ?? 0);
+  }
+
+  questionNegativePoints(questionIndex: number): number {
+    return Number(this.questionForms.at(questionIndex)?.get('negativePoints')?.value ?? 0);
   }
 
   createQuestionGroup(question?: Partial<EditorQuestion>) {

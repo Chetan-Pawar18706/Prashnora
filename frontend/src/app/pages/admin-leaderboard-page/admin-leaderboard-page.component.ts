@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LeaderboardEntry } from '../../core/models/quiz.model';
+import { AuthService } from '../../core/services/auth.service';
 import { QuizService } from '../../core/services/quiz.service';
 import {
   AttemptScorecardComponent,
@@ -10,6 +11,12 @@ import {
 import { formatDuration } from '../../shared/grading';
 
 type ResultFilter = 'all' | 'winners' | 'best';
+
+interface PodiumSlot {
+  entry: LeaderboardEntry;
+  initials: string;
+  place: number;
+}
 
 @Component({
   selector: 'app-admin-leaderboard-page',
@@ -20,6 +27,7 @@ type ResultFilter = 'all' | 'winners' | 'best';
 })
 export class AdminLeaderboardPageComponent {
   private readonly quizService = inject(QuizService);
+  private readonly authService = inject(AuthService);
 
   readonly entries = signal<LeaderboardEntry[]>([]);
   readonly loading = signal(false);
@@ -49,6 +57,20 @@ export class AdminLeaderboardPageComponent {
 
   readonly bestPlayer = computed(() => this.entries().find((entry) => entry.isBestPlayer) ?? null);
   readonly winnerCount = computed(() => this.entries().filter((entry) => entry.isWinner).length);
+  readonly currentUserId = computed(() => this.authService.currentUser()?.id ?? null);
+
+  /** Real top-three finishers, derived from the leaderboard ranks returned by the API. */
+  readonly podium = computed(() => {
+    const ranked = [...this.entries()].sort(
+      (a, b) => a.rankOverall - b.rankOverall || b.percentage - a.percentage
+    );
+
+    return {
+      first: this.toPodiumSlot(ranked[0]),
+      second: this.toPodiumSlot(ranked[1]),
+      third: this.toPodiumSlot(ranked[2])
+    };
+  });
 
   readonly filteredEntries = computed(() => {
     const search = this.search().trim().toLowerCase();
@@ -156,6 +178,34 @@ export class AdminLeaderboardPageComponent {
 
   trackById(_: number, entry: LeaderboardEntry): string {
     return entry._id;
+  }
+
+  isCurrentUser(entry: LeaderboardEntry): boolean {
+    const id = this.currentUserId();
+    return Boolean(id && entry.user?._id === id);
+  }
+
+  initials(name: string): string {
+    return (
+      name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part.charAt(0).toUpperCase())
+        .join('') || '?'
+    );
+  }
+
+  private toPodiumSlot(entry: LeaderboardEntry | undefined): PodiumSlot | null {
+    if (!entry) {
+      return null;
+    }
+
+    return {
+      entry,
+      initials: this.initials(entry.user?.name ?? '?'),
+      place: entry.rankOverall
+    };
   }
 
   private uniqueStrings(values: string[]): string[] {

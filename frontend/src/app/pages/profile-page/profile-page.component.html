@@ -1,0 +1,170 @@
+<section class="profile-hero panel">
+  <div class="profile-identity">
+    <span class="profile-avatar">{{ initials() }}</span>
+    <div class="profile-identity-copy">
+      <span class="eyebrow">{{ user()?.role === 'admin' ? 'Administrator' : 'Player' }} profile</span>
+      <h1>{{ user()?.name }}</h1>
+      <p class="muted">{{ user()?.email }}</p>
+      <div class="profile-identity-chips">
+        <span class="badge badge-primary">{{ user()?.role === 'admin' ? 'Admin' : 'Player' }}</span>
+        <span class="badge badge-info">{{ totalAttempts() }} attempts</span>
+        <span class="badge badge-success">{{ unlockedAchievementCount() }}/{{ achievements().length }} badges</span>
+      </div>
+    </div>
+  </div>
+  <div class="profile-hero-actions">
+    <a routerLink="/dashboard" class="secondary-button">← Dashboard</a>
+    <a routerLink="/explore" class="primary-button">Explore quizzes</a>
+  </div>
+</section>
+
+<section class="profile-stats">
+  <article class="metric-card profile-stat profile-stat-primary">
+    <span class="profile-stat-icon">↻</span>
+    <span>Total attempts</span>
+    <strong>{{ totalAttempts() }}</strong>
+    <p class="muted">Quiz submissions you have completed.</p>
+  </article>
+  <article class="metric-card profile-stat profile-stat-success">
+    <span class="profile-stat-icon">★</span>
+    <span>Best score</span>
+    <strong>{{ bestScore() }}%</strong>
+    <p class="muted">Your highest result so far.</p>
+  </article>
+  <article class="metric-card profile-stat profile-stat-accent">
+    <span class="profile-stat-icon">◈</span>
+    <span>Average score</span>
+    <strong>{{ averagePercentage() }}%</strong>
+    <p class="muted">Mean percentage across attempts.</p>
+  </article>
+  <article class="metric-card profile-stat profile-stat-info">
+    <span class="profile-stat-icon">◷</span>
+    <span>Latest attempt</span>
+    <strong>{{ latestAttempt() ? latestAttempt()!.percentage + '%' : '—' }}</strong>
+    <p class="muted">
+      {{ latestAttempt() ? formatDate(latestAttempt()!.submittedAt) : 'No attempts recorded yet.' }}
+    </p>
+  </article>
+</section>
+
+<section class="panel profile-section">
+  <div class="profile-section-heading">
+    <div>
+      <span class="eyebrow">Milestones</span>
+      <h2>Achievements</h2>
+      <p class="muted">Earned from your real quiz activity — no placeholders.</p>
+    </div>
+  </div>
+
+  <div class="achievement-grid">
+    <article
+      class="achievement-card"
+      *ngFor="let achievement of achievements()"
+      [class.achievement-unlocked]="achievement.unlocked"
+    >
+      <span class="achievement-icon">{{ achievement.icon }}</span>
+      <div>
+        <strong>{{ achievement.title }}</strong>
+        <p class="muted">{{ achievement.description }}</p>
+      </div>
+      <span class="badge" [ngClass]="achievement.unlocked ? 'badge-success' : 'badge-draft'">
+        {{ achievement.unlocked ? 'Unlocked' : 'Locked' }}
+      </span>
+    </article>
+  </div>
+</section>
+
+<section class="panel profile-section profile-history">
+  <div class="profile-section-heading">
+    <div>
+      <span class="eyebrow">Performance</span>
+      <h2>Quiz history</h2>
+      <p class="muted">Open a saved scorecard to review your result. Answers stay gated by the quiz secret.</p>
+    </div>
+    <span class="badge badge-primary">{{ attempts().length }} saved</span>
+  </div>
+
+  <p class="error" *ngIf="errorMessage()">{{ errorMessage() }}</p>
+
+  <div class="profile-history-list" *ngIf="loading()">
+    <div class="skeleton skeleton-card" *ngFor="let item of [1, 2, 3]"></div>
+  </div>
+
+  <div class="empty-state" *ngIf="!loading() && !errorMessage() && !attempts().length">
+    <span class="empty-state-icon">◈</span>
+    <h2>No attempts yet</h2>
+    <p class="muted">Start a published quiz to build your history and unlock achievements.</p>
+    <a routerLink="/explore" class="primary-button">Browse quizzes</a>
+  </div>
+
+  <div class="profile-history-list" *ngIf="!loading() && attempts().length">
+    <article class="profile-attempt-row" *ngFor="let attempt of attempts()">
+      <div class="profile-attempt-info">
+        <strong>{{ attempt.quiz.title }}</strong>
+        <span class="muted">{{ attempt.quiz.category }} · {{ attempt.quiz.difficulty }}</span>
+        <span class="muted profile-attempt-date">{{ formatDate(attempt.submittedAt) }}</span>
+      </div>
+
+      <div class="profile-attempt-score">
+        <span class="score-pill">{{ attempt.score }}/{{ attempt.maxScore }} · {{ attempt.percentage }}%</span>
+        <div class="profile-breakdown">
+          <span class="breakdown-item breakdown-correct">✓ {{ attempt.correctCount }}</span>
+          <span class="breakdown-item breakdown-wrong">✕ {{ attempt.wrongCount }}</span>
+          <span class="breakdown-item breakdown-skipped">− {{ attempt.skippedCount }}</span>
+        </div>
+      </div>
+
+      <div class="profile-attempt-actions">
+        <button
+          type="button"
+          class="ghost-button"
+          *ngIf="attempt.quiz.isAnswerKeyUnlocked"
+          (click)="openScorecard(attempt, true)"
+        >
+          View Answers
+        </button>
+        <button type="button" class="secondary-button" *ngIf="!attempt.quiz.isAnswerKeyUnlocked" (click)="openScorecard(attempt)">
+          Scorecard
+        </button>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="panel profile-settings">
+  <div class="profile-section-heading">
+    <div>
+      <span class="eyebrow">Preferences</span>
+      <h2>Settings</h2>
+      <p class="muted">Appearance applies instantly across the whole app.</p>
+    </div>
+  </div>
+
+  <div class="settings-grid">
+    <div class="setting-card">
+      <div>
+        <strong>Theme</strong>
+        <p class="muted">Currently using the {{ theme.theme() }} theme.</p>
+      </div>
+      <button type="button" class="secondary-button" (click)="theme.toggle()" [attr.aria-label]="'Switch to ' + (theme.theme() === 'dark' ? 'light' : 'dark') + ' theme'">
+        {{ theme.theme() === 'dark' ? '☀ Light mode' : '☾ Dark mode' }}
+      </button>
+    </div>
+
+    <div class="setting-card">
+      <div>
+        <strong>Workspace</strong>
+        <p class="muted">Jump back to your dashboard at any time.</p>
+      </div>
+      <a routerLink="/dashboard" class="ghost-button">Open dashboard</a>
+    </div>
+  </div>
+</section>
+
+<app-attempt-scorecard
+  *ngIf="selectedScorecard() as card"
+  [data]="card"
+  [attemptId]="scorecardAttemptId()"
+  [showAnswers]="scorecardShowAnswers()"
+  (closed)="closeScorecard()"
+></app-attempt-scorecard>

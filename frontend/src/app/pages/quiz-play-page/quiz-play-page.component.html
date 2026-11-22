@@ -1,4 +1,5 @@
 <section class="panel quiz-load-error" *ngIf="loadError()">
+  <span class="load-error-icon" aria-hidden="true">!</span>
   <p class="error">{{ loadError() }}</p>
   <div class="already-attempted-actions">
     <button class="primary-button" type="button" (click)="retryLoad()">Retry</button>
@@ -7,9 +8,10 @@
 </section>
 
 <section class="exam-shell" *ngIf="!loadError() && alreadyAttempted(); else quizContainer">
-  <div class="panel" style="text-align: center; padding: 3rem; margin: 2rem;">
-    <h2 style="color: var(--danger); margin-bottom: 1rem;">⚠️ Quiz Already Attempted</h2>
-    <p style="font-size: 1.1rem; margin-bottom: 1.5rem;">
+  <div class="panel already-attempted-panel">
+    <span class="already-attempted-icon" aria-hidden="true">⚠️</span>
+    <h2 class="already-attempted-title">Quiz Already Attempted</h2>
+    <p class="already-attempted-copy">
       You have already attempted this quiz. Only one attempt per quiz is allowed.
     </p>
     <div class="already-attempted-actions">
@@ -45,10 +47,13 @@
       <div class="topbar-block topbar-title">
         <span class="topbar-label">Exam Name</span>
         <h1>{{ quiz()!.title }}</h1>
-            <span class="eyebrow">{{ quiz()!.category }} | {{ quiz()!.difficulty }}</span>
+        <span class="eyebrow">{{ quiz()!.category }} | {{ quiz()!.difficulty }}</span>
       </div>
       <div class="topbar-block topbar-actions">
-        <div class="timer-chip">{{ formattedTimeLeft() }}</div>
+        <div class="timer-chip" [ngClass]="timerUrgency()">
+          <span class="timer-icon" aria-hidden="true">⏱</span>
+          <span>{{ formattedTimeLeft() }}</span>
+        </div>
         <button class="secondary-button palette-toggle" type="button" (click)="togglePalette()">
           {{ isPaletteOpen() ? 'Hide' : 'Show' }} Question Palette
         </button>
@@ -89,10 +94,27 @@
       </aside>
 
       <section class="question-panel">
+        <div class="question-progress">
+          <div class="question-progress-head">
+            <span class="question-counter">Question {{ currentQuestionIndex() + 1 }} of {{ totalQuestions() }}</span>
+            <span class="question-progress-percent">{{ progressPercent() }}% complete</span>
+          </div>
+          <div
+            class="progress-track question-progress-track"
+            role="progressbar"
+            aria-label="Exam progress"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="progressPercent()"
+          >
+            <span class="progress-fill" [style.width.%]="progressPercent()"></span>
+          </div>
+        </div>
+
         <div class="question-meta">
           <div>
-        
-            <h2>Question {{ currentQuestionIndex() + 1 }} of {{ totalQuestions() }}</h2>
+            <span class="eyebrow">Now answering</span>
+            <h2>Question {{ currentQuestionIndex() + 1 }}</h2>
           </div>
           <div class="status-chip" [ngClass]="paletteClass(currentQuestionIndex())">
             {{ currentStatusLabel() }}
@@ -154,7 +176,7 @@
         </footer>
 
         <div class="submit-row">
-          <button class="primary-button submit-button" type="button" (click)="submitQuiz()" [disabled]="isSubmitting()">
+          <button class="primary-button submit-button" type="button" (click)="requestSubmit()" [disabled]="isSubmitting()">
             {{ isSubmitting() ? 'Submitting...' : 'Submit Exam' }}
           </button>
         </div>
@@ -287,7 +309,23 @@
 </ng-template>
 
 <ng-template #loadingState>
-  <section class="panel" *ngIf="!loadError()"><p class="muted">Loading quiz...</p></section>
+  <section class="panel loading-state" *ngIf="!loadError()">
+    <div class="loading-hero">
+      <span class="loading-icon" aria-hidden="true">✦</span>
+      <div>
+        <span class="eyebrow">Preparing your exam</span>
+        <h2>Loading quiz...</h2>
+        <p class="muted">Getting your questions, timer and palette ready.</p>
+      </div>
+    </div>
+    <div class="loading-skeleton" aria-hidden="true">
+      <div class="skeleton skeleton-line short"></div>
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-line medium"></div>
+      <div class="skeleton skeleton-line"></div>
+      <div class="skeleton skeleton-line short"></div>
+    </div>
+  </section>
 </ng-template>
 
 <app-attempt-scorecard
@@ -297,6 +335,36 @@
   [showAnswers]="scorecardShowAnswers()"
   (closed)="closeScorecard()"
 ></app-attempt-scorecard>
+
+<div class="confirm-overlay" *ngIf="showSubmitConfirm()" (click)="onConfirmBackdropClick($event)">
+  <section
+    class="confirm-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="confirm-submit-title"
+    (click)="$event.stopPropagation()"
+    (document:keydown.escape)="cancelSubmit()"
+  >
+    <span class="confirm-icon" aria-hidden="true">✓</span>
+    <span class="eyebrow">Final step</span>
+    <h2 id="confirm-submit-title">Submit your exam?</h2>
+    <p class="confirm-copy">
+      Your answers will be locked once you submit. Take a moment to review anything you marked
+      for review before finishing.
+    </p>
+    <div class="confirm-summary">
+      <span><strong>{{ answeredCount() }}</strong> answered</span>
+      <span class="confirm-summary-divider" aria-hidden="true"></span>
+      <span><strong>{{ totalQuestions() - answeredCount() }}</strong> remaining</span>
+    </div>
+    <div class="confirm-actions">
+      <button class="secondary-button" type="button" (click)="cancelSubmit()">Keep working</button>
+      <button class="primary-button" type="button" (click)="confirmSubmit()" [disabled]="isSubmitting()">
+        Submit exam
+      </button>
+    </div>
+  </section>
+</div>
 
 <ng-container *ngIf="currentQuestion() as hoverQuestion">
   <div class="image-hover-preview" *ngIf="imageHovered() && hoverQuestion.imageUrl">

@@ -1,0 +1,135 @@
+<section class="explore-hero panel">
+  <div class="explore-hero-copy">
+    <span class="eyebrow">Explore</span>
+    <h1>Find your next challenge</h1>
+    <p class="muted">
+      Browse every published quiz, compare the format, and pick the one that fits your time and topic.
+      One attempt per quiz — make it count.
+    </p>
+    <div class="explore-hero-stats">
+      <span class="explore-stat"><strong>{{ quizzes().length }}</strong> published quizzes</span>
+      <span class="explore-stat"><strong>{{ categoryCount() }}</strong> categories</span>
+      <span class="explore-stat"><strong>{{ attemptedQuizIds().size }}</strong> attempted by you</span>
+    </div>
+  </div>
+  <div class="explore-hero-orbit" aria-hidden="true">
+    <span>◈</span>
+  </div>
+</section>
+
+<section class="panel explore-controls">
+  <div class="explore-search-row">
+    <label class="explore-search">
+      <span>Search quizzes</span>
+      <input
+        type="text"
+        placeholder="Search by title, category or description..."
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+      />
+    </label>
+    <label class="explore-select">
+      <span>Difficulty</span>
+      <select [value]="difficulty()" (change)="difficulty.set($any($event.target).value)">
+        <option value="">All difficulties</option>
+        <option value="Beginner">Beginner</option>
+        <option value="Intermediate">Intermediate</option>
+        <option value="Advanced">Advanced</option>
+      </select>
+    </label>
+    <label class="explore-select">
+      <span>Order by</span>
+      <select [value]="sort()" (change)="sort.set($any($event.target).value)">
+        <option value="featured">Published order</option>
+        <option value="title">Title A–Z</option>
+        <option value="duration">Shortest first</option>
+        <option value="questions">Most questions</option>
+      </select>
+    </label>
+    <button type="button" class="ghost-button explore-clear" (click)="clearFilters()" [disabled]="!hasActiveFilters()">
+      Clear filters
+    </button>
+  </div>
+
+  <div class="explore-category-row" *ngIf="categories().length">
+    <span class="explore-category-label">Topics</span>
+    <div class="explore-chips">
+      <button
+        type="button"
+        class="chip explore-chip"
+        [class.explore-chip-active]="!category()"
+        (click)="category.set('')"
+      >
+        All topics
+      </button>
+      <button
+        type="button"
+        class="chip explore-chip"
+        *ngFor="let option of categories()"
+        [class.explore-chip-active]="category() === option"
+        (click)="category.set(option)"
+      >
+        {{ option }}
+      </button>
+    </div>
+  </div>
+
+  <div class="explore-result-line">
+    <span>Showing {{ filteredQuizzes().length }} of {{ quizzes().length }} quizzes</span>
+    <a routerLink="/dashboard" class="explore-back">← Back to dashboard</a>
+  </div>
+</section>
+
+<p class="error explore-error" *ngIf="errorMessage()">{{ errorMessage() }}</p>
+
+<div class="explore-grid" *ngIf="loading()">
+  <article class="quiz-card explore-card" *ngFor="let item of [1, 2, 3, 4, 5, 6]">
+    <div class="skeleton skeleton-line short"></div>
+    <div class="skeleton skeleton-line medium"></div>
+    <div class="skeleton skeleton-line"></div>
+    <div class="skeleton skeleton-line short"></div>
+  </article>
+</div>
+
+<div class="empty-state explore-empty" *ngIf="!loading() && !errorMessage() && filteredQuizzes().length === 0">
+  <span class="empty-state-icon">◈</span>
+  <h2>No quizzes match your filters</h2>
+  <p class="muted">
+    {{ quizzes().length ? 'Try a different topic, difficulty, or search term.' : 'No quizzes have been published yet. Check back soon.' }}
+  </p>
+  <button type="button" class="secondary-button" (click)="clearFilters()" *ngIf="hasActiveFilters()">Reset filters</button>
+</div>
+
+<div class="explore-grid" *ngIf="!loading() && !errorMessage() && filteredQuizzes().length">
+  <article class="quiz-card explore-card" *ngFor="let quiz of filteredQuizzes()">
+    <div class="explore-card-top">
+      <span class="explore-category">{{ quiz.category }}</span>
+      <span class="badge" [ngClass]="quiz.difficulty === 'Advanced' ? 'badge-danger' : quiz.difficulty === 'Intermediate' ? 'badge-warning' : 'badge-success'">
+        {{ quiz.difficulty }}
+      </span>
+    </div>
+
+    <h3>{{ quiz.title }}</h3>
+    <p class="muted explore-description">{{ quiz.description || 'No description added for this quiz yet.' }}</p>
+
+    <div class="explore-meta">
+      <span class="chip">◷ {{ quiz.durationInMinutes }} min</span>
+      <span class="chip">◈ {{ quiz.questions.length }} questions</span>
+      <span class="chip">★ {{ totalMarks(quiz) }} marks</span>
+      <span class="chip" *ngIf="hasNegativeMarking(quiz)">− Negative marking</span>
+    </div>
+
+    <div class="explore-card-footer">
+      <span class="explore-attempt-note" *ngIf="isAttempted(quiz._id)">✓ Already attempted</span>
+      <span class="explore-attempt-note" *ngIf="!isAttempted(quiz._id)">One attempt allowed</span>
+      <div class="explore-actions">
+        <a class="secondary-button explore-edit" *ngIf="authService.isAdmin()" [routerLink]="['/admin/quizzes', quiz._id, 'edit']">
+          Edit
+        </a>
+        <a class="primary-button" [routerLink]="['/quiz', quiz._id]">
+          {{ isAttempted(quiz._id) ? 'View Quiz' : 'Start Quiz' }}
+        </a>
+      </div>
+    </div>
+  </article>
+</div>
