@@ -1283,13 +1283,6 @@
   border: 1px solid rgba(226, 232, 240, 0.45);
 }
 
-/* Locked rows keep the same pill footprint without opening the review page. */
-.dashboard-history-row-admin .attempt-top-actions .attempt-view-btn-placeholder {
-  opacity: 0.62;
-  cursor: not-allowed;
-  pointer-events: none;
-}
-
 .dashboard-history-row-admin .attempt-top-actions .attempt-delete-btn {
   background: rgba(239, 68, 68, 0.15);
   color: #f87171;

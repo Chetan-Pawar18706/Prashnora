@@ -346,14 +346,9 @@
     </div>
     
     <div class="attempt-top-actions">
-    <a *ngIf="item.quiz.isAnswerKeyUnlocked; else lockedViewAnswers" class="ghost-button view-answers-link attempt-view-btn" [routerLink]="['/admin/attempts', item._id, 'review']">
+    <a *ngIf="item.quiz.isAnswerKeyUnlocked" class="ghost-button view-answers-link attempt-view-btn" [routerLink]="['/admin/attempts', item._id, 'review']">
     View Answers
     </a>
-    <ng-template #lockedViewAnswers>
-    <span class="ghost-button view-answers-link attempt-view-btn attempt-view-btn-placeholder" title="Answer key is locked" aria-disabled="true">
-    View Answers
-    </span>
-    </ng-template>
     <button class="danger-button attempt-delete-btn" type="button" (click)="deleteAttempt(item._id)" [disabled]="deletingAttemptId() === item._id">
     {{ deletingAttemptId() === item._id ? 'Deleting...' : 'Delete' }}
     </button>
