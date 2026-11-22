@@ -187,6 +187,12 @@ img { max-width: 100%; }
   padding-bottom: 4rem;
 }
 
+/* Dashboard needs an extra-wide shell so the 420px activity column fits
+   without squeezing the Quiz Library. */
+body:has(app-dashboard-page) .shell {
+  width: min(1440px, calc(100% - 2.5rem));
+}
+
 .topbar {
   position: sticky;
   top: 0;
@@ -723,6 +729,7 @@ app-explore-page {
 }
 
 .progress-fill {
+  display: block;
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, var(--primary), var(--accent));

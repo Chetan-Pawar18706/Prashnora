@@ -302,12 +302,19 @@
 }
 
 .question-progress-track {
-  height: 6px;
-  background: var(--surface-soft);
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
   border: 1px solid var(--border);
+  overflow: hidden;
 }
 
 .question-progress-track .progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width 0.3s ease;
   position: relative;
   overflow: hidden;
   background: linear-gradient(90deg, var(--primary), var(--accent), var(--secondary));

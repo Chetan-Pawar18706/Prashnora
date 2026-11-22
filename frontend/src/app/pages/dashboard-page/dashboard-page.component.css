@@ -344,23 +344,65 @@
 }
 
 .dashboard-grid-admin {
-  grid-template-columns: minmax(320px, 1fr) minmax(0, 1.5fr);
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: 16px;
+  align-items: start;
 }
 
-/* Left rail stacks Recent Attempts + Operations; Quiz Library owns the
-   wider main column. min-width:0 keeps long quiz meta from forcing overflow. */
+/* Quiz Library is the wide main column; .right-col stacks
+   Recent Attempts + Admin Control Panel. min-width:0 keeps long
+   quiz meta from forcing overflow. */
 .dashboard-grid-admin > *,
-.dashboard-grid-admin > .dashboard-left-column > * {
+.dashboard-grid-admin > .right-col > * {
   min-width: 0;
 }
 
-.dashboard-left-column {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+.right-col {
+  display: flex;
+  flex-direction: column;
   gap: 24px;
-  align-content: start;
+  flex: 0 0 420px;
+  width: 420px;
+  min-width: 400px;
+  position: static;
+}
+
+/* Activity panel: equal inner padding, no clipping of the card borders. */
+.right-col .dashboard-panel-activity,
+.right-col .dashboard-history-list {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
   min-width: 0;
+}
+
+.right-col .dashboard-panel-activity {
+  padding: 24px;
+  overflow: visible;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.right-col .dashboard-history-list {
+  padding-left: 0;
+  padding-right: 0;
+  overflow: visible;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/* Slightly taller admin side panels without fixing their height. */
+.right-col .dashboard-panel-activity,
+.right-col .dashboard-panel-operations {
+  min-height: 560px;
+}
+
+.right-col .dashboard-history-list {
+  max-height: 500px;
+}
+
+.right-col .admin-action-card {
+  min-height: 180px;
 }
 
 /* ---------- Full-width Recommended strip ---------- */
@@ -646,7 +688,8 @@
 }
 
 .admin-action-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
 }
 
 .player-focus-grid {
@@ -906,8 +949,7 @@
   box-shadow: var(--shadow-xs);
 }
 
-.dashboard-history-row-admin,
-.dashboard-history-row-player {
+.dashboard-history-row-admin {
   display: grid;
   grid-template-columns: minmax(0, 1.7fr) auto auto;
   gap: 1rem;
@@ -1010,6 +1052,114 @@
   flex-wrap: wrap;
 }
 
+/* ---------- Player history row: top / stats / date ---------- */
+.dashboard-history-row-player {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  position: static;
+  align-items: stretch;
+}
+
+.dashboard-history-row-player .player-attempt-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dashboard-history-row-player .player-attempt-title-block {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dashboard-history-row-player .player-attempt-title {
+  display: block;
+  min-width: 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
+}
+
+.dashboard-history-row-player .player-attempt-subtitle {
+  display: block;
+  min-width: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.dashboard-history-row-player .player-attempt-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+
+.dashboard-history-row-player .attempt-view-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.dashboard-history-row-player .player-attempt-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dashboard-history-row-player .player-attempt-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dashboard-history-row-player .player-attempt-badge-score,
+.dashboard-history-row-player .player-attempt-badge-percent {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.dashboard-history-row-player .player-attempt-badge-correct {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.dashboard-history-row-player .player-attempt-badge-wrong {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.dashboard-history-row-player .player-attempt-badge-negative {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.dashboard-history-row-player .player-attempt-date-row {
+  display: flex;
+  min-width: 0;
+}
+
+.dashboard-history-row-player .player-attempt-date {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
 /* Admin history rows: 3 stacked sections (top / stats / date). */
 .dashboard-history-row-admin {
   display: flex;
@@ -1017,6 +1167,13 @@
   gap: 10px;
   padding: 14px 16px;
   align-items: stretch;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  container-type: inline-size;
+  container-name: admin-attempt-card;
 }
 
 .attempt-top-row {
@@ -1028,7 +1185,8 @@
 }
 
 .attempt-title-block {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 2px;
   flex: 1 1 auto;
   min-width: 0;
@@ -1053,16 +1211,44 @@
 
 .attempt-top-actions {
   display: flex;
-  align-items: flex-start;
-  gap: 0.4rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
   flex: 0 0 auto;
+  min-width: 0;
+}
+
+.dashboard-history-row-admin .attempt-top-actions > * {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  min-width: 0;
+  padding: 0 16px !important;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.dashboard-history-row-admin .attempt-top-actions .attempt-view-btn {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.dashboard-history-row-admin .attempt-top-actions .attempt-delete-btn {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border: 1px solid transparent;
 }
 
 .attempt-stats-row {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -1103,6 +1289,21 @@
   min-width: 0;
 }
 
+/* Admin rows: full quiz title wraps normally on word boundaries. */
+.dashboard-history-row-admin .attempt-title {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
+}
+
+.dashboard-history-row-admin .attempt-delete-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .attempt-date {
   font-size: 0.75rem;
   color: var(--muted);
@@ -1110,7 +1311,24 @@
 
 @media (max-width: 560px) {
   .attempt-stats-row { flex-wrap: wrap; }
-  .attempt-top-actions { flex-direction: column; align-items: flex-end; }
+  .attempt-top-actions { flex-direction: column; align-items: stretch; }
+}
+
+/* Very narrow admin cards: buttons drop below the name and share the row. */
+@container admin-attempt-card (max-width: 340px) {
+  .attempt-top-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .attempt-top-actions {
+    flex-direction: row;
+    width: 100%;
+  }
+
+  .attempt-top-actions > * {
+    flex: 1 1 0;
+  }
 }
 
 .attempt-view-btn,
@@ -1184,15 +1402,28 @@
 /* ---------- Responsive ---------- */
 @media (max-width: 1180px) {
   .dashboard-layout { grid-template-columns: 200px minmax(0, 1fr); }
-  .dashboard-stats,
-  .admin-action-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Below 1100px the dashboard becomes one column:
-   Recent Attempts -> Control Panel -> Quiz Library. */
+   Quiz Library -> Recent Attempts -> Admin Control Panel. */
 @media (max-width: 1100px) {
   .dashboard-grid-admin {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .right-col {
+    position: static;
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .right-col .dashboard-panel-activity {
+    width: 100%;
+    min-width: 0;
   }
 }
 
