@@ -411,189 +411,195 @@
 </section>
 
 <ng-template #playerGrid>
-  <section class="dashboard-grid dashboard-grid-player">
+  <div class="player-recommended-wrap">
     <article class="panel dashboard-panel dashboard-panel-wide dashboard-panel-highlight dashboard-panel-player-focus" *ngIf="featuredQuiz() as quiz; else playerEmptyHighlight">
-      <div class="dashboard-panel-header">
-        <div>
-          <span class="eyebrow">Recommended</span>
-          <h2>{{ quiz.title }}</h2>
-          <p class="dashboard-panel-note">Start from this quiz if you want a quick next attempt.</p>
-        </div>
-        <span class="dashboard-counter">{{ quiz.questions.length }} Q</span>
-      </div>
-
-      <div class="player-focus-grid">
-        <div class="player-focus-copy">
-          <p>{{ quiz.description || 'No description added for this quiz yet.' }}</p>
-          <div class="quiz-meta player-meta">
-            <span>Category: {{ quiz.category }}</span>
-            <span>Level: {{ quiz.difficulty }}</span>
-            <span>Duration: {{ quiz.durationInMinutes }} min</span>
-            <span>Questions: {{ quiz.questions.length }}</span>
-            <span>Negative : {{ hasNegativeMarking(quiz) ? 'Yes' : 'No' }}</span>
-            <span>Total Marks: {{ getTotalMarks(quiz) }}</span>
-            <span *ngIf="isQuizAttempted(quiz._id)" style="color: var(--success); font-weight: 600;">✓ Attempted</span>
-          </div>
-        </div>
-        <div class="player-focus-actions">
-          <button 
-            *ngIf="isQuizAttempted(quiz._id)" 
-            class="secondary-button" 
-            type="button" 
-            disabled
-            title="You have already attempted this quiz. Only one attempt per quiz is allowed."
-          >
-            Already Attempted
-          </button>
-          <a *ngIf="!isQuizAttempted(quiz._id)" class="primary-button" [routerLink]="['/quiz', quiz._id]">Start Quiz</a>
-          <span class="player-focus-note">Best score: {{ bestScore() }}% • Latest score: {{ latestScore() }}%</span>
-        </div>
-      </div>
+    <div class="dashboard-panel-header">
+    <div>
+    <span class="eyebrow">Recommended</span>
+    <h2>{{ quiz.title }}</h2>
+    <p class="dashboard-panel-note">Start from this quiz if you want a quick next attempt.</p>
+    </div>
+    <span class="dashboard-counter">{{ quiz.questions.length }} Q</span>
+    </div>
+    
+    <div class="player-focus-grid">
+    <div class="player-focus-copy">
+    <p>{{ quiz.description || 'No description added for this quiz yet.' }}</p>
+    </div>
+    <div class="quiz-meta player-meta">
+    <span>Category: {{ quiz.category }}</span>
+    <span>Level: {{ quiz.difficulty }}</span>
+    <span>Duration: {{ quiz.durationInMinutes }} min</span>
+    <span>Questions: {{ quiz.questions.length }}</span>
+    <span>Negative : {{ hasNegativeMarking(quiz) ? 'Yes' : 'No' }}</span>
+    <span>Total Marks: {{ getTotalMarks(quiz) }}</span>
+    <span *ngIf="isQuizAttempted(quiz._id)" style="color: var(--success); font-weight: 600;">✓ Attempted</span>
+    </div>
+    <div class="player-focus-actions">
+    <button 
+    *ngIf="isQuizAttempted(quiz._id)" 
+    class="secondary-button" 
+    type="button" 
+    disabled
+    title="You have already attempted this quiz. Only one attempt per quiz is allowed."
+    >
+    Already Attempted
+    </button>
+    <a *ngIf="!isQuizAttempted(quiz._id)" class="primary-button" [routerLink]="['/quiz', quiz._id]">Start Quiz</a>
+    <span class="player-focus-note">Best score: {{ bestScore() }}% • Latest score: {{ latestScore() }}%</span>
+    </div>
+    </div>
     </article>
-
+    
     <ng-template #playerEmptyHighlight>
-      <article class="panel dashboard-panel dashboard-panel-wide dashboard-empty">
-        <h3>No quizzes available yet</h3>
-        <p class="muted">Once quizzes are published, they will appear here for users.</p>
-      </article>
+    <article class="panel dashboard-panel dashboard-panel-wide dashboard-empty">
+    <h3>No quizzes available yet</h3>
+    <p class="muted">Once quizzes are published, they will appear here for users.</p>
+    </article>
     </ng-template>
+  </div>
 
-    <article class="panel dashboard-panel dashboard-panel-player-list">
+  <section class="dashboard-grid dashboard-grid-player">
+    <div class="player-column player-column-quizzes">
+      <article class="panel dashboard-panel dashboard-panel-player-list">
       <div class="dashboard-panel-header">
-        <div>
-          <span class="eyebrow">Quiz Zone</span>
-          <h2>Available Quizzes</h2>
-          <p class="dashboard-panel-note">Choose a quiz based on topic, level, time, and total questions.</p>
-        </div>
-        <span class="dashboard-counter">{{ quizzes().length }}</span>
+      <div>
+      <span class="eyebrow">Quiz Zone</span>
+      <h2>Available Quizzes</h2>
+      <p class="dashboard-panel-note">Choose a quiz based on topic, level, time, and total questions.</p>
       </div>
-
+      <span class="dashboard-counter">{{ quizzes().length }}</span>
+      </div>
+      
       <div class="dashboard-quiz-list dashboard-quiz-list-player" *ngIf="quizzes().length; else noPlayerQuizState">
-        <div class="quiz-card dashboard-quiz-card dashboard-quiz-card-player" *ngFor="let quiz of quizzes()">
-          <div class="dashboard-quiz-main">
-            <div>
-              <h3>{{ quiz.title }}</h3>
-              <p>{{ quiz.description || 'No description added for this quiz yet.' }}</p>
-            </div>
-            <div class="quiz-meta">
-              <span>Category: {{ quiz.category }}</span>
-              <span>Level: {{ quiz.difficulty }}</span>
-              <span>Duration: {{ quiz.durationInMinutes }} min</span>
-              <span>Questions: {{ quiz.questions.length }}</span>
-              <span>Negative : {{ hasNegativeMarking(quiz) ? 'Yes' : 'No' }}</span>
-              <span>Total Marks: {{ getTotalMarks(quiz) }}</span>
-              <span class="status-badge" *ngIf="isQuizAttempted(quiz._id)" style="background: rgba(34, 197, 94, 0.15); color: var(--success);">✓ Attempted</span>
-            </div>
-          </div>
-          <div class="quiz-actions quiz-actions-player">
-            <button 
-              *ngIf="isQuizAttempted(quiz._id)" 
-              class="secondary-button" 
-              type="button" 
-              disabled
-              title="You have already attempted this quiz. Only one attempt per quiz is allowed."
-            >
-              Already Attempted
-            </button>
-            <a *ngIf="!isQuizAttempted(quiz._id)" class="primary-button" [routerLink]="['/quiz', quiz._id]">Start Quiz</a>
-          </div>
-        </div>
+      <div class="quiz-card dashboard-quiz-card dashboard-quiz-card-player" *ngFor="let quiz of quizzes()">
+      <div class="dashboard-quiz-main">
+      <div>
+      <h3>{{ quiz.title }}</h3>
+      <p>{{ quiz.description || 'No description added for this quiz yet.' }}</p>
       </div>
-
+      <div class="quiz-meta">
+      <span>Category: {{ quiz.category }}</span>
+      <span>Level: {{ quiz.difficulty }}</span>
+      <span>Duration: {{ quiz.durationInMinutes }} min</span>
+      <span>Questions: {{ quiz.questions.length }}</span>
+      <span>Negative : {{ hasNegativeMarking(quiz) ? 'Yes' : 'No' }}</span>
+      <span>Total Marks: {{ getTotalMarks(quiz) }}</span>
+      <span class="status-badge" *ngIf="isQuizAttempted(quiz._id)" style="background: rgba(34, 197, 94, 0.15); color: var(--success);">✓ Attempted</span>
+      </div>
+      </div>
+      <div class="quiz-actions quiz-actions-player">
+      <button 
+      *ngIf="isQuizAttempted(quiz._id)" 
+      class="secondary-button" 
+      type="button" 
+      disabled
+      title="You have already attempted this quiz. Only one attempt per quiz is allowed."
+      >
+      Already Attempted
+      </button>
+      <a *ngIf="!isQuizAttempted(quiz._id)" class="primary-button" [routerLink]="['/quiz', quiz._id]">Start Quiz</a>
+      </div>
+      </div>
+      </div>
+      
       <ng-template #noPlayerQuizState>
-        <div class="dashboard-empty">
-          <h3>No quizzes available yet</h3>
-          <p class="muted">Once quizzes are added, they will appear here.</p>
-        </div>
+      <div class="dashboard-empty">
+      <h3>No quizzes available yet</h3>
+      <p class="muted">Once quizzes are added, they will appear here.</p>
+      </div>
       </ng-template>
-    </article>
+      </article>
+    </div>
 
-    <article class="panel dashboard-panel dashboard-panel-player-history">
+    <div class="player-column player-column-performance">
+      <article class="panel dashboard-panel dashboard-panel-player-history">
       <div class="dashboard-panel-header">
-        <div>
-          <span class="eyebrow">Performance</span>
-          <h2>Your Attempt History</h2>
-          <p class="dashboard-panel-note">Review your previous scores and keep track of improvement.</p>
-        </div>
+      <div>
+      <span class="eyebrow">Performance</span>
+      <h2>Your Attempt History</h2>
+      <p class="dashboard-panel-note">Review your previous scores and keep track of improvement.</p>
       </div>
-
+      </div>
+      
       <div class="attempt-search" *ngIf="attempts().length">
-        <input 
-          type="text" 
-          placeholder="Search by exam name, category, level, or date..." 
-          [value]="attemptSearchQuery()"
-          (input)="onSearchChange($event)"
-          class="search-input"
-        />
-        <div class="search-actions">
-          <span class="search-count">{{ filteredAttempts().length }} of {{ attempts().length }}</span>
-          <button type="button" class="search-apply-btn" (click)="applySearch()">
-            Apply
-          </button>
-          <button type="button" class="search-clear-btn" (click)="clearSearch()" [disabled]="!appliedAttemptSearchQuery()">
-            Clear
-          </button>
-        </div>
+      <input 
+      type="text" 
+      placeholder="Search by exam name, category, level, or date..." 
+      [value]="attemptSearchQuery()"
+      (input)="onSearchChange($event)"
+      class="search-input"
+      />
+      <div class="search-actions">
+      <span class="search-count">{{ filteredAttempts().length }} of {{ attempts().length }}</span>
+      <button type="button" class="search-apply-btn" (click)="applySearch()">
+      Apply
+      </button>
+      <button type="button" class="search-clear-btn" (click)="clearSearch()" [disabled]="!appliedAttemptSearchQuery()">
+      Clear
+      </button>
       </div>
-
+      </div>
+      
       <div class="dashboard-history-list" *ngIf="attempts().length; else noAttemptsState">
-        <div *ngFor="let attempt of filteredAttempts()" class="attempt-row dashboard-history-row dashboard-history-row-player">
-          <div class="attempt-info">
-            <strong>{{ attempt.quiz.title }}</strong>
-            <span>{{ attempt.quiz.category }} • {{ attempt.quiz.difficulty }}</span>
-          </div>
-
-          <div class="dashboard-history-meta">
-            <div class="score-row">
-              <span class="score-pill">{{ attempt.score }}/{{ attempt.maxScore }} {{ attempt.percentage }}%</span>
-              <div class="attempt-breakdown">
-                <span class="breakdown-item breakdown-correct">✓ {{ attempt.correctCount }}</span>
-                <span class="breakdown-item breakdown-wrong">✕ {{ attempt.wrongCount }}</span>
-                <span class="breakdown-item breakdown-skipped">- {{ attempt.skippedCount }}</span>
-              </div>
-            </div>
-
-            <span class="muted attempt-date">{{ formatAttemptDate(attempt.submittedAt) }}</span>
-          </div>
-
-          <div class="attempt-actions">
-            <button
-              *ngIf="attempt.quiz.isAnswerKeyUnlocked"
-              type="button"
-              class="ghost-button view-answers-link attempt-view-btn"
-              (click)="openScorecard(attempt, true)"
-            >
-              View Answer
-            </button>
-            <button
-              *ngIf="!attempt.quiz.isAnswerKeyUnlocked"
-              type="button"
-              class="ghost-button attempt-view-btn"
-              title="View saved scorecard (answers are locked)"
-              (click)="openScorecard(attempt)"
-            >
-              Scorecard
-            </button>
-          </div>
-        </div>
+      <div *ngFor="let attempt of filteredAttempts()" class="attempt-row dashboard-history-row dashboard-history-row-player">
+      <div class="attempt-info">
+      <strong>{{ attempt.quiz.title }}</strong>
+      <span>{{ attempt.quiz.category }} • {{ attempt.quiz.difficulty }}</span>
       </div>
-
+      
+      <div class="dashboard-history-meta">
+      <div class="score-row">
+      <span class="score-pill">{{ attempt.score }}/{{ attempt.maxScore }} {{ attempt.percentage }}%</span>
+      <div class="attempt-breakdown">
+      <span class="breakdown-item breakdown-correct">✓ {{ attempt.correctCount }}</span>
+      <span class="breakdown-item breakdown-wrong">✕ {{ attempt.wrongCount }}</span>
+      <span class="breakdown-item breakdown-skipped">- {{ attempt.skippedCount }}</span>
+      </div>
+      </div>
+      
+      <span class="muted attempt-date">{{ formatAttemptDate(attempt.submittedAt) }}</span>
+      </div>
+      
+      <div class="attempt-actions">
+      <button
+      *ngIf="attempt.quiz.isAnswerKeyUnlocked"
+      type="button"
+      class="ghost-button view-answers-link attempt-view-btn"
+      (click)="openScorecard(attempt, true)"
+      >
+      View Answer
+      </button>
+      <button
+      *ngIf="!attempt.quiz.isAnswerKeyUnlocked"
+      type="button"
+      class="ghost-button attempt-view-btn"
+      title="View saved scorecard (answers are locked)"
+      (click)="openScorecard(attempt)"
+      >
+      Scorecard
+      </button>
+      </div>
+      </div>
+      </div>
+      
       <ng-template #noAttemptsState>
-        <div class="dashboard-empty">
-          <h3>No attempts yet</h3>
-          <p class="muted">Start a quiz to see your scores and progress here.</p>
-        </div>
+      <div class="dashboard-empty">
+      <h3>No attempts yet</h3>
+      <p class="muted">Start a quiz to see your scores and progress here.</p>
+      </div>
       </ng-template>
-    </article>
-
-    <app-attempt-scorecard
-      *ngIf="selectedScorecard()"
-      [data]="selectedScorecard()"
-      [attemptId]="scorecardAttemptId()"
-      [showAnswers]="scorecardShowAnswers()"
-      (closed)="closeScorecard()"
-    ></app-attempt-scorecard>
+      </article>
+    </div>
   </section>
+
+  <app-attempt-scorecard
+  *ngIf="selectedScorecard()"
+  [data]="selectedScorecard()"
+  [attemptId]="scorecardAttemptId()"
+  [showAnswers]="scorecardShowAnswers()"
+  (closed)="closeScorecard()"
+  ></app-attempt-scorecard>
 </ng-template>
 </ng-template>
   </div>
