@@ -7,6 +7,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { QuizService } from '../../core/services/quiz.service';
 import { ToastService } from '../../core/services/toast.service';
 import { AttemptScorecardComponent, AttemptScorecardData } from '../../shared/attempt-scorecard/attempt-scorecard.component';
+import { BrandLogoComponent } from '../../shared/brand-logo/brand-logo.component';
 import {
   filterAttempts,
   filterQuizzes,
@@ -20,7 +21,7 @@ import { RecentAttempt } from './dashboard-page.types';
 @Component({
   selector: 'app-dashboard-page',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, FormsModule, AttemptScorecardComponent],
+  imports: [CommonModule, RouterLink, RouterLinkActive, FormsModule, AttemptScorecardComponent, BrandLogoComponent],
   templateUrl: './dashboard-page.component.html',
   styleUrl: './dashboard-page.component.css'
 })

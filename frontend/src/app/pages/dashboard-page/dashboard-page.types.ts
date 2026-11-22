@@ -6,6 +6,7 @@ export interface RecentAttempt {
   correctCount?: number;
   wrongCount?: number;
   skippedCount?: number;
+  totalQuestions?: number;
   submittedAt: string;
   user: { _id: string; name: string };
   quiz: { _id: string; title: string; category: string; difficulty: string; isAnswerKeyUnlocked?: boolean };

@@ -1,11 +1,7 @@
 <div class="dashboard-layout">
   <aside class="dashboard-sidebar" aria-label="Dashboard navigation">
     <div class="sidebar-brand">
-      <span class="sidebar-brand-mark">P</span>
-      <div>
-        <strong>Prashnora</strong>
-        <span>Your workspace</span>
-      </div>
+      <app-brand-logo size="md" subtitle="Your workspace"></app-brand-logo>
     </div>
 
     <span class="sidebar-section-label">Workspace</span>
@@ -230,32 +226,36 @@
 
     <div class="dashboard-history-list" *ngIf="recentAttempts().length; else noAdminAttemptsState">
       <div *ngFor="let item of filteredRecentAttempts()" class="attempt-row dashboard-history-row dashboard-history-row-admin">
-        <div class="attempt-info">
-          <strong>{{ item.quiz.title }}</strong>
-          <span>{{ item.user.name }}</span>
-        </div>
-
-        <div class="dashboard-history-meta">
-          <div class="score-row">
-            <span class="score-pill">{{ item.score }}/{{ item.maxScore }} {{ item.percentage }}%</span>
-            <div class="attempt-breakdown">
-              <span class="breakdown-item breakdown-correct">✓ {{ item.correctCount }}</span>
-              <span class="breakdown-item breakdown-wrong">✕ {{ item.wrongCount }}</span>
-              <span class="breakdown-item breakdown-skipped">- {{ item.skippedCount }}</span>
-            </div>
+        <!-- 1. TOP ROW: quiz/player on the left, actions pinned top-right -->
+        <div class="attempt-top-row">
+          <div class="attempt-title-block">
+            <strong class="attempt-title">{{ item.quiz.title }}</strong>
+            <span class="attempt-player">{{ item.user.name }}</span>
           </div>
 
-          <span class="muted attempt-date">{{ formatAttemptDate(item.submittedAt) }}</span>
-
+          <div class="attempt-top-actions">
+            <a *ngIf="item.quiz.isAnswerKeyUnlocked" class="ghost-button view-answers-link attempt-view-btn" [routerLink]="['/admin/attempts', item._id, 'review']">
+              View Answers
+            </a>
+            <button class="danger-button attempt-delete-btn" type="button" (click)="deleteAttempt(item._id)" [disabled]="deletingAttemptId() === item._id">
+              {{ deletingAttemptId() === item._id ? 'Deleting...' : 'Delete' }}
+            </button>
+          </div>
         </div>
 
-        <div class="attempt-actions">
-          <a *ngIf="item.quiz.isAnswerKeyUnlocked" class="ghost-button view-answers-link attempt-view-btn" [routerLink]="['/admin/attempts', item._id, 'review']">
-            View Answers
-          </a>
-          <button class="danger-button attempt-delete-btn" type="button" (click)="deleteAttempt(item._id)" [disabled]="deletingAttemptId() === item._id">
-            {{ deletingAttemptId() === item._id ? 'Deleting...' : 'Delete' }}
-          </button>
+        <!-- 2. STATS ROW: percent / correct / wrong / skipped -->
+        <div class="attempt-stats-row">
+          <span class="attempt-stat attempt-stat-percent">{{ item.percentage }}%</span>
+          <span class="attempt-stat attempt-stat-correct">✓ {{ item.correctCount }}</span>
+          <span class="attempt-stat attempt-stat-wrong">✕ {{ item.wrongCount }}</span>
+          <span class="attempt-stat attempt-stat-skipped">
+            Skipped {{ item.skippedCount ?? (((item.totalQuestions ?? 0) - (item.correctCount ?? 0)) - (item.wrongCount ?? 0)) }}
+          </span>
+        </div>
+
+        <!-- 3. DATE ROW -->
+        <div class="attempt-date-row">
+          <span class="attempt-date">{{ item.submittedAt | date:'dd MMM yyyy' }}</span>
         </div>
       </div>
     </div>

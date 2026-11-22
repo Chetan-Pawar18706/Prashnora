@@ -3,11 +3,12 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { BrandLogoComponent } from '../../shared/brand-logo/brand-logo.component';
 
 @Component({
   selector: 'app-auth-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, BrandLogoComponent],
   template: `
     <section class="auth-layout">
       <aside class="auth-story">
@@ -15,8 +16,7 @@ import { AuthService } from '../../core/services/auth.service';
         <span class="story-orbit orbit-two" aria-hidden="true"></span>
 
         <a routerLink="/" class="story-brand">
-          <span class="brand-mark">P</span>
-          <span>Prashnora</span>
+          <app-brand-logo size="md"></app-brand-logo>
         </a>
 
         <div class="story-main">
@@ -161,7 +161,6 @@ import { AuthService } from '../../core/services/auth.service';
       }
 
       .story-brand:hover { color: #fff; }
-      .auth-story .brand-mark { background: rgba(255, 255, 255, 0.18); box-shadow: none; }
 
       .story-eyebrow {
         font-size: 0.72rem;

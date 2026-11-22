@@ -3,18 +3,18 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/services/auth.service';
 import { ThemeService } from './core/services/theme.service';
+import { BrandLogoComponent } from './shared/brand-logo/brand-logo.component';
 import { ToastHostComponent } from './shared/toast-host/toast-host.component';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, ToastHostComponent],
+  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, ToastHostComponent, BrandLogoComponent],
   template: `
     <div class="shell">
       <header class="topbar">
         <a routerLink="/" class="brand" (click)="mobileNavOpen.set(false)">
-          <span class="brand-mark">P</span>
-          <span>Prashnora</span>
+          <app-brand-logo size="md"></app-brand-logo>
         </a>
 
         <nav class="nav" [class.nav-open]="mobileNavOpen()">

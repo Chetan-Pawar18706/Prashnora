@@ -3,11 +3,12 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { QuizService } from '../../core/services/quiz.service';
+import { BrandLogoComponent } from '../../shared/brand-logo/brand-logo.component';
 
 @Component({
   selector: 'app-home-page',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, BrandLogoComponent],
   template: `
     <section class="landing-hero panel">
       <div class="hero-copy">
@@ -49,7 +50,7 @@ import { QuizService } from '../../core/services/quiz.service';
 
         <div class="mock-card">
           <div class="mock-header">
-            <span class="mock-title"><span class="mock-logo">P</span> Quiz session</span>
+            <span class="mock-title"><app-brand-logo size="sm" [showWordmark]="false"></app-brand-logo> Quiz session</span>
             <span class="mock-timer">◷ Timer</span>
           </div>
 
@@ -178,7 +179,7 @@ import { QuizService } from '../../core/services/quiz.service';
 
     <footer class="landing-footer">
       <div class="footer-brand">
-        <a routerLink="/" class="brand"><span class="brand-mark">P</span><span>Prashnora</span></a>
+        <a routerLink="/" class="brand"><app-brand-logo size="md"></app-brand-logo></a>
         <p class="muted">Learn. Play. Master.</p>
       </div>
 
@@ -330,18 +331,6 @@ import { QuizService } from '../../core/services/quiz.service';
         color: var(--text);
         font-size: 0.82rem;
         font-weight: 800;
-      }
-
-      .mock-logo {
-        display: grid;
-        place-items: center;
-        width: 26px;
-        height: 26px;
-        border-radius: 9px;
-        background: linear-gradient(135deg, var(--primary), var(--secondary));
-        color: #fff;
-        font-size: 0.8rem;
-        font-weight: 900;
       }
 
       .mock-timer {

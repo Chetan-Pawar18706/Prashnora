@@ -37,20 +37,6 @@
   border-bottom: 1px solid var(--border);
 }
 
-.sidebar-brand-mark {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  flex: 0 0 auto;
-  border-radius: 13px;
-  background: linear-gradient(135deg, var(--primary), var(--secondary));
-  color: #fff;
-  font-size: 1.1rem;
-  font-weight: 900;
-  box-shadow: 0 8px 20px var(--primary-glow);
-}
-
 .sidebar-brand div,
 .sidebar-user-meta {
   display: grid;
@@ -860,9 +846,107 @@
   flex-wrap: wrap;
 }
 
-.dashboard-history-row-admin .attempt-actions {
+/* Admin history rows: 3 stacked sections (top / stats / date). */
+.dashboard-history-row-admin {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  align-items: stretch;
+}
+
+.attempt-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.attempt-title-block {
   display: grid;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.attempt-title {
+  display: block;
+  min-width: 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.attempt-player {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.attempt-top-actions {
+  display: flex;
+  align-items: flex-start;
   gap: 0.4rem;
+  flex: 0 0 auto;
+}
+
+.attempt-stats-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.dashboard-history-row-admin .attempt-stat {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.attempt-stat-percent {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.attempt-stat-correct {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.attempt-stat-wrong {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.attempt-stat-skipped {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.attempt-date-row {
+  display: flex;
+  min-width: 0;
+}
+
+.attempt-date {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+@media (max-width: 560px) {
+  .attempt-stats-row { flex-wrap: wrap; }
+  .attempt-top-actions { flex-direction: column; align-items: flex-end; }
 }
 
 .attempt-view-btn,
