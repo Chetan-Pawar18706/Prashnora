@@ -1289,6 +1289,12 @@
   border: 1px solid transparent;
 }
 
+/* Locked quiz: View Answers is not rendered, but Delete stays on the
+   second line beside the player name (34px button + 8px gap). */
+.dashboard-history-row-admin .attempt-top-actions > .attempt-delete-btn:first-child {
+  margin-top: 42px;
+}
+
 .attempt-stats-row {
   display: flex;
   flex-wrap: wrap;
@@ -1375,6 +1381,10 @@
 
   .dashboard-history-row-admin .attempt-top-actions > * {
     flex: 1 1 0;
+  }
+
+  .dashboard-history-row-admin .attempt-top-actions > .attempt-delete-btn:first-child {
+    margin-top: 0;
   }
 }
 
