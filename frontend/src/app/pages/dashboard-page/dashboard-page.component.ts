@@ -203,7 +203,10 @@ export class DashboardPageComponent {
     });
   }
 
-  openScorecard(attempt: AttemptHistory, withAnswers = false): void {
+  openScorecard(
+    attempt: AttemptHistory & { user?: { name: string; email?: string } },
+    withAnswers = false
+  ): void {
     this.scorecardAttemptId.set(withAnswers ? attempt._id : null);
     this.scorecardShowAnswers.set(withAnswers);
     this.selectedScorecard.set({
@@ -220,7 +223,9 @@ export class DashboardPageComponent {
       negativeMarksLost: attempt.negativeMarksLost,
       timeTakenSeconds: attempt.timeTakenSeconds,
       durationInMinutes: attempt.quiz.durationInMinutes,
-      submittedAt: attempt.submittedAt
+      submittedAt: attempt.submittedAt,
+      playerName: attempt.user?.name,
+      playerEmail: attempt.user?.email
     });
   }
 

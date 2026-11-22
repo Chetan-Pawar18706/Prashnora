@@ -166,7 +166,11 @@ export class AdminLeaderboardPageComponent {
       negativeMarksLost: entry.negativeMarksLost,
       timeTakenSeconds: entry.timeTakenSeconds,
       durationInMinutes: entry.quiz.durationInMinutes,
-      submittedAt: entry.submittedAt
+      submittedAt: entry.submittedAt,
+      playerName: entry.user.name,
+      playerEmail: entry.user.email,
+      rankInQuiz: entry.rankInQuiz,
+      rankOverall: entry.rankOverall
     });
   }
 

@@ -5,10 +5,12 @@
 .scorecard-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  /* Above the sticky navbar and confirm dialogs, below global toasts. */
+  z-index: 1800;
   display: grid;
   place-items: center;
-  padding: 1.25rem;
+  /* Reserve the navbar area so the close button is never tucked under it. */
+  padding: calc(var(--header-height, 72px) + 1rem) 1.25rem 1.25rem;
   background: rgba(15, 23, 42, 0.58);
   backdrop-filter: blur(8px);
   animation: scorecard-overlay-in 0.2s ease-out both;
@@ -21,7 +23,7 @@
 
 .scorecard-modal {
   width: min(100%, 880px);
-  max-height: calc(100vh - 2.5rem);
+  max-height: calc(100vh - var(--header-height, 72px) - 2rem);
   overflow-y: auto;
   padding: 1.5rem;
   border: 1px solid var(--border-strong);
@@ -35,12 +37,68 @@
 
 .scorecard-modal-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: 1rem;
   padding-bottom: 0.85rem;
   border-bottom: 1px dashed var(--border-strong);
+}
+
+.scorecard-modal-heading {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.scorecard-player {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.scorecard-player-avatar {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.scorecard-player-identity {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.scorecard-player-identity strong {
+  font-size: 0.95rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scorecard-player-identity small {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.scorecard-player-rank {
+  margin-left: auto;
+  flex: 0 0 auto;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .scorecard-close {

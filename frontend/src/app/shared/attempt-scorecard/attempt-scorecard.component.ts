@@ -24,6 +24,10 @@ export interface AttemptScorecardData {
   timeTakenSeconds?: number;
   durationInMinutes?: number;
   submittedAt: string;
+  playerName?: string;
+  playerEmail?: string;
+  rankInQuiz?: number;
+  rankOverall?: number;
 }
 
 @Component({
@@ -40,7 +44,21 @@ export interface AttemptScorecardData {
         (click)="$event.stopPropagation()"
       >
         <header class="scorecard-modal-header">
-          <span class="eyebrow">Saved Result</span>
+          <div class="scorecard-modal-heading">
+            <span class="eyebrow">Saved Result</span>
+
+            <div class="scorecard-player" *ngIf="card()?.playerName as playerName">
+              <span class="scorecard-player-avatar">{{ playerInitials() }}</span>
+              <span class="scorecard-player-identity">
+                <strong>{{ playerName }}</strong>
+                <small *ngIf="card()?.playerEmail as playerEmail">{{ playerEmail }}</small>
+              </span>
+              <span class="scorecard-player-rank" *ngIf="card()?.rankInQuiz as rank">
+                #{{ rank }} in quiz
+              </span>
+            </div>
+          </div>
+
           <button type="button" class="scorecard-close" aria-label="Close scorecard" (click)="closed.emit()">
             &times;
           </button>
@@ -170,6 +188,18 @@ export class AttemptScorecardComponent {
   @Output() readonly closed = new EventEmitter<void>();
 
   readonly card = this._card.asReadonly();
+
+  readonly playerInitials = computed(() => {
+    const name = this._card()?.playerName?.trim();
+    if (!name) {
+      return '';
+    }
+    return name
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join('');
+  });
 
   private readonly percentage = computed(() => this._card()?.percentage ?? 0);
 
