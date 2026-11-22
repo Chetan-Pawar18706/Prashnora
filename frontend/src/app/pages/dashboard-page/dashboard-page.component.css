@@ -369,36 +369,37 @@
 
 /* Activity panel: equal inner padding, no clipping of the card borders. */
 .right-col .dashboard-panel-activity,
-.right-col .dashboard-history-list {
+.right-col .dashboard-history-list,
+.right-col .dashboard-history-row-admin {
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;
   min-width: 0;
 }
 
+/* Every admin attempt-card descendant uses border-box too. */
+.right-col .dashboard-history-row-admin *,
+.right-col .dashboard-history-row-admin *::before,
+.right-col .dashboard-history-row-admin *::after {
+  box-sizing: border-box;
+}
+
 .right-col .dashboard-panel-activity {
   padding: 24px;
   overflow: visible;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
 }
 
 .right-col .dashboard-history-list {
   padding-left: 0;
   padding-right: 0;
   overflow: visible;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
 }
 
-/* Slightly taller admin side panels without fixing their height. */
+/* Slightly taller admin side panels without fixing their height.
+   No local scroll container: the page scrolls, so card borders are never clipped. */
 .right-col .dashboard-panel-activity,
 .right-col .dashboard-panel-operations {
   min-height: 560px;
-}
-
-.right-col .dashboard-history-list {
-  max-height: 500px;
 }
 
 .right-col .admin-action-card {
@@ -1235,7 +1236,7 @@
 .dashboard-history-row-admin .attempt-top-actions .attempt-view-btn {
   background: transparent;
   color: var(--text);
-  border: 1px solid var(--border);
+  border: 1px solid rgba(226, 232, 240, 0.45);
 }
 
 .dashboard-history-row-admin .attempt-top-actions .attempt-delete-btn {
@@ -1294,9 +1295,10 @@
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
-  overflow-wrap: break-word;
+  overflow-wrap: normal;
   word-break: normal;
   hyphens: none;
+  line-height: 1.25;
 }
 
 .dashboard-history-row-admin .attempt-delete-btn {
@@ -1326,7 +1328,7 @@
     width: 100%;
   }
 
-  .attempt-top-actions > * {
+  .dashboard-history-row-admin .attempt-top-actions > * {
     flex: 1 1 0;
   }
 }
