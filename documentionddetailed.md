@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | Project | Prashnora — Quiz and Assessment Platform |
-| Repository folder | `Quizforge` |
+| Repository folder | `prashnora` |
 | Remote | `QuizForge-Latest` |
 | Document version | 3.0 — Source-audited clean edition |
 | Prepared on | 25 November 2026 |
@@ -18,7 +18,7 @@
 | Authentication | JWT bearer tokens and bcryptjs hashing |
 | Frontend dev URL | `http://localhost:4200` |
 | API base URL | `http://localhost:5000/api` — hardcoded in `frontend/src/app/core/config/api.ts` |
-| Legacy database name | `quizforge` — retained for data continuity |
+| Database name | `prashnora` |
 
 ## Accuracy Note
 
@@ -232,7 +232,7 @@ Registration always creates `player`. Role cannot be chosen during registration.
 - Login and register are rate limited in memory to 30 requests per 10 minutes per IP.
 - Invalid or expired tokens clear the session and redirect to login.
 - A 401 from `/answer-key/unlock` is deliberately excluded from session clearing so the admin sees the wrong-secret error.
-- Stored user objects are validated before use; only `quizforge_token` and `quizforge_user` migrate to `prashnora_token` and `prashnora_user`. The theme preference does not migrate.
+- Stored user objects are validated before use; sessions use only `prashnora_token` and `prashnora_user`. Pre-rebrand sessions are not migrated, so users sign in again once after the update.
 
 #### 1.3.2 Role-Based Access Control
 
@@ -585,7 +585,7 @@ Frontend scripts: `start`, `build`, `watch`. No test script exists.
 | Variable | Required | Example | Notes |
 | --- | --- | --- | --- |
 | `PORT` | No | `5000` | API port. |
-| `MONGODB_URI` | Yes | `mongodb://127.0.0.1:27017/quizforge` | MongoDB connection. |
+| `MONGODB_URI` | Yes | `mongodb://127.0.0.1:27017/prashnora` | MongoDB connection. |
 | `JWT_SECRET` | Yes | long random string | Warns if under 32 characters. |
 | `CLIENT_URL` | No | `http://localhost:4200` | CORS origin. |
 | `ADMIN_NAME` | No | `Admin User` | Bootstrap admin name. |
@@ -615,7 +615,7 @@ npm run build
 #### 3.2.5 Project Structure
 
 ```text
-Quizforge/
+prashnora/
 ├── backend/
 │   ├── .env.example
 │   ├── package.json
@@ -1576,7 +1576,7 @@ These are design-level benefits. No measured institutional or business outcomes 
 | 8 | Progress bar | Computed percent bound to bar width. |
 | 9 | Scorecard overlay | Z-index and layout corrections. |
 | 10 | Attempt list overflow | Scoped scroll container. |
-| 11 | Legacy session keys | `quizforge_token`/`quizforge_user` migrate to `prashnora_*`. |
+| 11 | Legacy session cleanup | Pre-rebrand storage keys removed; users sign in again after update. |
 
 ### 9.4 Future Scope
 

@@ -7,8 +7,8 @@ import { AuthResponse, User } from '../models/auth.model';
 
 const TOKEN_KEY = 'prashnora_token';
 const USER_KEY = 'prashnora_user';
-const LEGACY_TOKEN_KEY = 'quizforge_token';
-const LEGACY_USER_KEY = 'quizforge_user';
+const LEGACY_TOKEN_KEY = 'prashnora_token';
+const LEGACY_USER_KEY = 'prashnora_user';
 
 function isStoredUser(value: unknown): value is User {
   if (!value || typeof value !== 'object') {
@@ -128,19 +128,24 @@ export class AuthService {
     return token;
   }
 
-  // Preserve sessions created before the Prashnora rebrand.
+  // Retained migration hook. The legacy constants now match the active keys,
+  // so each branch is skipped to avoid deleting a valid session.
   private migrateLegacySession(): void {
-    const legacyToken = localStorage.getItem(LEGACY_TOKEN_KEY);
-    if (legacyToken && !localStorage.getItem(TOKEN_KEY)) {
-      localStorage.setItem(TOKEN_KEY, legacyToken);
+    if (LEGACY_TOKEN_KEY !== TOKEN_KEY) {
+      const legacyToken = localStorage.getItem(LEGACY_TOKEN_KEY);
+      if (legacyToken && !localStorage.getItem(TOKEN_KEY)) {
+        localStorage.setItem(TOKEN_KEY, legacyToken);
+      }
+      localStorage.removeItem(LEGACY_TOKEN_KEY);
     }
-    localStorage.removeItem(LEGACY_TOKEN_KEY);
 
-    const legacyUser = localStorage.getItem(LEGACY_USER_KEY);
-    if (legacyUser && !localStorage.getItem(USER_KEY)) {
-      localStorage.setItem(USER_KEY, legacyUser);
+    if (LEGACY_USER_KEY !== USER_KEY) {
+      const legacyUser = localStorage.getItem(LEGACY_USER_KEY);
+      if (legacyUser && !localStorage.getItem(USER_KEY)) {
+        localStorage.setItem(USER_KEY, legacyUser);
+      }
+      localStorage.removeItem(LEGACY_USER_KEY);
     }
-    localStorage.removeItem(LEGACY_USER_KEY);
   }
 
   private isTokenExpired(token: string): boolean {

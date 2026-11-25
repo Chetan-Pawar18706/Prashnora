@@ -186,14 +186,14 @@ cd ../frontend
 npx ng build
 ```
 
-## Branding and Legacy Names
+## Branding and Storage
 
-The product is branded **Prashnora** throughout the UI and documentation. A few
-legacy identifiers are kept on purpose:
+The product is branded **Prashnora** throughout the UI, documentation, database,
+and local storage.
 
-- The MongoDB database is still named `quizforge` to preserve existing data.
-- `localStorage` keys are `prashnora_*`; sessions from the old `quizforge_*`
-  keys are migrated automatically on first load.
+- The MongoDB database is named `prashnora`.
+- `localStorage` keys are `prashnora_token` and `prashnora_user`. Pre-rebrand
+  sessions are no longer migrated; users sign in again after the update.
 
 ## Notes
 
