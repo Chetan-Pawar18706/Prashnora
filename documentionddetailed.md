@@ -181,7 +181,7 @@ Registration always creates `player`. Role cannot be chosen during registration.
 | Submit one attempt | API allows | Yes | Unique index `{user, quiz}`. |
 | View own history | Yes | Yes | `requireAuth`. |
 | View own scorecard | Yes | Yes | Owner check. |
-| View detailed review | Yes | Only when quiz key unlocked | Review API gating. |
+| View detailed review | Yes; correct fields only when key unlocked | Own review; correct fields only when key unlocked | Owner/admin check plus review API gating. |
 | View admin overview | Yes | No | `requireRole('admin')`. |
 | View leaderboard | Yes | No | `authGuard` + `adminGuard` + API role check. |
 | Delete single attempt | Yes | No | Dashboard control + API. |
@@ -191,7 +191,7 @@ Registration always creates `player`. Role cannot be chosen during registration.
 
 1. User logs in through `POST /api/auth/login`.
 2. Backend verifies the bcrypt password hash.
-3. Backend signs a JWT containing `userId` and `role`.
+3. Backend signs a JWT containing `userId` and `role`; it expires in 7 days and is validated locally before first use.
 4. Frontend stores `prashnora_token` and `prashnora_user`.
 5. `AuthService` exposes signals for token, current user, authentication, and admin state.
 6. `authGuard` protects authenticated routes.
@@ -205,7 +205,7 @@ Registration always creates `player`. Role cannot be chosen during registration.
 3. Enter title, slug, description, category, difficulty, and duration.
 4. Add one or more MCQ questions.
 5. For each question, add text, optional image, four options, one correct option, explanation, points, and negative marks.
-6. Set a 12–72 byte answer-key secret on create or edit.
+6. Set an answer-key secret of at least 12 characters and at most 72 UTF-8 bytes.
 7. Save with the desired publish state.
 8. Monitor attempts from the dashboard.
 9. Unlock answers with the quiz secret when ready.
@@ -226,27 +226,33 @@ Registration always creates `player`. Role cannot be chosen during registration.
 
 #### 1.3.1 Secure Authentication
 
-- Registration creates `player`.
+- Registration creates `player` and enforces 6–72 byte passwords.
 - Passwords are hashed with bcryptjs cost 10 in a Mongoose pre-save hook.
-- Login returns a JWT signed with `JWT_SECRET`.
+- Login returns a JWT signed with `JWT_SECRET`; the token expires in 7 days.
 - Login and register are rate limited in memory to 30 requests per 10 minutes per IP.
 - Invalid or expired tokens clear the session and redirect to login.
-- Legacy `quizforge_*` storage keys migrate to `prashnora_*`.
+- A 401 from `/answer-key/unlock` is deliberately excluded from session clearing so the admin sees the wrong-secret error.
+- Stored user objects are validated before use; only `quizforge_token` and `quizforge_user` migrate to `prashnora_token` and `prashnora_user`. The theme preference does not migrate.
 
 #### 1.3.2 Role-Based Access Control
 
 - Frontend guards: `authGuard`, `adminGuard`, `quizExitGuard`.
 - Backend middleware: `requireAuth`, `requireRole`, `optionalAuth`.
+- `optionalAuth` ignores invalid tokens on public quiz routes instead of failing the request.
 - Admin-only pages: editor, admin review, leaderboard, and admin dashboard controls.
 - Player pages: dashboard, explore, profile, quiz play, own review.
 
 #### 1.3.3 Quiz Builder
 
 - Reactive form with a `FormArray` of questions.
+- New quizzes default to published, difficulty `Beginner`, 15 minutes, and one blank question.
 - Exactly four non-empty options and exactly one correct option per question.
 - Question text, optional image URL/upload, explanation, points, and negative points.
 - Image upload accepts PNG/JPG/GIF/WebP up to about 3 MB and stores a base64 data URL.
-- Secret required on create; optional on edit; blank edit keeps the existing secret.
+- The file input is reset after selection, preview uses `no-referrer`, and the image can be cleared.
+- A live completion bar counts title, slug, description, category, secret readiness, and fully completed questions.
+- Secret is required on create and optional on edit; blank edit keeps the existing secret.
+- Server rule: minimum 12 characters and maximum 72 UTF-8 bytes; editor validates 12–72 characters.
 
 #### 1.3.4 Publishing Workflow
 
@@ -254,23 +260,26 @@ Registration always creates `player`. Role cannot be chosen during registration.
 - Player quiz APIs return only published quizzes.
 - Admin can request `scope=all` to include unpublished quizzes.
 - Publishing does not unlock answers.
-- Submitting a new secret or changed questions re-locks the answer key.
+- A new secret, or any submitted `questions` array, re-locks the answer key and clears the unlock timestamp.
 
 #### 1.3.5 Timed Attempt Interface
 
-- Countdown timer derived from required `durationInMinutes`.
-- Progress bar and `Question N of M` label.
-- Question palette with answered, not answered, marked, visited, and unvisited states.
-- Clear response, save and next, mark for review, previous, and submit controls.
-- Auto-submit at zero; beforeunload warning; route-exit and logout flush active attempts.
+- Countdown timer derived from required `durationInMinutes`; urgency styling changes at 20% remaining and at 60 seconds.
+- Progress bar and `Question N of M` label reflect position, not answer completion.
+- Palette states are marked, answered, unvisited, not-answered, and visited; forward jumps are disabled until preceding questions are visited.
+- Clear response, save and next, previous, mark/unmark for review, palette toggle, and submit controls.
+- Manual submit opens a confirmation modal with answered/remaining counts; backdrop click or Escape cancels.
+- Auto-submit at zero, route-exit flush via `quizExitGuard`, and logout flush via `AuthService`.
+- Logout from a quiz page waits for the flush with an 8-second fallback; `beforeunload` only warns and does not flush asynchronously.
+- If an exit/logout submit fails, navigation still proceeds; the submit error is not a blocking guard.
 - Timer and elapsed time are client-reported; backend clamps elapsed seconds to quiz duration.
 
 #### 1.3.6 One-Attempt Enforcement
 
 - Unique compound index on `{user: 1, quiz: 1}`.
-- Backend pre-checks for an existing attempt and returns HTTP 403 with attempt date.
-- Duplicate-key errors are also translated to 403.
-- Existing duplicate legacy records must be cleaned before the unique index can build.
+- Backend pre-check returns HTTP 403 with `attemptedAt` when a record already exists.
+- A duplicate-key race also returns 403, but without `attemptedAt`.
+- No cleanup script is bundled; duplicate legacy records must be removed manually before the unique index can build.
 
 #### 1.3.7 Server-Side Scoring
 
@@ -285,7 +294,8 @@ Registration always creates `player`. Role cannot be chosen during registration.
 
 - Per-quiz secret is bcrypt-hashed with cost 12 in `answerKeySecretHash`.
 - The hash field is `select: false` and never returned by normal queries.
-- Admin unlocks with the plaintext secret; lock hides answers again.
+- Admin unlocks with the plaintext secret; wrong secret returns 400 and missing hash returns 409.
+- Lock hides answers again.
 - Quiz list responses strip correct-answer flags and explanations for players.
 - Review API hides correct option, explanation, and marks until the quiz key is unlocked.
 
@@ -300,15 +310,22 @@ Registration always creates `player`. Role cannot be chosen during registration.
 
 - Shared scorecard modal used in quiz result, already-attempted screen, dashboard, profile, and leaderboard.
 - Score ring, grade label, grade remark, breakdown, distribution, totals, marks, duration, time taken, and submitted date.
-- Scorecard and review dates use Angular `date: 'medium'`; dashboard attempt rows use `dd MMM yyyy`.
+- Scorecard can optionally show player initials/email and rank chips; it closes via X, footer button, backdrop, or Escape.
+- Scorecard and review dates use Angular `date: 'medium'`; dashboard attempt rows use `dd MMM yyyy`; profile rows use `en-IN` `dd Mon yyyy`.
+- While locked, review still shows the player's selected answers but hides correct option, correctness, marks, and explanation; a **Check again** button reloads unlock state.
+- Review requests use `Cache-Control: no-cache` and a cache-buster; the API returns `no-store` headers.
+- Question images have hover/full-screen preview and a fallback when the image fails to load.
 - Shared review component shows question image, selected answer, correct answer, explanation, and marks when unlocked.
 
 #### 1.3.11 Admin Overview and Leaderboard
 
 - Admin overview API returns total quizzes, total attempts, and latest 50 attempts.
 - Dashboard derives published and draft counts from loaded quizzes.
-- Recent attempts can be filtered by player name, quiz title, category, level, and date.
-- Leaderboard computes global rank, per-quiz rank, winner, and best-player flags.
+- Quiz search requires Apply/Clear; recent attempts filter immediately by player name, quiz title, category, level, and date.
+- Publish, lock/unlock, quiz delete, and attempt delete use confirmation dialogs and toast feedback.
+- Leaderboard filters by text, quiz, category, level, duration, question count, marks, and result type; sorting follows rank, percentage, and submission time.
+- Podium uses the top three by overall rank; badges mark **You**, **Winner**, **Best Player**, and per-quiz rank.
+- Overall rank order is percentage → score → faster time → earlier submission; per-quiz rank is grouped by quiz key. Ranks are sequential integers with no shared ranks; missing time is ranked last.
 - Single-attempt delete has a dashboard control. Per-user and per-quiz delete APIs exist but have no UI control.
 
 #### 1.3.12 Theme, Branding, and Toasts
@@ -317,7 +334,16 @@ Registration always creates `player`. Role cannot be chosen during registration.
 - Toggle is available in the top bar and profile page.
 - `BrandLogoComponent` is used in navbar, auth, home, and dashboard.
 - Favicon is a static asset linked from `index.html`.
-- `ToastService` and `ToastHostComponent` are used by dashboard mutation actions.
+- `ToastService` supports success/info/error with 3500/5000 ms durations, icons, `aria-live`, and manual dismissal; it is used by dashboard mutation actions.
+- The shell has role-aware nav, mobile hamburger, initials avatar, sticky glass topbar, and a global toast host.
+- Global tokens, skeleton cards, empty states, Retry actions, reduced-motion support, and breakpoints at 1080/820/560 make layouts responsive.
+
+#### 1.3.13 Explore, Profile, Home, and Auth Pages
+
+- Explore shows published count, category count, and attempted-by-you count; it supports search, category chips, difficulty filter, sort by featured/title/duration/questions, clear filters, skeleton cards, and distinct empty states.
+- Profile shows attempts, best/average/latest percentage, real-history achievements (First Steps, Sharpshooter, Explorer, Consistency), theme toggle, and history with scorecard/gated review.
+- Home shows a published-quiz count chip that hides on API failure, role-aware CTAs, a three-step explanation, feature cards, and a CSS product mockup.
+- Auth uses one component for login/register with floating labels, inline errors, spinner state, trimmed inputs, and masked password fields without a visibility toggle.
 
 ### 1.4 System Impact
 
@@ -415,7 +441,7 @@ stateDiagram-v2
 | Invalid credentials | 401 and no token. |
 | Missing/expired token | Frontend clears session and redirects to login. |
 | Wrong role | Backend returns 403; admin routes redirect on client. |
-| Duplicate attempt | 403 with `attemptedAt`. |
+| Duplicate attempt | 403; pre-check includes `attemptedAt`, duplicate-key race does not. |
 | Invalid quiz payload | Validation error; quiz not saved. |
 | Invalid answer payload | Validation error; attempt not saved. |
 | Wrong answer-key secret | Error; key remains locked. |
@@ -540,10 +566,17 @@ Backend scripts: `dev`, `start`, `seed:admin`. No test script exists.
 | `@angular/router` | `^18.0.0` | dependency | Routing and guards. |
 | `@angular/forms` | `^18.0.0` | dependency | Reactive forms and template-driven filters. |
 | `@angular/platform-browser` | `^18.0.0` | dependency | Browser rendering. |
+| `@angular/animations` | `^18.0.0` | dependency | Animation support. |
+| `@angular/compiler` | `^18.0.0` | dependency | Template compilation. |
+| `@angular/platform-browser-dynamic` | `^18.0.0` | dependency | Bootstrap compatibility. |
 | `rxjs` | `^7.8.1` | dependency | HTTP observable streams. |
+| `tslib` | `^2.6.3` | dependency | TypeScript runtime helpers. |
 | `zone.js` | `^0.14.7` | dependency | Angular change detection. |
 | `@angular/cli` | `^18.0.1` | devDependency | Build and serve tooling. |
+| `@angular-devkit/build-angular` | `^18.0.1` | devDependency | Angular build pipeline. |
+| `@angular/compiler-cli` | `^18.0.1` | devDependency | AOT compilation. |
 | `typescript` | `^5.4.5` | devDependency | Type checking. |
+| `@types/node` | present | devDependency | Node typings for tooling. |
 
 Frontend scripts: `start`, `build`, `watch`. No test script exists.
 
@@ -650,7 +683,7 @@ Rules: only `admin` can perform these actions. Per-user and per-quiz attempt del
 | Correct option | Exactly one per question. |
 | Points | Minimum 1. |
 | Negative points | 0 to `points`. |
-| Secret | At least 12 characters and at most 72 UTF-8 bytes. |
+| Secret | Server: at least 12 characters and at most 72 UTF-8 bytes; editor: 12–72 characters. |
 | Image | Blank, HTTP(S) URL up to 2048 chars, or allowed base64 image up to 4.5M chars. |
 
 #### 3.3.3 Player Module
@@ -674,6 +707,34 @@ Rules: only `admin` can perform these actions. Per-user and per-quiz attempt del
 | Admin | — | Publishes quizzes and unlocks answers | Reads/writes quizzes and attempts; reads users. |
 | Player | Attempts appear in admin overview | — | Reads quizzes; writes own attempt. |
 | Database | Supplies metrics and review data | Supplies quiz and result data | — |
+
+#### 3.3.5 API Endpoint Reference
+
+Base path: `/api`. Auth is required except for health, register, login, and public quiz reads.
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/api/health` | Public | Returns `{ status: 'ok', timestamp }`. |
+| `POST` | `/api/auth/register` | Public, rate limited | Creates a `player` and returns token/user. |
+| `POST` | `/api/auth/login` | Public, rate limited | Authenticates and returns token/user. |
+| `GET` | `/api/auth/me` | Auth | Returns the current DB user without password. |
+| `GET` | `/api/quizzes` | Optional auth | Published quizzes; `scope=all` for admins. |
+| `GET` | `/api/quizzes/:id` | Optional auth | One published quiz, or any quiz for admin. |
+| `POST` | `/api/quizzes` | Admin | Creates a quiz. |
+| `PATCH` | `/api/quizzes/:id` | Admin | Updates quiz metadata/questions/state. |
+| `POST` | `/api/quizzes/:id/answer-key/unlock` | Admin | Unlocks answers with the quiz secret. |
+| `POST` | `/api/quizzes/:id/answer-key/lock` | Admin | Locks answers again. |
+| `DELETE` | `/api/quizzes/:id` | Admin | Deletes quiz and its attempts. |
+| `POST` | `/api/attempts/:quizId/submit` | Auth, player/admin | Scores and stores one attempt. |
+| `GET` | `/api/attempts/me/history` | Auth | Current user's attempt history. |
+| `GET` | `/api/attempts/admin/overview` | Admin | Latest 50 attempts and totals. |
+| `GET` | `/api/attempts/admin/leaderboard` | Admin | Ranked attempts with winner/best flags. |
+| `GET` | `/api/attempts/:id/review` | Owner or admin | Gated detailed review; `no-store` response. |
+| `DELETE` | `/api/attempts/user/:userId` | Admin | Deletes all attempts for a user; no UI caller. |
+| `DELETE` | `/api/attempts/quiz/:quizId` | Admin | Deletes all attempts for a quiz; no UI caller. |
+| `DELETE` | `/api/attempts/:id` | Admin | Deletes one attempt. |
+
+Unknown routes return 404. Validation/Cast errors return 400, duplicate keys 409, oversized bodies 413, and unauthorised/forbidden requests 401/403.
 
 ---
 
@@ -992,7 +1053,7 @@ The academic table names from the original index are not implemented and are del
 | `_id` | ObjectId | Auto | Generated | PK | Unique user id. |
 | `name` | String | Yes | — | — | Trimmed. |
 | `email` | String | Yes | — | UNIQUE | Lowercase, trimmed, route-validated. |
-| `password` | String | Yes | — | — | Minimum 6; bcrypt cost 10 pre-save. |
+| `password` | String | Yes | — | — | 6–72 bytes at route level; bcrypt cost 10 pre-save. |
 | `role` | String enum | No | `player` | — | `admin` or `player`. |
 | `createdAt` | Date | Auto | Now | — | Timestamp. |
 | `updatedAt` | Date | Auto | Now | — | Timestamp. |
@@ -1294,9 +1355,10 @@ Status legend:
 | TC-K06 | Secret under 12 chars | Validation error | Implemented |
 | TC-K07 | Secret over 72 UTF-8 bytes | Validation error | Implemented |
 | TC-K08 | Edit with blank secret | Existing secret retained | Implemented |
-| TC-K09 | Submit changed questions | Answer key re-locked | Implemented |
+| TC-K09 | Submit a questions array on edit | Answer key re-locked | Implemented |
 | TC-K10 | Player opens review while locked | Correct answers hidden | Implemented |
 | TC-K11 | Player opens review after unlock | Correct answers and explanations shown | Implemented |
+| TC-K12 | Admin opens review while locked | Access allowed; correct fields hidden | Implemented |
 
 #### 8.2.4 Attempts and Scoring
 
@@ -1319,6 +1381,7 @@ Status legend:
 | TC-T15 | Exit during active quiz | Guard/logout flush | Manual checklist |
 | TC-T16 | Edit quiz after attempt | Snapshot review stable | Manual checklist |
 | TC-T17 | Legacy attempt without time | Empty/fallback time display | Implemented |
+| TC-T18 | Review after unlock changes | Check again reloads gated data | Implemented |
 
 #### 8.2.5 Admin Dashboard
 
@@ -1352,6 +1415,11 @@ Status legend:
 | TC-U09 | Attempt list overflow | Scrolls inside panel | Implemented |
 | TC-U10 | Dashboard below 1100px | Single-column order | Implemented |
 | TC-U11 | Narrow attempt card | Actions share one row | Implemented |
+| TC-U12 | Click future palette item | Disabled until prior questions visited | Implemented |
+| TC-U13 | Click Submit | Confirmation modal with counts | Implemented |
+| TC-U14 | Hover/click question image | Full-screen preview opens | Implemented |
+| TC-U15 | Admin publish/unlock action | Toast appears with success/error | Implemented |
+| TC-U16 | Editor completion bar | Updates as basics/questions complete | Implemented |
 
 #### 8.2.7 Security
 
@@ -1362,7 +1430,7 @@ Status legend:
 | TC-S03 | Tampered JWT | 401 | Implemented |
 | TC-S04 | Wrong-role API call | 403 | Implemented |
 | TC-S05 | Check security headers | Headers present | Implemented |
-| TC-S06 | CORS wrong origin | Blocked | Implemented |
+| TC-S06 | CORS wrong origin | Browser blocks response; direct clients are not rejected | Implemented |
 | TC-S07 | Large JSON body over 6 MB | 413 | Implemented |
 | TC-S08 | XSS-like quiz text | Rendered as text | Manual checklist |
 
@@ -1373,7 +1441,7 @@ Status legend:
 | TC-B01 | `npm --prefix frontend run build` | Build command available | Not automated here |
 | TC-B02 | `node --check` on backend files | Syntax command available | Not automated here |
 | TC-B03 | Backend start | Listens on configured port | Manual checklist |
-| TC-B04 | `GET /api/health` | `{status:'ok'}` | Implemented |
+| TC-B04 | `GET /api/health` | `{status:'ok', timestamp}` | Implemented |
 | TC-B05 | Frontend dev server | HTTP 200 | Manual checklist |
 | TC-B06 | Missing `JWT_SECRET` | Startup refuses/warns | Implemented |
 | TC-B07 | MongoDB unavailable | Connection error surfaced | Implemented |
@@ -1423,7 +1491,7 @@ No pass percentages, response-time numbers, coverage numbers, or “all tests pa
 | Area | Implementation |
 | --- | --- |
 | Shell | Topbar, role-aware nav, theme toggle, toast host, router outlet. |
-| Routing | 13 routes with auth/admin/exit guards. |
+| Routing | 12 functional routes plus wildcard redirect, with auth/admin/exit guards. |
 | State | Angular signals for quizzes, attempts, filters, auth, theme, scorecard. |
 | Services | Auth, Quiz, Theme, Toast. |
 | Pages | Home, auth, dashboard, explore, profile, quiz play, editor, review pages, leaderboard. |
@@ -1449,7 +1517,7 @@ No pass percentages, response-time numbers, coverage numbers, or “all tests pa
 1. Query attempt by `{user, quiz}`.
 2. If found, return 403 with `attemptedAt`.
 3. Otherwise evaluate and insert.
-4. Unique index protects race conditions.
+4. A duplicate-key race returns 403 without `attemptedAt` because the unique index wins.
 
 **Answer-key unlock**
 
@@ -1508,7 +1576,7 @@ These are design-level benefits. No measured institutional or business outcomes 
 | 8 | Progress bar | Computed percent bound to bar width. |
 | 9 | Scorecard overlay | Z-index and layout corrections. |
 | 10 | Attempt list overflow | Scoped scroll container. |
-| 11 | Legacy storage keys | Migration to `prashnora_*`. |
+| 11 | Legacy session keys | `quizforge_token`/`quizforge_user` migrate to `prashnora_*`. |
 
 ### 9.4 Future Scope
 
