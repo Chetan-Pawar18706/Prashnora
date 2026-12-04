@@ -1,0 +1,399 @@
+{
+  "generated_at": "2026-12-04T21:27:50+05:30",
+  "project": "Prashnora",
+  "overview": "Quiz creation, publishing, attempts, scoring, review and leaderboard desktop UI.",
+  "base_url": "http://localhost:4200",
+  "browser": "Google Chrome (Selenium WebDriver)",
+  "window": "maximized (1536x776 viewport)",
+  "implemented_route_count": 12,
+  "implemented_routes": [
+    {
+      "path": "/",
+      "component": "HomePageComponent",
+      "category": "Public Pages",
+      "auth_required": false
+    },
+    {
+      "path": "/login",
+      "component": "LoginPageComponent",
+      "category": "Public Pages",
+      "auth_required": false
+    },
+    {
+      "path": "/register",
+      "component": "RegisterPageComponent",
+      "category": "Public Pages",
+      "auth_required": false
+    },
+    {
+      "path": "/dashboard",
+      "component": "DashboardPageComponent",
+      "category": "Admin/Player Pages",
+      "auth_required": true
+    },
+    {
+      "path": "/explore",
+      "component": "ExplorePageComponent",
+      "category": "Player Pages",
+      "auth_required": true
+    },
+    {
+      "path": "/profile",
+      "component": "ProfilePageComponent",
+      "category": "Player Pages",
+      "auth_required": true
+    },
+    {
+      "path": "/quiz/:id",
+      "component": "QuizPlayPageComponent",
+      "category": "Player Pages",
+      "auth_required": true
+    },
+    {
+      "path": "/attempts/:id/review",
+      "component": "AttemptReviewPageComponent",
+      "category": "Player Pages",
+      "auth_required": true
+    },
+    {
+      "path": "/admin/attempts/:id/review",
+      "component": "AdminAttemptReviewPageComponent",
+      "category": "Admin Pages",
+      "auth_required": true
+    },
+    {
+      "path": "/admin/leaderboard",
+      "component": "AdminLeaderboardPageComponent",
+      "category": "Admin Pages",
+      "auth_required": true
+    },
+    {
+      "path": "/admin/quizzes/new",
+      "component": "QuizEditorPageComponent",
+      "category": "Admin Pages",
+      "auth_required": true
+    },
+    {
+      "path": "/admin/quizzes/:id/edit",
+      "component": "QuizEditorPageComponent",
+      "category": "Admin Pages",
+      "auth_required": true
+    }
+  ],
+  "page_states_registered": 20,
+  "screenshot_files_expected": 19,
+  "captured": 19,
+  "verified": 19,
+  "failed": 0,
+  "blocked_authentication": 0,
+  "blocked_human_verification": 0,
+  "not_implemented": 1,
+  "not_yet_captured": 0,
+  "missing_files": 0,
+  "status_counts": {
+    "CAPTURED": 19,
+    "FAILED": 0,
+    "BLOCKED – AUTHENTICATION CONFIGURATION": 0,
+    "BLOCKED – HUMAN VERIFICATION": 0,
+    "NOT IMPLEMENTED": 1,
+    "NOT YET CAPTURED": 0
+  },
+  "by_section": {
+    "Public Pages": {
+      "registered": 3,
+      "captured": 3,
+      "verified": 3,
+      "failed": 0,
+      "blocked_authentication": 0,
+      "blocked_human_verification": 0,
+      "not_implemented": 0,
+      "not_yet_captured": 0
+    },
+    "Admin Pages": {
+      "registered": 9,
+      "captured": 9,
+      "verified": 9,
+      "failed": 0,
+      "blocked_authentication": 0,
+      "blocked_human_verification": 0,
+      "not_implemented": 0,
+      "not_yet_captured": 0
+    },
+    "Player Pages": {
+      "registered": 8,
+      "captured": 7,
+      "verified": 7,
+      "failed": 0,
+      "blocked_authentication": 0,
+      "blocked_human_verification": 0,
+      "not_implemented": 1,
+      "not_yet_captured": 0
+    }
+  },
+  "missing_file_details": [],
+  "verification_failures": [],
+  "screenshots": [
+    {
+      "key": "home",
+      "name": "Home / Landing Page",
+      "category": "Public Pages",
+      "route": "/",
+      "file": "screenshots/public/01_home.png",
+      "status": "CAPTURED",
+      "verified": true,
+      "width": 1945,
+      "height": 2633,
+      "file_size": 882633,
+      "verification": "OK"
+    },
+    {
+      "key": "register",
+      "name": "Player Registration Page",
+      "category": "Public Pages",
+      "route": "/register",
+      "file": "screenshots/public/02_register.png",
+      "status": "CAPTURED",
+      "verified": true,
+      "width": 1908,
+      "height": 1105,
+      "file_size": 588744,
+      "verification": "OK"
+    },
+    {
+      "key": "login",
+      "name": "Login Page",
+      "category": "Public Pages",
+      "route": "/login",
+      "file": "screenshots/public/03_login.png",
+      "status": "CAPTURED",
+      "verified": true,
+      "width": 1908,
+      "height": 1105,
+      "file_size": 573400,
+      "verification": "OK"
+    },
+    {
+      "key": "admin_dashboard",
+      "name": "Admin Dashboard Page",
+      "category": "Admin Pages",
+      "route": "/dashboard",
+      "file": "screenshots/admin/04_admin_dashboard.png",
+      "status": "CAPTURED",
+      "verified": true,
+      "width": 1908,
+      "height": 3525,
+      "file_size": 1190323,
+      "verification": "OK"
+    },
+    {
+      "key": "quiz_create",
+      "name": "Quiz Create Page",
+      "category": "Admin Pages",
+      "route": "/admin/quizzes/new",
+      "file": "screenshots/admin/05_quiz_create.png",
+      "status": "CAPTURED",
+      "verified": true,
+      "width": 1908,
+      "height": 2860,
+      "file_size": 454538,
+      "verification": "OK"
+    },
+    {
+      "key": "quiz_edit",
+      "name": "Quiz Edit Page",
+      "category": "Admin Pages",
+      "route": "/admin/quizzes/:id/edit",
+      "file": "screenshots/admin/06_quiz_edit.png",
+      "status": "CAPTURED",
+      "verified": true,
+      "width": 1908,
+      "height": 5383,
+      "file_size": 722694,
+      "verification": "OK"
+    },
+    {
+      "key": "admin_attempt_review",
+      "name": "Admin Attempt Review",
+      "category": "Admin Pages",
+      "route": "/admin/attempts/:id/review",
+      "file": "screenshots/admin/07_admin_attempt_review.png",
+      "status": "CAPTURED",
+      "verified": true,
+      "width": 1908,
+      "height": 4208,
+      "file_size": 645699,
+      "verification": "OK"
+    },
+    {
+      "key": "leaderboard",
+      "name": "Admin Leaderboard",
+      "category": "Admin Pages",
+      "route": "/admin/leaderboard",
+      "file": "screenshots/admin/08_leaderboard.png",
+      "status": "CAPTURED",
+      "verified": true,
+      "width": 1908,
+      "height": 1843,
+      "file_size": 599816,
+      "verification": "OK"
+    },
+    {
+      "key": "admin_leaderboard_scorecard",
+      "name": "Leaderboard Scorecard with Answers",
+      "category": "Admin Pages",
+      "route": "/admin/leaderboard",
+      "file": "screenshots/admin/09_admin_leaderboard_scorecard.png",
+      "status": "CAPTURED",
+      "verified": true,
+      "width": 1908,
+      "height": 1843,
+      "file_size": 569203,
+      "verification": "OK"
+    },
+    {
+      "key": "delete_attempt_confirmation",
+      "name": "Delete Attempt Confirmation",
+      "category": "Admin Pages",
+      "route": "/dashboard",
+      "file": "screenshots/admin/10_delete_attempt_confirmation.png",
+      "status": "CAPTURED",
+      "verified": true,
+      "width": 1920,
+      "height": 970,
+      "file_size": 365147,
+      "verification": "OK"
+    },
+    {
+      "key": "lock_answers_confirmation",
+      "name": "Lock Answers Confirmation",
+      "category": "Admin Pages",
+      "route": "/dashboard",
+      "file": "screenshots/admin/11_lock_answers_confirmation.png",
+      "status": "CAPTURED",
+      "verified": true,
+      "width": 1920,
+      "height": 970,
+      "file_size": 345033,
+      "verification": "OK"
+    },
+    {
+      "key": "delete_quiz_confirmation",
+      "name": "Delete Quiz Confirmation",
+      "category": "Admin Pages",
+      "route": "/dashboard",
+      "file": "screenshots/admin/12_delete_quiz_confirmation.png",
+      "status": "CAPTURED",
+      "verified": true,
+      "width": 1920,
+      "height": 970,
+      "file_size": 342985,
+      "verification": "OK"
+    },
+    {
+      "key": "explore",
+      "name": "Explore Quizzes Page",
+      "category": "Player Pages",
+      "route": "/explore",
+      "file": "screenshots/player/13_explore.png",
+      "status": "CAPTURED",
+      "verified": true,
+      "width": 1908,
+      "height": 1405,
+      "file_size": 529806,
+      "verification": "OK"
+    },
+    {
+      "key": "quiz_details",
+      "name": "Quiz Details Page",
+      "category": "Player Pages",
+      "route": "(no separate route)",
+      "file": null,
+      "status": "NOT IMPLEMENTED",
+      "verified": false,
+      "width": null,
+      "height": null,
+      "file_size": null,
+      "verification": "Not implemented; no screenshot expected."
+    },
+    {
+      "key": "player_dashboard",
+      "name": "Player Dashboard Page",
+      "category": "Player Pages",
+      "route": "/dashboard",
+      "file": "screenshots/player/14_player_dashboard.png",
+      "status": "CAPTURED",
+      "verified": true,
+      "width": 1908,
+      "height": 2011,
+      "file_size": 901118,
+      "verification": "OK"
+    },
+    {
+      "key": "quiz_attempt",
+      "name": "Quiz Attempt Page",
+      "category": "Player Pages",
+      "route": "/quiz/:id",
+      "file": "screenshots/player/15_quiz_attempt.png",
+      "status": "CAPTURED",
+      "verified": true,
+      "width": 1908,
+      "height": 1305,
+      "file_size": 430233,
+      "verification": "OK"
+    },
+    {
+      "key": "quiz_submission",
+      "name": "Quiz Submission Confirmation",
+      "category": "Player Pages",
+      "route": "/quiz/:id",
+      "file": "screenshots/player/16_quiz_submission.png",
+      "status": "CAPTURED",
+      "verified": true,
+      "width": 1908,
+      "height": 1305,
+      "file_size": 423288,
+      "verification": "OK"
+    },
+    {
+      "key": "scorecard",
+      "name": "Attempt Scorecard",
+      "category": "Player Pages",
+      "route": "/quiz/:id",
+      "file": "screenshots/player/17_scorecard.png",
+      "status": "CAPTURED",
+      "verified": true,
+      "width": 1908,
+      "height": 1355,
+      "file_size": 326317,
+      "verification": "OK"
+    },
+    {
+      "key": "player_profile",
+      "name": "Player Profile Page",
+      "category": "Player Pages",
+      "route": "/profile",
+      "file": "screenshots/player/18_player_profile.png",
+      "status": "CAPTURED",
+      "verified": true,
+      "width": 1908,
+      "height": 1794,
+      "file_size": 510808,
+      "verification": "OK"
+    },
+    {
+      "key": "answer_review_unlocked",
+      "name": "Player Answer Review",
+      "category": "Player Pages",
+      "route": "/attempts/:id/review",
+      "file": "screenshots/player/19_answer_review.png",
+      "status": "CAPTURED",
+      "verified": true,
+      "width": 1908,
+      "height": 3885,
+      "file_size": 580137,
+      "verification": "OK"
+    }
+  ],
+  "capture_log": "capture_log.txt",
+  "manifest": "screenshot_manifest.json"
+}

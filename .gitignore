@@ -6,3 +6,5 @@ backend/node_modules/
 frontend/node_modules/
 backend/.env
 frontend/.angular/
+Prashnora_Documentation/automation.env
+Prashnora_Documentation/__pycache__/
