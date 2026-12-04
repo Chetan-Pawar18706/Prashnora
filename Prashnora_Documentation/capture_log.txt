@@ -144,3 +144,91 @@
 [21:27:08] Manifest: screenshot_manifest.json
 [21:27:08] ------------------------------------------------------------------------------
 [21:27:46] Browser closed.
+[21:54:38] ==============================================================================
+[21:54:38] Prashnora targeted screenshot recapture starting.
+[21:54:38] Output root: D:\MScCA\Project\prashnora\Prashnora_Documentation
+[21:54:38] Frontend: http://localhost:4200 | API: http://localhost:5000/api
+[21:54:38] Registered page/state entries: 20 (19 screenshot files expected).
+[21:54:38] ==============================================================================
+[21:54:38] Checking MongoDB, backend and frontend...
+[21:54:38] MongoDB port open: True
+[21:54:39] Backend health check passed.
+[21:54:39] Frontend health check passed.
+[21:54:39] Starting Chrome and maximizing the browser window...
+[21:54:39] webdriver-manager unavailable or failed (No module named 'webdriver_manager'); using Selenium Manager.
+[21:55:13] Chrome ready. Window maximized; viewport 1536x776.
+[21:56:12] Logged in: admin.
+[21:56:21] DS answer key is already unlocked.
+[21:59:19] ==============================================================================
+[21:59:19] Prashnora targeted screenshot recapture starting.
+[21:59:19] Output root: D:\MScCA\Project\prashnora\Prashnora_Documentation
+[21:59:19] Frontend: http://localhost:4200 | API: http://localhost:5000/api
+[21:59:19] Registered page/state entries: 20 (19 screenshot files expected).
+[21:59:19] ==============================================================================
+[21:59:19] Checking MongoDB, backend and frontend...
+[21:59:19] MongoDB port open: True
+[21:59:19] Backend health check passed.
+[21:59:20] Frontend health check passed.
+[21:59:20] Starting Chrome and maximizing the browser window...
+[21:59:20] webdriver-manager unavailable or failed (No module named 'webdriver_manager'); using Selenium Manager.
+[21:59:55] Chrome ready. Window maximized; viewport 1536x776.
+[22:00:49] Logged in: admin.
+[22:00:59] DS answer key is already unlocked.
+[22:05:48] ==============================================================================
+[22:05:48] Prashnora targeted screenshot recapture starting.
+[22:05:48] Output root: D:\MScCA\Project\prashnora\Prashnora_Documentation
+[22:05:49] Frontend: http://localhost:4200 | API: http://localhost:5000/api
+[22:05:49] Registered page/state entries: 20 (19 screenshot files expected).
+[22:05:49] ==============================================================================
+[22:05:49] Checking MongoDB, backend and frontend...
+[22:05:49] MongoDB port open: True
+[22:05:49] Backend health check passed.
+[22:05:49] Frontend health check passed.
+[22:05:49] Starting Chrome and maximizing the browser window...
+[22:05:49] webdriver-manager unavailable or failed (No module named 'webdriver_manager'); using Selenium Manager.
+[22:06:25] Chrome ready. Window maximized; viewport 1536x776.
+[22:07:34] Logged in: admin.
+[22:07:43] DS answer key is already unlocked.
+[22:07:44] Quiz ids refreshed for 3 demo quiz(zes).
+[22:07:44] Recapturing admin leaderboard scorecard with answers.
+[22:09:18] CAPTURED admin_leaderboard_scorecard -> screenshots/admin/09_admin_leaderboard_scorecard.png (1875x4571) http://localhost:4200/admin/leaderboard
+[22:09:42] Locking DS answers temporarily for the player summary scorecard.
+[22:11:18] DS answer key locked for the player summary scorecard capture.
+[22:11:29] Logged out.
+[22:11:29] Recapturing player attempt scorecard.
+[22:12:37] Login attempt did not succeed for rahul: Timed out waiting for the auth response.
+[22:13:25] Registration did not complete for Rahul Sharma: User already exists.. Trying the existing-account login path.
+[22:13:58] Logged in: rahul.
+[22:14:16] CAPTURED scorecard -> screenshots/player/17_scorecard.png (1100x1155) http://localhost:4200/quiz/6b12e11fa9d3184b222983e0
+[22:14:26] Logged out.
+[22:14:26] Restoring the unlocked DS answer key.
+[22:15:16] Logged in: admin.
+[22:15:49] DS answer key unlocked.
+[22:15:55] Logged out.
+[22:15:55] ------------------------------------------------------------------------------
+[22:15:55] Capture summary: 19 captured, 0 failed, 0 blocked (auth), 0 blocked (human verification), 1 not implemented, 0 not yet captured.
+[22:15:55] Manifest: screenshot_manifest.json
+[22:15:55] ------------------------------------------------------------------------------
+[22:17:06] Browser closed.
+[22:29:33] ==============================================================================
+[22:29:33] Prashnora targeted screenshot recapture starting.
+[22:29:33] Output root: D:\MScCA\Project\prashnora\Prashnora_Documentation
+[22:29:33] Frontend: http://localhost:4200 | API: http://localhost:5000/api
+[22:29:33] Registered page/state entries: 21 (20 screenshot files expected).
+[22:29:33] ==============================================================================
+[22:29:33] Checking MongoDB, backend and frontend...
+[22:29:33] MongoDB port open: True
+[22:29:33] Backend health check passed.
+[22:29:33] Frontend health check passed.
+[22:29:33] Starting Chrome and maximizing the browser window...
+[22:29:33] webdriver-manager unavailable or failed (No module named 'webdriver_manager'); using Selenium Manager.
+[22:30:47] Chrome ready. Window maximized; viewport 1536x776.
+[22:31:53] Logged in: rahul.
+[22:32:16] CAPTURED already_attempted -> screenshots/player/20_already_attempted.png (1920x970) http://localhost:4200/quiz/6b12e11fa9d3184b222983e0
+[22:32:16] Captured the already-attempted quiz page.
+[22:32:22] Logged out.
+[22:32:22] ------------------------------------------------------------------------------
+[22:32:23] Capture summary: 20 captured, 0 failed, 0 blocked (auth), 0 blocked (human verification), 1 not implemented, 0 not yet captured.
+[22:32:23] Manifest: screenshot_manifest.json
+[22:32:23] ------------------------------------------------------------------------------
+[22:33:35] Browser closed.

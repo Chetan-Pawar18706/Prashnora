@@ -2,9 +2,10 @@
 
 Automated Selenium walkthrough of the existing Prashnora application. The
 pipeline exercises the implemented admin and Rahul Sharma player workflows,
-captures **one full-page screenshot per unique web page/view**, verifies the
-images, and generates an A4 Word report plus machine-readable manifests. The
-attempt scorecard is the only additional modal view retained.
+captures **one complete screenshot per unique web page/view plus every
+implemented modal or native confirmation**, verifies the images, and generates
+an A4 Word report plus machine-readable manifests. Scorecard modals are captured
+as complete elements, so internally scrolled content is never cut off.
 
 The run is fully automated: forms are filled, buttons are clicked, screenshots
 are captured and the browser is closed without manual intervention.
@@ -117,19 +118,27 @@ python generate_doc.py          # build the DOCX from the manifest
 
 ## Screenshot rules
 
-- Desktop only. Mobile/tablet layouts, hover states, search filters, loading
-  skeletons, toasts, theme variants, result/palette/submission states and other
-  duplicate states are not captured separately.
-- Exactly one screenshot per unique web page/view. The shared `/dashboard` route
-  is captured twice, once as the admin dashboard and once as the player
-  dashboard, because the two role-specific views show different content. The
-  scorecard modal is the only explicitly retained extra view.
+- Desktop only. Mobile/tablet layouts, hover states, transient loading
+  skeletons, toasts and theme variants are not captured separately.
+- Exactly one screenshot per unique web page/view, plus the implemented states:
+  quiz submission confirmation, player attempt scorecard, admin leaderboard
+  scorecard with answers, the already-attempted quiz page, and the three native
+  confirmations (delete attempt, lock answers, delete quiz).
+- The shared `/dashboard` route is captured twice, once as the admin dashboard
+  and once as the player dashboard, because the two role-specific views show
+  different content.
 - Player-side screenshots use **Rahul Sharma only**. Priya, Aman and Neha are
-  not screenshotted; their silent attempts exist only to populate a proper
-  four-player leaderboard with podium and ranking.
-- Every screenshot is a full-page CDP capture with **no height cap**, taken
-  from the top of the page before any interaction scrolling.
-- No address bar, taskbar, extensions or DevTools are part of the images.
+  not screenshotted. Before the leaderboard is captured, the pipeline checks the
+  DS attempts and seeds any missing Priya/Aman/Neha attempt, so the podium,
+  best-player highlight and table always contain all four players.
+- Admin pages and the admin scorecard are captured while logged in as the admin.
+  Player answer review is captured after the admin releases the answer key.
+- Every page screenshot is a full-page CDP capture with **no height cap**, taken
+  from the top of the page before any interaction scrolling. Scorecard modals
+  are expanded and captured completely as modal elements, so no internal scroll
+  content is missing.
+- Native confirmation screenshots use the browser content area only. No address
+  bar, taskbar, extensions or DevTools are part of the images.
 
 ## How coverage is decided
 
@@ -144,11 +153,14 @@ API endpoints are intentionally excluded. `/quiz/:id` is the attempt/play page;
 there is no separate quiz-details route, so that entry is reported as
 `NOT IMPLEMENTED`.
 
-The registry has 15 entries: 14 screenshot entries (13 unique page views plus
-the scorecard view) and the single `NOT IMPLEMENTED` quiz-details entry. The DOCX
-sections are Public Pages (3), Admin Pages (5) and Player Pages (7, including
-the not-implemented entry). The leaderboard is captured with four real demo
-attempts so the podium, best-player highlight and full table are populated.
+The registry has 21 entries: 20 screenshot entries (the 12 implemented route
+views, the role-specific player `/dashboard` view, the player scorecard and quiz
+submission modals, the admin leaderboard scorecard, the already-attempted quiz
+state, and three native confirmations) plus the single `NOT IMPLEMENTED`
+quiz-details entry. The DOCX sections are Public Pages (3), Admin Pages (9) and
+Player Pages (9, including the not-implemented entry). The leaderboard is
+captured with four real demo attempts so the podium, best-player highlight and
+full table are populated.
 
 Statuses written to the manifest and coverage report:
 

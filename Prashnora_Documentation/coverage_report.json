@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T21:27:50+05:30",
+  "generated_at": "2026-12-04T22:44:17+05:30",
   "project": "Prashnora",
   "overview": "Quiz creation, publishing, attempts, scoring, review and leaderboard desktop UI.",
   "base_url": "http://localhost:4200",
@@ -80,10 +80,10 @@
       "auth_required": true
     }
   ],
-  "page_states_registered": 20,
-  "screenshot_files_expected": 19,
-  "captured": 19,
-  "verified": 19,
+  "page_states_registered": 21,
+  "screenshot_files_expected": 20,
+  "captured": 20,
+  "verified": 20,
   "failed": 0,
   "blocked_authentication": 0,
   "blocked_human_verification": 0,
@@ -91,7 +91,7 @@
   "not_yet_captured": 0,
   "missing_files": 0,
   "status_counts": {
-    "CAPTURED": 19,
+    "CAPTURED": 20,
     "FAILED": 0,
     "BLOCKED – AUTHENTICATION CONFIGURATION": 0,
     "BLOCKED – HUMAN VERIFICATION": 0,
@@ -120,9 +120,9 @@
       "not_yet_captured": 0
     },
     "Player Pages": {
-      "registered": 8,
-      "captured": 7,
-      "verified": 7,
+      "registered": 9,
+      "captured": 8,
+      "verified": 8,
       "failed": 0,
       "blocked_authentication": 0,
       "blocked_human_verification": 0,
@@ -245,9 +245,9 @@
       "file": "screenshots/admin/09_admin_leaderboard_scorecard.png",
       "status": "CAPTURED",
       "verified": true,
-      "width": 1908,
-      "height": 1843,
-      "file_size": 569203,
+      "width": 1875,
+      "height": 4571,
+      "file_size": 805186,
       "verification": "OK"
     },
     {
@@ -362,9 +362,9 @@
       "file": "screenshots/player/17_scorecard.png",
       "status": "CAPTURED",
       "verified": true,
-      "width": 1908,
-      "height": 1355,
-      "file_size": 326317,
+      "width": 1100,
+      "height": 1155,
+      "file_size": 194129,
       "verification": "OK"
     },
     {
@@ -391,6 +391,19 @@
       "width": 1908,
       "height": 3885,
       "file_size": 580137,
+      "verification": "OK"
+    },
+    {
+      "key": "already_attempted",
+      "name": "Quiz Already Attempted Page",
+      "category": "Player Pages",
+      "route": "/quiz/:id",
+      "file": "screenshots/player/20_already_attempted.png",
+      "status": "CAPTURED",
+      "verified": true,
+      "width": 1920,
+      "height": 970,
+      "file_size": 193224,
       "verification": "OK"
     }
   ],

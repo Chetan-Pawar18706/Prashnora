@@ -242,9 +242,10 @@ def generate_doc() -> Path:
     _paragraph(
         doc,
         "This document walks through the implemented Prashnora desktop interface. "
-        "Each entry contains the navigation path, one full-page captured screen and a "
-        "short description. The coverage table at the end reports the actual capture "
-        "result for every registered page, including the route that is not implemented.",
+        "Each entry contains the navigation path, one complete captured screen or "
+        "modal and a short description. The coverage table at the end reports the "
+        "actual capture result for every registered page, including the route that "
+        "is not implemented.",
         11,
         space_after=8,
     )

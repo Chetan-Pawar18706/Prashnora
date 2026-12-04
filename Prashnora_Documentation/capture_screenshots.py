@@ -501,7 +501,7 @@ PAGE_REGISTRY: list[dict[str, Any]] = [
         ["Open scorecard", "Inspect player answers and released answer key"],
         ["Scorecard modal", "Compact answer review"],
         "09_admin_leaderboard_scorecard.png",
-        "Leaderboard scorecard modal opened with View Answers, showing the player's answers.",
+        "Leaderboard scorecard modal opened with View Answers, showing the full player answer review.",
     ),
     _page(
         "delete_attempt_confirmation", "Delete Attempt Confirmation", "/dashboard", "Admin Pages", "admin", "admin", True,
@@ -582,7 +582,7 @@ PAGE_REGISTRY: list[dict[str, Any]] = [
         ["Inspect per-question breakdown", "Close"],
         ["Scorecard modal"],
         "17_scorecard.png",
-        "Detailed scorecard modal with per-question status and marks.",
+        "Saved-result scorecard modal with marks, correct/wrong/skipped counts and timing.",
     ),
     _page(
         "player_profile", "Player Profile Page", "/profile", "Player Pages", "player", "player", True,
@@ -601,6 +601,15 @@ PAGE_REGISTRY: list[dict[str, Any]] = [
         ["Unlocked review status", "Correct answer badges", "Explanations"],
         "19_answer_review.png",
         "Player answer review after admin unlock showing correct answers and explanations.",
+    ),
+    _page(
+        "already_attempted", "Quiz Already Attempted Page", "/quiz/:id", "Player Pages", "player", "player", True,
+        "Explore → Data Structures quiz (already attempted)", "Rahul DS attempt",
+        [],
+        ["Open the quiz again", "See the single-attempt restriction", "Open scorecard or answer review"],
+        ["Already-attempted panel", "Attempted-quiz actions"],
+        "20_already_attempted.png",
+        "Already-attempted state shown when Rahul reopens a quiz he has already submitted.",
     ),
 ]
 
@@ -637,7 +646,7 @@ def safe_text(value: Any) -> str:
 # ---------------------------------------------------------------------------
 
 class PrashnoraCapture:
-    def __init__(self) -> None:
+    def __init__(self, clean: bool = True) -> None:
         self.driver: webdriver.Chrome | None = None
         self.started_at = datetime.now().astimezone()
         self.finished_at: datetime | None = None
@@ -652,15 +661,20 @@ class PrashnoraCapture:
         self._alert_rect: dict[str, float] | None = None
         self.window_label = f"{WINDOW_WIDTH}x{WINDOW_HEIGHT}"
 
-        self._prepare_directories()
-        LOG_FILE.write_text("", encoding="utf-8")
+        self._prepare_directories(clean=clean)
+        if clean:
+            LOG_FILE.write_text("", encoding="utf-8")
 
         for page in PAGE_REGISTRY:
             self.statuses[page["key"]] = page.get("status", STATUS_NOT_YET)
             self.details[page["key"]] = {}
 
         self.log("=" * 78)
-        self.log("Prashnora desktop UI capture starting.")
+        self.log(
+            "Prashnora desktop UI capture starting."
+            if clean
+            else "Prashnora targeted screenshot recapture starting."
+        )
         self.log(f"Output root: {BASE_DIR}")
         self.log(f"Frontend: {FRONTEND_URL} | API: {API_URL}")
         self.log(f"Registered page/state entries: {len(PAGE_REGISTRY)} "
@@ -669,16 +683,17 @@ class PrashnoraCapture:
 
     # ------------------------------------------------------------------ setup
 
-    def _prepare_directories(self) -> None:
+    def _prepare_directories(self, clean: bool = True) -> None:
         for folder in (PUBLIC_DIR, ADMIN_DIR, PLAYER_DIR, THEMES_DIR, UI_DIR, ERROR_DIR):
             folder.mkdir(parents=True, exist_ok=True)
-        # Remove only generated screenshots from the previous run.
-        for folder in (PUBLIC_DIR, ADMIN_DIR, PLAYER_DIR, THEMES_DIR, UI_DIR, ERROR_DIR):
-            for path in folder.glob("*.png"):
-                try:
-                    path.unlink()
-                except OSError:
-                    pass
+        if clean:
+            # Remove only generated screenshots from the previous run.
+            for folder in (PUBLIC_DIR, ADMIN_DIR, PLAYER_DIR, THEMES_DIR, UI_DIR, ERROR_DIR):
+                for path in folder.glob("*.png"):
+                    try:
+                        path.unlink()
+                    except OSError:
+                        pass
 
     def log(self, message: str) -> None:
         stamp = datetime.now().strftime("%H:%M:%S")
@@ -1260,6 +1275,113 @@ class PrashnoraCapture:
                 raise RuntimeError(f"WebDriver failed to save screenshot: {path}")
         self._record_file(key, path, mode if mode == "full" else "viewport")
 
+    def shot_modal_full(
+        self,
+        key: str,
+        selector: str = ".scorecard-modal",
+        capture_width: float | None = None,
+    ) -> None:
+        """Capture the complete modal content, including internally scrolled parts."""
+        assert self.driver is not None
+        page = PAGES_BY_KEY[key]
+        if not page.get("filename"):
+            raise RuntimeError(f"Page '{key}' has no screenshot filename.")
+        path = SCREENSHOT_ROOT / page["folder"] / page["filename"]
+
+        self.wait_stable()
+        self.find(By.CSS_SELECTOR, selector)
+        if key == "admin_leaderboard_scorecard":
+            self.find(By.CSS_SELECTOR, f"{selector} .review-question", timeout=25)
+        else:
+            self.find(By.CSS_SELECTOR, f"{selector} .result-panel", timeout=15)
+        time.sleep(0.4)
+        self.driver.execute_script(
+            "window.scrollTo({top: 0, left: 0, behavior: 'instant'});"
+        )
+        time.sleep(0.2)
+
+        metrics = self.driver.execute_script(
+            """
+            const modal = document.querySelector(arguments[0]);
+            const captureWidth = arguments[1];
+            if (!modal) return null;
+            const overlay = modal.closest('.scorecard-overlay');
+            const prev = {
+              modalMaxHeight: modal.style.maxHeight,
+              modalOverflowY: modal.style.overflowY,
+              modalWidth: modal.style.width,
+              overlayPosition: overlay ? overlay.style.position : '',
+              overlayDisplay: overlay ? overlay.style.display : '',
+              overlayPadding: overlay ? overlay.style.padding : ''
+            };
+            modal.style.maxHeight = 'none';
+            modal.style.overflowY = 'visible';
+            if (captureWidth) {
+              modal.style.width = captureWidth + 'px';
+            }
+            if (overlay) {
+              overlay.style.position = 'static';
+              overlay.style.display = 'block';
+              overlay.style.padding = '1rem';
+            }
+            const rect = modal.getBoundingClientRect();
+            return {
+              prev,
+              rect: {
+                x: rect.left + window.scrollX,
+                y: rect.top + window.scrollY,
+                width: rect.width,
+                height: rect.height
+              }
+            };
+            """,
+            selector,
+            capture_width,
+        )
+        if not metrics:
+            raise RuntimeError(f"Modal not found for full capture: {selector}")
+
+        rect = metrics["rect"]
+        try:
+            result = self.driver.execute_cdp_cmd(
+                "Page.captureScreenshot",
+                {
+                    "format": "png",
+                    "fromSurface": True,
+                    "captureBeyondViewport": True,
+                    "clip": {
+                        "x": float(rect["x"]),
+                        "y": float(rect["y"]),
+                        "width": float(rect["width"]),
+                        "height": float(rect["height"]),
+                        "scale": 1,
+                    },
+                },
+            )
+            path.write_bytes(base64.b64decode(result["data"]))
+        finally:
+            self.driver.execute_script(
+                """
+                const modal = document.querySelector(arguments[0]);
+                const prev = arguments[1];
+                if (modal) {
+                  modal.style.maxHeight = prev.modalMaxHeight;
+                  modal.style.overflowY = prev.modalOverflowY;
+                  modal.style.width = prev.modalWidth;
+                  const overlay = modal.closest('.scorecard-overlay');
+                  if (overlay) {
+                    overlay.style.position = prev.overlayPosition;
+                    overlay.style.display = prev.overlayDisplay;
+                    overlay.style.padding = prev.overlayPadding;
+                  }
+                }
+                """,
+                selector,
+                metrics["prev"],
+            )
+            time.sleep(0.3)
+        self._record_file(key, path, "modal-full")
+
     def alert_shot(self, key: str, url: str, title: str) -> None:
         page = PAGES_BY_KEY[key]
         path = SCREENSHOT_ROOT / page["folder"] / page["filename"]
@@ -1815,13 +1937,26 @@ class PrashnoraCapture:
             self.click(scorecard_button)
             self.find(By.CSS_SELECTOR, ".scorecard-modal")
             time.sleep(0.5)
-            self.shot("scorecard")
+            self.shot_modal_full("scorecard")
             self.click(self.find(By.CSS_SELECTOR, ".scorecard-close"))
             time.sleep(0.4)
+            self.capture_already_attempted(player_key, quiz_key)
 
         attempt_id = self.get_attempt_id(player_key)
         self.attempt_ids[player_key] = attempt_id
         self.log(f"{player_key}: attempt saved ({attempt_id}).")
+
+    def capture_already_attempted(self, player_key: str = "rahul", quiz_key: str = "ds") -> None:
+        assert self.driver is not None
+        quiz_id = self.quiz_ids.get(QUIZZES[quiz_key]["slug"])
+        if not quiz_id:
+            raise RuntimeError(f"Quiz id not found for {quiz_key}.")
+        self.navigate(f"/quiz/{quiz_id}")
+        panel = self.find(By.CSS_SELECTOR, ".already-attempted-panel", timeout=30)
+        self.wait_stable()
+        self.scroll_to_element(panel, offset=40)
+        self.shot("already_attempted")
+        self.log(f"{player_key}: captured the already-attempted state for {quiz_key}.")
 
     # ------------------------------------------------------------------ explore / states
 
@@ -2041,7 +2176,7 @@ class PrashnoraCapture:
         except TimeoutException:
             self.log("Leaderboard scorecard opened without a visible answer breakdown.")
         self.wait_stable()
-        self.shot("admin_leaderboard_scorecard")
+        self.shot_modal_full("admin_leaderboard_scorecard", capture_width=1500)
         self.click(self.find(By.CSS_SELECTOR, ".scorecard-close"))
         time.sleep(0.4)
 
@@ -2250,7 +2385,7 @@ class PrashnoraCapture:
             self.capture_player_flow,
             keys=[
                 "explore", "player_dashboard", "quiz_attempt",
-                "quiz_submission", "scorecard", "player_profile",
+                "quiz_submission", "scorecard", "already_attempted", "player_profile",
             ],
         )
 

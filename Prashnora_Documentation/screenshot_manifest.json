@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T21:27:50+05:30",
+  "generated_at": "2026-12-04T22:44:17+05:30",
   "project": "Prashnora",
   "overview": "Quiz creation, publishing, attempts, scoring, review and leaderboard desktop UI.",
   "base_url": "http://localhost:4200",
@@ -7,8 +7,8 @@
   "browser": "Google Chrome (Selenium WebDriver)",
   "window": "maximized (1536x776 viewport)",
   "full_page_max_height": "unlimited",
-  "started_at": "2026-12-04T21:17:47+05:30",
-  "finished_at": "2026-12-04T21:27:08+05:30",
+  "started_at": "2026-12-04T22:29:33+05:30",
+  "finished_at": "2026-12-04T22:32:22+05:30",
   "implemented_routes": [
     {
       "path": "/",
@@ -120,7 +120,7 @@
       "file_size": 882633,
       "format": "PNG",
       "stddev": 48.651,
-      "verified_at": "2026-12-04T21:27:47+05:30",
+      "verified_at": "2026-12-04T22:44:03+05:30",
       "verification": "OK"
     },
     {
@@ -159,7 +159,7 @@
       "file_size": 588744,
       "format": "PNG",
       "stddev": 62.23,
-      "verified_at": "2026-12-04T21:27:47+05:30",
+      "verified_at": "2026-12-04T22:44:04+05:30",
       "verification": "OK"
     },
     {
@@ -199,7 +199,7 @@
       "file_size": 573400,
       "format": "PNG",
       "stddev": 65.831,
-      "verified_at": "2026-12-04T21:27:47+05:30",
+      "verified_at": "2026-12-04T22:44:04+05:30",
       "verification": "OK"
     },
     {
@@ -237,7 +237,7 @@
       "file_size": 1190323,
       "format": "PNG",
       "stddev": 31.345,
-      "verified_at": "2026-12-04T21:27:47+05:30",
+      "verified_at": "2026-12-04T22:44:06+05:30",
       "verification": "OK"
     },
     {
@@ -293,7 +293,7 @@
       "file_size": 454538,
       "format": "PNG",
       "stddev": 23.239,
-      "verified_at": "2026-12-04T21:27:47+05:30",
+      "verified_at": "2026-12-04T22:44:07+05:30",
       "verification": "OK"
     },
     {
@@ -339,7 +339,7 @@
       "file_size": 722694,
       "format": "PNG",
       "stddev": 22.425,
-      "verified_at": "2026-12-04T21:27:48+05:30",
+      "verified_at": "2026-12-04T22:44:08+05:30",
       "verification": "OK"
     },
     {
@@ -379,7 +379,7 @@
       "file_size": 645699,
       "format": "PNG",
       "stddev": 24.012,
-      "verified_at": "2026-12-04T21:27:48+05:30",
+      "verified_at": "2026-12-04T22:44:09+05:30",
       "verification": "OK"
     },
     {
@@ -418,7 +418,7 @@
       "file_size": 599816,
       "format": "PNG",
       "stddev": 28.074,
-      "verified_at": "2026-12-04T21:27:48+05:30",
+      "verified_at": "2026-12-04T22:44:10+05:30",
       "verification": "OK"
     },
     {
@@ -441,21 +441,21 @@
         "Compact answer review"
       ],
       "filename": "09_admin_leaderboard_scorecard.png",
-      "description": "Leaderboard scorecard modal opened with View Answers, showing the player's answers.",
+      "description": "Leaderboard scorecard modal opened with View Answers, showing the full player answer review.",
       "full_page": false,
       "status": "CAPTURED",
       "file": "screenshots/admin/09_admin_leaderboard_scorecard.png",
-      "captured_at": "2026-12-04T21:26:34+05:30",
-      "width": 1908,
-      "height": 1843,
-      "capture_mode": "full",
+      "captured_at": "2026-12-04T22:09:13+05:30",
+      "width": 1875,
+      "height": 4571,
+      "capture_mode": "modal-full",
       "url": "http://localhost:4200/admin/leaderboard",
       "page_title": "Prashnora — Learn. Play. Master.",
       "verified": true,
-      "file_size": 569203,
+      "file_size": 805186,
       "format": "PNG",
-      "stddev": 60.119,
-      "verified_at": "2026-12-04T21:27:49+05:30",
+      "stddev": 21.633,
+      "verified_at": "2026-12-04T22:44:11+05:30",
       "verification": "OK"
     },
     {
@@ -491,7 +491,7 @@
       "file_size": 365147,
       "format": "PNG",
       "stddev": 21.614,
-      "verified_at": "2026-12-04T21:27:49+05:30",
+      "verified_at": "2026-12-04T22:44:12+05:30",
       "verification": "OK"
     },
     {
@@ -527,7 +527,7 @@
       "file_size": 345033,
       "format": "PNG",
       "stddev": 21.83,
-      "verified_at": "2026-12-04T21:27:49+05:30",
+      "verified_at": "2026-12-04T22:44:12+05:30",
       "verification": "OK"
     },
     {
@@ -563,7 +563,7 @@
       "file_size": 342985,
       "format": "PNG",
       "stddev": 22.899,
-      "verified_at": "2026-12-04T21:27:49+05:30",
+      "verified_at": "2026-12-04T22:44:13+05:30",
       "verification": "OK"
     },
     {
@@ -606,7 +606,7 @@
       "file_size": 529806,
       "format": "PNG",
       "stddev": 34.827,
-      "verified_at": "2026-12-04T21:27:49+05:30",
+      "verified_at": "2026-12-04T22:44:13+05:30",
       "verification": "OK"
     },
     {
@@ -666,7 +666,7 @@
       "file_size": 901118,
       "format": "PNG",
       "stddev": 34.853,
-      "verified_at": "2026-12-04T21:27:49+05:30",
+      "verified_at": "2026-12-04T22:44:14+05:30",
       "verification": "OK"
     },
     {
@@ -708,7 +708,7 @@
       "file_size": 430233,
       "format": "PNG",
       "stddev": 31.009,
-      "verified_at": "2026-12-04T21:27:49+05:30",
+      "verified_at": "2026-12-04T22:44:14+05:30",
       "verification": "OK"
     },
     {
@@ -744,7 +744,7 @@
       "file_size": 423288,
       "format": "PNG",
       "stddev": 63.287,
-      "verified_at": "2026-12-04T21:27:49+05:30",
+      "verified_at": "2026-12-04T22:44:15+05:30",
       "verification": "OK"
     },
     {
@@ -766,21 +766,21 @@
         "Scorecard modal"
       ],
       "filename": "17_scorecard.png",
-      "description": "Detailed scorecard modal with per-question status and marks.",
+      "description": "Saved-result scorecard modal with marks, correct/wrong/skipped counts and timing.",
       "full_page": false,
       "status": "CAPTURED",
       "file": "screenshots/player/17_scorecard.png",
-      "captured_at": "2026-12-04T21:21:41+05:30",
-      "width": 1908,
-      "height": 1355,
-      "capture_mode": "full",
+      "captured_at": "2026-12-04T22:14:16+05:30",
+      "width": 1100,
+      "height": 1155,
+      "capture_mode": "modal-full",
       "url": "http://localhost:4200/quiz/6b12e11fa9d3184b222983e0",
       "page_title": "Prashnora — Learn. Play. Master.",
       "verified": true,
-      "file_size": 326317,
+      "file_size": 194129,
       "format": "PNG",
-      "stddev": 63.937,
-      "verified_at": "2026-12-04T21:27:49+05:30",
+      "stddev": 26.184,
+      "verified_at": "2026-12-04T22:44:15+05:30",
       "verification": "OK"
     },
     {
@@ -817,7 +817,7 @@
       "file_size": 510808,
       "format": "PNG",
       "stddev": 24.266,
-      "verified_at": "2026-12-04T21:27:50+05:30",
+      "verified_at": "2026-12-04T22:44:16+05:30",
       "verification": "OK"
     },
     {
@@ -854,15 +854,53 @@
       "file_size": 580137,
       "format": "PNG",
       "stddev": 21.801,
-      "verified_at": "2026-12-04T21:27:50+05:30",
+      "verified_at": "2026-12-04T22:44:16+05:30",
+      "verification": "OK"
+    },
+    {
+      "key": "already_attempted",
+      "name": "Quiz Already Attempted Page",
+      "route": "/quiz/:id",
+      "category": "Player Pages",
+      "folder": "player",
+      "role": "player",
+      "auth_required": true,
+      "navigation_path": "Explore → Data Structures quiz (already attempted)",
+      "test_data": "Rahul DS attempt",
+      "form_fields": [],
+      "actions": [
+        "Open the quiz again",
+        "See the single-attempt restriction",
+        "Open scorecard or answer review"
+      ],
+      "modals_states": [
+        "Already-attempted panel",
+        "Attempted-quiz actions"
+      ],
+      "filename": "20_already_attempted.png",
+      "description": "Already-attempted state shown when Rahul reopens a quiz he has already submitted.",
+      "full_page": false,
+      "status": "CAPTURED",
+      "file": "screenshots/player/20_already_attempted.png",
+      "captured_at": "2026-12-04T22:32:15+05:30",
+      "width": 1920,
+      "height": 970,
+      "capture_mode": "full",
+      "url": "http://localhost:4200/quiz/6b12e11fa9d3184b222983e0",
+      "page_title": "Prashnora — Learn. Play. Master.",
+      "verified": true,
+      "file_size": 193224,
+      "format": "PNG",
+      "stddev": 19.14,
+      "verified_at": "2026-12-04T22:44:17+05:30",
       "verification": "OK"
     }
   ],
   "summary": {
-    "registered_page_states": 20,
-    "screenshot_files_expected": 19,
-    "captured": 19,
-    "verified": 19,
+    "registered_page_states": 21,
+    "screenshot_files_expected": 20,
+    "captured": 20,
+    "verified": 20,
     "failed": 0,
     "blocked_authentication": 0,
     "blocked_human_verification": 0,
@@ -873,5 +911,5 @@
   },
   "capture_log": "capture_log.txt",
   "docx": "Prashnora_Documentation.docx",
-  "verified_at": "2026-12-04T21:27:50+05:30"
+  "verified_at": "2026-12-04T22:44:17+05:30"
 }
