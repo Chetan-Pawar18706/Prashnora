@@ -7,9 +7,11 @@
 | Project | Prashnora — Quiz and Assessment Platform |
 | Repository folder | `prashnora` |
 | Remote | `QuizForge-Latest` |
-| Document version | 3.0 — Source-audited clean edition |
-| Prepared on | 25 November 2026 |
-| Status | Source-audited revision; no runtime/build/test evidence is bundled in the repository |
+| Document file | `documentationdetailed.md` |
+| Document version | 4.0 — Full source-audited edition |
+| Prepared on | 4 December 2026 |
+| Last source audit | 4 December 2026 |
+| Status | Source-audited against the current backend/frontend; no runtime/build/test evidence is bundled in the repository |
 | Scope | Frontend, backend, database, design, verification checklists, conclusion, references |
 | Intended audience | Admin, academic evaluator, developer, maintainer |
 | Frontend | Angular 18, TypeScript 5.4, RxJS 7.8, standalone components |
@@ -19,10 +21,30 @@
 | Frontend dev URL | `http://localhost:4200` |
 | API base URL | `http://localhost:5000/api` — hardcoded in `frontend/src/app/core/config/api.ts` |
 | Database name | `prashnora` |
+| Frontend routes | 12 functional routes plus a wildcard redirect; all page components are eagerly imported |
+| API endpoints | 19 HTTP endpoints under `/api` |
+| Collections | 3: `users`, `quizzes`, `attempts` |
 
 ## Accuracy Note
 
-This document was rewritten after auditing the actual source code. Only the implemented runtime roles, features, APIs, schemas, and screens are described as implemented. Where the supplied academic index names structures that do not exist in the application, they are explicitly marked **conceptual / index-only** and are not presented as project features.
+This document was rewritten after a full source audit on 4 December 2026. Only the implemented runtime roles, features, APIs, schemas, and screens are described as implemented. Where the supplied academic index names structures that do not exist in the application, they are explicitly marked **conceptual / index-only** and are not presented as project features. The audit covered `backend/src`, `frontend/src`, both dependency manifests, the route table, the schema definitions, and the existing project documentation.
+
+## Current System Snapshot
+
+| Area | Verified implementation |
+| --- | --- |
+| Runtime roles | Exactly 2: `admin` and `player`. Registration always creates `player`. |
+| Frontend routes | 12 functional Angular routes plus a `**` redirect to `/`; all page components are eagerly imported. |
+| API endpoints | 19 HTTP endpoints under `/api` (health, auth, quizzes, attempts). |
+| Collections | 3: `users`, `quizzes`, `attempts`. Questions/options are embedded in quizzes; answers/snapshots are embedded in attempts. |
+| Authentication | JWT bearer token with 7-day expiry; bcrypt cost 10 for passwords and cost 12 for per-quiz answer-key secrets. |
+| Attempt policy | One attempt per user/quiz, enforced by a backend pre-check and a unique compound index. |
+| Answer review | Gated per quiz: correct answers, correctness, marks, and explanations are omitted until an admin unlocks that quiz's answer key. |
+| Admin visibility | Overview metrics, latest 50 attempts, client-side filters, attempt review, leaderboard, and a leaderboard scorecard with full answers. |
+| Rate limiting | In-memory, login/register only: 30 requests per 10 minutes per IP, `429` with `Retry-After`. |
+| Request limit | 6 MB JSON body, raised to support base64 question images. |
+| Screenshot assets | Not included in the repository; the recommended full coverage inventory is in section 7.1. |
+| Automated tests / CI | Not present. |
 
 ## Runtime Roles
 
@@ -229,7 +251,9 @@ Registration always creates `player`. Role cannot be chosen during registration.
 - Registration creates `player` and enforces 6–72 byte passwords.
 - Passwords are hashed with bcryptjs cost 10 in a Mongoose pre-save hook.
 - Login returns a JWT signed with `JWT_SECRET`; the token expires in 7 days.
-- Login and register are rate limited in memory to 30 requests per 10 minutes per IP.
+- Login and register are rate limited in memory to 30 requests per 10 minutes per IP. The limiter is scoped to those two routes only and uses `trust proxy=1` for client IP resolution behind a proxy.
+- CORS allows one configured origin (`CLIENT_URL`, default `http://localhost:4200`); `x-powered-by` is disabled and JSON bodies are limited to 6 MB for base64 question images.
+- Security headers set `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and a restrictive `Permissions-Policy`.
 - Invalid or expired tokens clear the session and redirect to login.
 - A 401 from `/answer-key/unlock` is deliberately excluded from session clearing so the admin sees the wrong-secret error.
 - Stored user objects are validated before use; sessions use only `prashnora_token` and `prashnora_user`. Pre-rebrand sessions are not migrated, so users sign in again once after the update.
@@ -273,6 +297,8 @@ Registration always creates `player`. Role cannot be chosen during registration.
 - Logout from a quiz page waits for the flush with an 8-second fallback; `beforeunload` only warns and does not flush asynchronously.
 - If an exit/logout submit fails, navigation still proceeds; the submit error is not a blocking guard.
 - Timer and elapsed time are client-reported; backend clamps elapsed seconds to quiz duration.
+- Reopening a submitted quiz shows the **Quiz Already Attempted** panel instead of the exam. The panel blocks retakes and offers **Scorecard** when the answer key is locked, or **View Answer** when it is unlocked, plus **Return to Dashboard**.
+- The already-attempted state is reached from Explore, the player dashboard, or a direct `/quiz/:id` visit. The same attempt remains available from dashboard/profile history.
 
 #### 1.3.6 One-Attempt Enforcement
 
@@ -286,9 +312,14 @@ Registration always creates `player`. Role cannot be chosen during registration.
 - Correct answer: award `points`.
 - Wrong answer: deduct `negativePoints`.
 - Skipped answer: zero.
+- Per-question rule: `pointsAwarded = isCorrect ? points : attempted ? -negativePoints : 0`.
+- `score = Σ pointsAwarded`; `maxScore = Σ question.points`.
+- `percentage = maxScore === 0 ? 0 : round2((score / maxScore) * 100)`.
+- `accuracy = attemptedCount === 0 ? 0 : round2((correctCount / attemptedCount) * 100)`.
+- `attemptedCount = correctCount + wrongCount`; skipped questions are counted in `skippedCount` but are not stored as answer rows.
+- `timeTakenSeconds` is clamped to `[0, durationInMinutes * 60]`; invalid or missing time becomes `0`.
 - The final score is the raw sum of awarded marks; negative totals are possible.
 - `maxScore`, `percentage`, `accuracy`, marks from correct answers, and negative marks lost are stored or derived.
-- Counts stored: correct, wrong, and skipped.
 
 #### 1.3.8 Answer-Key Gating
 
@@ -326,6 +357,8 @@ Registration always creates `player`. Role cannot be chosen during registration.
 - Leaderboard filters by text, quiz, category, level, duration, question count, marks, and result type; sorting follows rank, percentage, and submission time.
 - Podium uses the top three by overall rank; badges mark **You**, **Winner**, **Best Player**, and per-quiz rank.
 - Overall rank order is percentage → score → faster time → earlier submission; per-quiz rank is grouped by quiz key. Ranks are sequential integers with no shared ranks; missing time is ranked last.
+- `GET /api/attempts/admin/leaderboard` returns ranked attempts across all users and quizzes; the dashboard's recent-attempt list is separately capped at 50 rows.
+- The leaderboard **View Answers** action opens the shared scorecard with the full per-question review and is available only when that quiz's answer key is unlocked.
 - Single-attempt delete has a dashboard control. Per-user and per-quiz delete APIs exist but have no UI control.
 
 #### 1.3.12 Theme, Branding, and Toasts
@@ -387,9 +420,11 @@ flowchart TD
     AD --> AD7[Leaderboard]
 
     PD --> PD1[Recommended / Explore Quiz]
-    PD1 --> PD2[Timed Quiz Player]
+    PD1 --> PD1A{Already attempted?}
+    PD1A -- No --> PD2[Timed Quiz Player]
+    PD1A -- Yes --> PD4[Result + Scorecard]
     PD2 --> PD3[Submit / Auto-submit]
-    PD3 --> PD4[Result + Scorecard]
+    PD3 --> PD4
     PD4 --> PD5[Own History]
     AD5 -->|Unlocked quiz| PD5
 
@@ -413,6 +448,7 @@ flowchart TD
 | 6 | Admin | Publishes quiz | `isPublished` updated; players can see it. |
 | 7 | Player | Opens quiz | Published quiz fetched without correct answers. |
 | 8 | Player | Answers and submits | Backend validates, scores, snapshots, and inserts attempt. |
+| 8a | Player | Reopens an attempted quiz | Already-attempted panel appears; retake blocked; scorecard or gated answer review offered. |
 | 9 | Frontend | Receives result | Result screen and scorecard rendered. |
 | 10 | Admin | Unlocks answer key | Secret compared; unlock flag set. |
 | 11 | Player | Opens review | Correct answers shown only if that quiz is unlocked. |
@@ -428,6 +464,10 @@ stateDiagram-v2
     InProgress --> Submitted: timer expiry auto-submit
     InProgress --> Submitted: exit or logout flush
     Submitted --> ResultShown
+    Submitted --> AlreadyAttempted: reopen quiz
+    AlreadyAttempted --> ResultShown: open scorecard
+    AlreadyAttempted --> ReviewLocked: answer key locked
+    AlreadyAttempted --> ReviewUnlocked: answer key unlocked
     ResultShown --> ReviewLocked: answer key locked
     ResultShown --> ReviewUnlocked: answer key unlocked
     ReviewLocked --> ReviewUnlocked: admin unlocks
@@ -484,6 +524,8 @@ stateDiagram-v2
 | AC-7 | Snapshot preserves historical question content. | Review after quiz edit. |
 | AC-8 | Frontend build command completes. | Run build command. |
 | AC-9 | Backend starts with valid env and MongoDB. | Run backend. |
+| AC-10 | Reopening an attempted quiz blocks a retake and offers the saved scorecard. | Reopen quiz after submit. |
+| AC-11 | Admin leaderboard exposes full player answers after unlock. | Open View Answers from leaderboard. |
 
 ### 2.3 Advantages
 
@@ -574,9 +616,9 @@ Backend scripts: `dev`, `start`, `seed:admin`. No test script exists.
 | `zone.js` | `^0.14.7` | dependency | Angular change detection. |
 | `@angular/cli` | `^18.0.1` | devDependency | Build and serve tooling. |
 | `@angular-devkit/build-angular` | `^18.0.1` | devDependency | Angular build pipeline. |
-| `@angular/compiler-cli` | `^18.0.1` | devDependency | AOT compilation. |
+| `@angular/compiler-cli` | `^18.0.0` | devDependency | AOT compilation. |
 | `typescript` | `^5.4.5` | devDependency | Type checking. |
-| `@types/node` | present | devDependency | Node typings for tooling. |
+| `@types/node` | `^20.14.9` | devDependency | Node typings for tooling. |
 
 Frontend scripts: `start`, `build`, `watch`. No test script exists.
 
@@ -620,32 +662,75 @@ prashnora/
 │   ├── .env.example
 │   ├── package.json
 │   └── src/
-│       ├── app.js
-│       ├── server.js
+│       ├── app.js                  Express app, CORS, JSON limit, routes, error handlers
+│       ├── server.js               Env validation, MongoDB connection, admin bootstrap
 │       ├── config/
+│       │   ├── db.js
+│       │   └── env.js
 │       ├── middleware/
+│       │   ├── auth.js             optionalAuth, requireAuth, requireRole
+│       │   ├── errorHandler.js
+│       │   ├── rateLimit.js
+│       │   └── securityHeaders.js
 │       ├── models/
+│       │   ├── User.js
+│       │   ├── Quiz.js
+│       │   └── Attempt.js
 │       ├── routes/
+│       │   ├── auth.js
+│       │   ├── quizzes.js
+│       │   └── attempts.js
 │       ├── scripts/
+│       │   └── seedAdmin.js
 │       └── utils/
+│           └── token.js
 ├── frontend/
+│   ├── angular.json
 │   ├── package.json
 │   ├── public/
 │   └── src/
 │       ├── index.html
+│       ├── main.ts
 │       ├── styles.css
 │       └── app/
+│           ├── app.component.ts     Topbar, role-aware nav, theme toggle, logout
+│           ├── app.config.ts
+│           ├── app.routes.ts        12 functional routes + wildcard redirect
 │           ├── core/
-│           │   ├── config/
+│           │   ├── config/api.ts
 │           │   ├── guards/
-│           │   ├── interceptors/
+│           │   │   ├── auth.guard.ts
+│           │   │   ├── admin.guard.ts
+│           │   │   └── quiz-exit.guard.ts
+│           │   ├── interceptors/auth.interceptor.ts
 │           │   ├── models/
+│           │   │   ├── auth.model.ts
+│           │   │   └── quiz.model.ts
 │           │   └── services/
+│           │       ├── auth.service.ts
+│           │       ├── quiz.service.ts
+│           │       ├── theme.service.ts
+│           │       └── toast.service.ts
 │           ├── pages/
+│           │   ├── home-page/
+│           │   ├── auth-page/
+│           │   ├── dashboard-page/
+│           │   ├── explore-page/
+│           │   ├── profile-page/
+│           │   ├── quiz-play-page/
+│           │   ├── quiz-editor-page/
+│           │   ├── attempt-review-page/
+│           │   ├── admin-attempt-review-page/
+│           │   └── admin-leaderboard-page/
 │           └── shared/
+│               ├── grading.ts
+│               ├── attempt-review/
+│               ├── attempt-scorecard/
+│               ├── brand-logo/
+│               └── toast-host/
 ├── README.md
 ├── DOCUMENTATION.md
-└── documentionddetailed.md
+└── documentationdetailed.md
 ```
 
 ### 3.3 System Modules
@@ -660,7 +745,7 @@ prashnora/
 | Publish toggle | Quiz card | `PATCH /api/quizzes/:id`. |
 | Edit quiz | Quiz editor | `PATCH /api/quizzes/:id`. |
 | Delete quiz | Quiz card | `DELETE /api/quizzes/:id`. |
-| Unlock/lock answers | Quiz card | `POST /api/quizzes/:id/answer-key/unlock|lock`. |
+| Unlock/lock answers | Quiz card | `POST /api/quizzes/:id/answer-key/unlock` or `.../lock`. |
 | Recent attempts | Dashboard activity panel | `GET /api/attempts/admin/overview`. |
 | Filter attempts | Dashboard activity filter | Client-side filters by player name, quiz title, category, level, date. |
 | Review attempt | `/admin/attempts/:id/review` | `GET /api/attempts/:id/review`. |
@@ -735,6 +820,34 @@ Base path: `/api`. Auth is required except for health, register, login, and publ
 | `DELETE` | `/api/attempts/:id` | Admin | Deletes one attempt. |
 
 Unknown routes return 404. Validation/Cast errors return 400, duplicate keys 409, oversized bodies 413, and unauthorised/forbidden requests 401/403.
+
+#### 3.3.6 API Contracts and Validation
+
+| Endpoint | Request body / parameters | Success response |
+| --- | --- | --- |
+| `POST /api/auth/register` | `{name, email, password}` | `201 {token, user:{id, name, email, role}}` |
+| `POST /api/auth/login` | `{email, password}` | `200 {token, user:{id, name, email, role}}` |
+| `GET /api/auth/me` | Bearer token | `200 {user}` without the password |
+| `GET /api/quizzes?scope=all` | Bearer token optional | `200 {quizzes:[...]}`; admin-only `scope=all` includes drafts |
+| `POST /api/quizzes` | Quiz metadata, questions, `answerKeySecret` | `201 {quiz}` in admin-safe form |
+| `PATCH /api/quizzes/:id` | Partial quiz fields; optional `answerKeySecret` | `200 {quiz}`; secret/question changes re-lock answers |
+| `POST /api/attempts/:quizId/submit` | `{answers:[{questionId, selectedOptionId or null}], timeTakenSeconds}` | `201 {attempt:{id, score, maxScore, percentage, correctCount, wrongCount, skippedCount, totalQuestions, attemptedCount, accuracy, marksFromCorrect, negativeMarksLost, timeTakenSeconds, submittedAt}}` |
+| `GET /api/attempts/me/history` | Bearer token | `200 {attempts:[...]}` with quiz unlock state and snapshot-derived totals |
+| `GET /api/attempts/admin/overview` | Bearer token, admin | `200 {metrics:{totalAttempts, totalQuizzes}, recentAttempts:[...latest 50...]}` |
+| `GET /api/attempts/admin/leaderboard` | Bearer token, admin | `200 {attempts:[...]}` with rank, winner, and best-player metadata |
+| `GET /api/attempts/:id/review` | Bearer token, owner or admin | `200 {attempt, quiz, player, viewerIsAdmin, answerKeyUnlocked, questions:[...]}` |
+| `DELETE /api/attempts/:id` | Bearer token, admin | `200 {message:'Attempt deleted successfully.'}` |
+| `DELETE /api/attempts/user/:userId` | Bearer token, admin | `200 {message, deletedCount}`; backend-only, no dashboard button |
+| `DELETE /api/attempts/quiz/:quizId` | Bearer token, admin | `200 {message, deletedCount}`; backend-only, no dashboard button |
+
+Validation and response rules verified in source:
+
+- Quiz secret: trimmed, at least 12 characters, at most 72 UTF-8 bytes. A blank secret on edit keeps the existing hash.
+- Question: non-empty text, exactly four non-empty options, exactly one correct option, points `>= 1`, negative points `>= 0` and `<= points`.
+- Image: blank, an `http(s)` URL up to 2048 characters, or a base64 data URL for PNG/JPG/GIF/WebP up to 4.5 million characters.
+- Submit: rejects unknown questions, duplicate question ids, and options that do not belong to the question. A second attempt returns `403`; a duplicate-key race also returns `403`.
+- Review: returns `403` for a non-owner/non-admin, `404` when the attempt or quiz cannot be resolved, and omits correct answers/explanations while the key is locked.
+- Error handler: validation/cast errors `400`, missing/invalid token `401`, forbidden `403`, missing resources `404`, duplicate slug/email `409`, oversized JSON `413`, rate limit `429`, and default `500`.
 
 ---
 
@@ -1130,6 +1243,8 @@ The academic table names from the original index are not implemented and are del
 | `isCorrect` | Boolean | Yes | Evaluation result. |
 | `pointsAwarded` | Number | Yes | Positive or negative marks. |
 
+Only answered questions are stored in `answers`. Skipped questions are counted in `skippedCount` and represented in the frozen `questions` snapshot, but no answer row is created for them.
+
 **Embedded SnapshotQuestion**
 
 | Field | Type | Required | Default | Notes |
@@ -1164,39 +1279,46 @@ The academic table names from the original index are not implemented and are del
 
 ### 7.1 Screenshots
 
-No screenshot image files are included in the repository. The following is a capture plan, not evidence. Do not insert image links until the files exist.
+No screenshot image files are currently included in the repository. The inventory below is the recommended full coverage for an automated Selenium capture; it is a plan, not evidence. Theme variants and responsive layouts are design checks and are not counted as separate screenshot entries.
 
-#### 7.1.1 Planned Screenshot Inventory
+#### 7.1.1 Recommended Screenshot Inventory
 
-| ID | Screen | Suggested file | What to capture |
-| --- | --- | --- | --- |
-| SS-01 | Landing page | `01-landing.png` | Brand, hero, CTA, feature cards. |
-| SS-02 | Login | `02-login.png` | Auth form and masked password field. |
-| SS-03 | Register | `03-register.png` | Registration form. |
-| SS-04 | Admin dashboard | `04-admin-dashboard.png` | Quiz Library, Recent Attempts, Control Panel. |
-| SS-05 | Admin attempt row | `05-admin-attempt-row.png` | Title, player, stacked actions, badges, date. |
-| SS-06 | Player dashboard | `06-player-dashboard.png` | Recommended, quiz list, history. |
-| SS-07 | Quiz editor | `07-quiz-editor.png` | Question builder and secret field. |
-| SS-08 | Quiz player | `08-quiz-player.png` | Timer, progress, palette, options. |
-| SS-09 | Result screen | `09-result.png` | Score ring and breakdown. |
-| SS-10 | Scorecard | `10-scorecard.png` | Centered modal and close button. |
-| SS-11 | Answer review | `11-answer-review.png` | Unlocked answers and explanation. |
-| SS-12 | Leaderboard | `12-leaderboard.png` | Podium and rank table. |
-| SS-13 | Profile | `13-profile.png` | Stats, achievements, history. |
-| SS-14 | Explore | `14-explore.png` | Published quiz cards and filters. |
-| SS-15 | Light theme | `15-light-theme.png` | Toggle result. |
-| SS-16 | Responsive | `16-responsive.png` | Single-column layout. |
+| ID | Section | Screen / state | Suggested file | What to capture |
+| --- | --- | --- | --- | --- |
+| SS-01 | Public | Home / landing | `01_home.png` | Brand, hero, role-aware CTA, feature cards, published-quiz count. |
+| SS-02 | Public | Registration | `02_register.png` | Registration form and masked password field. |
+| SS-03 | Public | Login | `03_login.png` | Login form and masked password field. |
+| SS-04 | Admin | Admin dashboard | `04_admin_dashboard.png` | Metrics, quiz library, recent attempts, control panel. |
+| SS-05 | Admin | Quiz create | `05_quiz_create.png` | Create form, question builder, image and secret fields. |
+| SS-06 | Admin | Quiz edit | `06_quiz_edit.png` | Edit form with existing quiz data and secret status. |
+| SS-07 | Admin | Admin attempt review | `07_admin_attempt_review.png` | Admin-only review with player identity and answer details. |
+| SS-08 | Admin | Admin leaderboard | `08_leaderboard.png` | Podium, filters, full ranking table. |
+| SS-09 | Admin | Leaderboard scorecard with answers | `09_admin_leaderboard_scorecard.png` | Full scorecard modal with per-question answers and explanations. |
+| SS-10 | Admin | Delete attempt confirmation | `10_delete_attempt_confirmation.png` | Native confirmation for deleting one attempt. |
+| SS-11 | Admin | Lock answers confirmation | `11_lock_answers_confirmation.png` | Native confirmation for locking an unlocked answer key. |
+| SS-12 | Admin | Delete quiz confirmation | `12_delete_quiz_confirmation.png` | Native confirmation warning that quiz attempts are deleted too. |
+| SS-13 | Player | Explore quizzes | `13_explore.png` | Published catalog, filters, attempted badges. |
+| SS-14 | Player | Player dashboard | `14_player_dashboard.png` | Recommended quiz, available quizzes, attempt history. |
+| SS-15 | Player | Quiz attempt | `15_quiz_attempt.png` | Timer, progress, palette, question, options, controls. |
+| SS-16 | Player | Quiz submission confirmation | `16_quiz_submission.png` | Submission modal with answered/remaining counts. |
+| SS-17 | Player | Attempt scorecard | `17_scorecard.png` | Complete scorecard modal with marks, counts, timing, distribution. |
+| SS-18 | Player | Player profile | `18_player_profile.png` | Profile hero, statistics, achievements, history. |
+| SS-19 | Player | Player answer review | `19_answer_review.png` | Unlocked answers, correct-answer badges, explanations. |
+| SS-20 | Player | Quiz already attempted | `20_already_attempted.png` | Already-attempted panel with scorecard/answer action and return link. |
+
+The registry total is 21 entries: 20 screenshot entries plus one `NOT IMPLEMENTED` quiz-details entry. The application has no separate quiz-details route; `/quiz/:id` is the attempt/play page, and the already-attempted state is captured in `20_already_attempted.png`.
 
 #### 7.1.2 Capture Checklist
 
-1. Start backend and frontend.
-2. Use test accounts only.
-3. Set the desired theme explicitly.
-4. Use a 1440×900 viewport for desktop captures.
-5. Hide browser extensions and console overlays.
-6. Never capture real secrets or credentials.
-7. Capture full page where useful.
-8. Store files under `docs/screenshots/` with exact names.
+1. Start MongoDB, backend, and frontend before the run.
+2. Use dedicated test accounts and test quizzes only.
+3. Capture admin screens while logged in as the admin, and player screens as a single documented demo player.
+4. Use a desktop viewport; do not cap full-page height. Capture pages from the top with CDP full-page mode.
+5. Capture scorecard modals as complete modal elements, not as page composites that cut off internally scrolled answers.
+6. Capture native confirmation dialogs from the browser content area only; do not include the address bar, taskbar, extensions, or DevTools.
+7. Mask passwords, answer-key secrets, and any other credentials before capture. Never put real secrets in a screenshot or log.
+8. Store files under `docs/screenshots/` (or the documented automation output folder) using the exact names above.
+9. Run a verification pass that checks each PNG for dimensions, capture mode, and real status (`CAPTURED`, `NOT IMPLEMENTED`, `BLOCKED`, `FAILED`, `NOT YET CAPTURED`).
 
 #### 7.1.3 Wireframe — Admin Dashboard
 
@@ -1322,6 +1444,7 @@ Status legend:
 | TC-A08 | Use expired token | Session cleared, login redirect | Manual checklist |
 | TC-A09 | Exceed 30 auth requests in 10 minutes | 429 | Implemented |
 | TC-A10 | Password field on auth page | Masked; no visibility toggle | Implemented |
+| TC-A11 | Call `/api/auth/me` with a token | Sanitized current user returned; no password | Implemented |
 
 #### 8.2.2 Quiz Creation
 
@@ -1382,6 +1505,10 @@ Status legend:
 | TC-T16 | Edit quiz after attempt | Snapshot review stable | Manual checklist |
 | TC-T17 | Legacy attempt without time | Empty/fallback time display | Implemented |
 | TC-T18 | Review after unlock changes | Check again reloads gated data | Implemented |
+| TC-T19 | Reopen an already-attempted quiz | Already-attempted panel shown; retake blocked | Implemented |
+| TC-T20 | Open scorecard from history while locked | Scorecard shown without correct answers | Implemented |
+| TC-T21 | Open View Answer after admin unlock | Full per-question review with explanations | Implemented |
+| TC-T22 | Open leaderboard scorecard with answers | Full admin-visible answer review | Implemented |
 
 #### 8.2.5 Admin Dashboard
 
@@ -1399,6 +1526,8 @@ Status legend:
 | TC-D10 | Delete attempt | Row removed | Implemented |
 | TC-D11 | Open leaderboard | Ranks displayed | Implemented |
 | TC-D12 | Delete attempts by user/quiz | API works; no dashboard button | Implemented API |
+| TC-D13 | Leaderboard → View Answers | Full scorecard with answers when unlocked | Implemented |
+| TC-D14 | Delete/lock/delete-quiz confirmations | Native confirmation appears and cancel/confirm work | Implemented |
 
 #### 8.2.6 UI/UX
 
@@ -1420,6 +1549,9 @@ Status legend:
 | TC-U14 | Hover/click question image | Full-screen preview opens | Implemented |
 | TC-U15 | Admin publish/unlock action | Toast appears with success/error | Implemented |
 | TC-U16 | Editor completion bar | Updates as basics/questions complete | Implemented |
+| TC-U17 | Upload wrong image type or image over 3 MB | Editor rejects with a clear validation message | Implemented |
+| TC-U18 | Close scorecard via X, footer, backdrop, Escape | Modal closes without submitting | Implemented |
+| TC-U19 | Reopen quiz after submission | Already-attempted panel replaces the exam | Implemented |
 
 #### 8.2.7 Security
 
@@ -1433,6 +1565,9 @@ Status legend:
 | TC-S06 | CORS wrong origin | Browser blocks response; direct clients are not rejected | Implemented |
 | TC-S07 | Large JSON body over 6 MB | 413 | Implemented |
 | TC-S08 | XSS-like quiz text | Rendered as text | Manual checklist |
+| TC-S09 | 31st login/register request in 10 minutes | 429 with `Retry-After` | Implemented |
+| TC-S10 | Inspect review response headers | `Cache-Control: no-store` and gated answer fields | Implemented |
+| TC-S11 | Invalid token on public quiz route | `optionalAuth` ignores it; public data still loads | Implemented |
 
 #### 8.2.8 Build and Environment
 
@@ -1467,16 +1602,17 @@ These entries describe fixes visible in source. They are not backed by bundled s
 
 | Item | Repository state |
 | --- | --- |
+| Source audit | Completed on 4 December 2026 against the current backend/frontend. |
 | Automated unit tests | Not configured. |
 | Automated API tests | Not configured. |
 | Smoke scripts | No project smoke scripts are checked in. |
-| Screenshot assets | Not included; capture plan only. |
+| Screenshot assets | Not included; 20-screenshot recommended inventory in section 7.1 (plus 1 not-implemented entry). |
 | CI configuration | Not included. |
 | Build command | Available as `npm --prefix frontend run build`. |
 | Backend syntax check | `node --check` available; no bundled log. |
 | Health route | Implemented. |
 | Security headers | Implemented. |
-| Rate limiting | Implemented in memory on login/register. |
+| Rate limiting | Implemented in memory on login/register only. |
 
 No pass percentages, response-time numbers, coverage numbers, or “all tests passed” claims are made in this document.
 
@@ -1491,7 +1627,7 @@ No pass percentages, response-time numbers, coverage numbers, or “all tests pa
 | Area | Implementation |
 | --- | --- |
 | Shell | Topbar, role-aware nav, theme toggle, toast host, router outlet. |
-| Routing | 12 functional routes plus wildcard redirect, with auth/admin/exit guards. |
+| Routing | 12 functional routes plus wildcard redirect, all eagerly imported, with auth/admin/exit guards. |
 | State | Angular signals for quizzes, attempts, filters, auth, theme, scorecard. |
 | Services | Auth, Quiz, Theme, Toast. |
 | Pages | Home, auth, dashboard, explore, profile, quiz play, editor, review pages, leaderboard. |
@@ -1539,6 +1675,29 @@ progressPercent = total === 0
   ? 0
   : Math.round(((currentIndex + 1) / total) * 100);
 ```
+
+**Scoring**
+
+1. Iterate the quiz questions, not the submitted answer array.
+2. Add each question's `points` to `maxScore`.
+3. Resolve the selected option and the single correct option.
+4. Award `points` for correct, deduct `negativePoints` for attempted/wrong, and award `0` for skipped.
+5. Sum awarded marks, count correct/wrong/skipped, and round percentage/accuracy to two decimals.
+
+**Leaderboard ranking**
+
+1. Build one row per attempt with player, quiz, percentage, score, time, and submission date.
+2. Sort overall by percentage descending, score descending, time ascending, then earlier submission.
+3. Group rows by quiz for per-quiz ranks.
+4. Assign sequential integer ranks with no shared ranks; attempts without a time sort last within their tie group.
+5. Mark the overall top player as winner and the best row per quiz as best player.
+
+**Already-attempted gate**
+
+1. Quiz play loads the quiz and the current player's history in parallel.
+2. If a matching attempt exists, render the already-attempted panel instead of the exam.
+3. Show **View Answer** only when the quiz answer key is unlocked; otherwise show **Scorecard**.
+4. Opening either action uses the shared scorecard/review modal; retake and submit controls are not rendered.
 
 #### 9.1.4 Achievements
 
@@ -1618,7 +1777,7 @@ These are design-level benefits. No measured institutional or business outcomes 
 
 #### UX Checklist
 
-- [ ] Capture the planned screenshots.
+- [ ] Capture the recommended 20-screenshot inventory and the single not-implemented quiz-details entry.
 - [ ] Test on real mobile devices.
 - [ ] Keep progress text and bar synchronized.
 - [ ] Keep scorecard centered.

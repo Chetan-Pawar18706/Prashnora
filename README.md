@@ -171,7 +171,7 @@ after submitting or when revisiting an already-attempted quiz.
   per IP). This is single-process only; use a shared store for multiple instances.
 - Security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
   `Permissions-Policy`) are set without extra dependencies.
-- The API disables `x-powered-by` and accepts JSON bodies up to 1 MB.
+- The API disables `x-powered-by` and accepts JSON bodies up to 6 MB so admins can upload base64 question images.
 
 ## Testing Status
 
