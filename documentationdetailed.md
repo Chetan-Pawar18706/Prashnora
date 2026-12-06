@@ -1430,156 +1430,158 @@ Status legend:
 - **Manual checklist** — should be checked manually; no recorded result.
 - **Not automated** — no automated test currently exists.
 
+Execution evidence: no automated test run, screenshot pass, or manual test log is bundled in the repository. Therefore the **Actual Result** and **Pass/Fail** columns record the current evidence state (`Not run` / `N/A`) rather than claiming execution.
+
 #### 8.2.1 Authentication
 
-| ID | Scenario | Expected | Status |
-| --- | --- | --- | --- |
-| TC-A01 | Register valid user | `player` created | Implemented |
-| TC-A02 | Register duplicate email | 409 duplicate error | Implemented |
-| TC-A03 | Register short password | Validation error | Implemented |
-| TC-A04 | Login valid credentials | JWT returned | Implemented |
-| TC-A05 | Login wrong password | 401 | Implemented |
-| TC-A06 | Call protected route without token | 401 | Implemented |
-| TC-A07 | Call admin route as player | 403 | Implemented |
-| TC-A08 | Use expired token | Session cleared, login redirect | Manual checklist |
-| TC-A09 | Exceed 30 auth requests in 10 minutes | 429 | Implemented |
-| TC-A10 | Password field on auth page | Masked; no visibility toggle | Implemented |
-| TC-A11 | Call `/api/auth/me` with a token | Sanitized current user returned; no password | Implemented |
+| ID | Scenario | Expected | Status | Actual Result | Pass/Fail |
+| --- | --- | --- | --- | --- | --- |
+| TC-A01 | Register valid user | `player` created | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-A02 | Register duplicate email | 409 duplicate error | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-A03 | Register short password | Validation error | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-A04 | Login valid credentials | JWT returned | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-A05 | Login wrong password | 401 | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-A06 | Call protected route without token | 401 | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-A07 | Call admin route as player | 403 | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-A08 | Use expired token | Session cleared, login redirect | Manual checklist | Not executed; no recorded runtime evidence | Not run |
+| TC-A09 | Exceed 30 auth requests in 10 minutes | 429 | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-A10 | Password field on auth page | Masked; no visibility toggle | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-A11 | Call `/api/auth/me` with a token | Sanitized current user returned; no password | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
 
 #### 8.2.2 Quiz Creation
 
-| ID | Scenario | Expected | Status |
-| --- | --- | --- | --- |
-| TC-Q01 | Create valid quiz | Quiz saved | Implemented |
-| TC-Q02 | Create quiz as player | 403 | Implemented |
-| TC-Q03 | Empty title | Validation error | Implemented |
-| TC-Q04 | Duplicate slug | 409 | Implemented |
-| TC-Q05 | Zero questions | Validation error | Implemented |
-| TC-Q06 | Not exactly four options | Validation error | Implemented |
-| TC-Q07 | Zero or multiple correct options | Validation error | Implemented |
-| TC-Q08 | Negative points greater than points | Validation error | Implemented |
-| TC-Q09 | Duration below 1 | Validation error | Implemented |
-| TC-Q10 | Edit quiz | Updated quiz returned | Implemented |
-| TC-Q11 | Publish/unpublish | `isPublished` toggles | Implemented |
-| TC-Q12 | Delete quiz | Quiz and its attempts deleted | Implemented |
-| TC-Q13 | Add valid image URL | Image stored | Implemented |
-| TC-Q14 | Upload allowed base64 image | Image stored | Implemented |
-| TC-Q15 | Upload oversized image | Rejected | Implemented |
+| ID | Scenario | Expected | Status | Actual Result | Pass/Fail |
+| --- | --- | --- | --- | --- | --- |
+| TC-Q01 | Create valid quiz | Quiz saved | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-Q02 | Create quiz as player | 403 | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-Q03 | Empty title | Validation error | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-Q04 | Duplicate slug | 409 | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-Q05 | Zero questions | Validation error | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-Q06 | Not exactly four options | Validation error | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-Q07 | Zero or multiple correct options | Validation error | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-Q08 | Negative points greater than points | Validation error | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-Q09 | Duration below 1 | Validation error | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-Q10 | Edit quiz | Updated quiz returned | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-Q11 | Publish/unpublish | `isPublished` toggles | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-Q12 | Delete quiz | Quiz and its attempts deleted | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-Q13 | Add valid image URL | Image stored | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-Q14 | Upload allowed base64 image | Image stored | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-Q15 | Upload oversized image | Rejected | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
 
 #### 8.2.3 Answer-Key Gating
 
-| ID | Scenario | Expected | Status |
-| --- | --- | --- | --- |
-| TC-K01 | Inspect player quiz response | No correct flags or explanations | Implemented |
-| TC-K02 | Unlock with wrong secret | Key remains locked | Implemented |
-| TC-K03 | Unlock with correct secret | Unlock flag set | Implemented |
-| TC-K04 | Lock answers | Unlock flag cleared | Implemented |
-| TC-K05 | Unlock quiz without stored secret | Setup error | Implemented |
-| TC-K06 | Secret under 12 chars | Validation error | Implemented |
-| TC-K07 | Secret over 72 UTF-8 bytes | Validation error | Implemented |
-| TC-K08 | Edit with blank secret | Existing secret retained | Implemented |
-| TC-K09 | Submit a questions array on edit | Answer key re-locked | Implemented |
-| TC-K10 | Player opens review while locked | Correct answers hidden | Implemented |
-| TC-K11 | Player opens review after unlock | Correct answers and explanations shown | Implemented |
-| TC-K12 | Admin opens review while locked | Access allowed; correct fields hidden | Implemented |
+| ID | Scenario | Expected | Status | Actual Result | Pass/Fail |
+| --- | --- | --- | --- | --- | --- |
+| TC-K01 | Inspect player quiz response | No correct flags or explanations | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-K02 | Unlock with wrong secret | Key remains locked | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-K03 | Unlock with correct secret | Unlock flag set | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-K04 | Lock answers | Unlock flag cleared | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-K05 | Unlock quiz without stored secret | Setup error | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-K06 | Secret under 12 chars | Validation error | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-K07 | Secret over 72 UTF-8 bytes | Validation error | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-K08 | Edit with blank secret | Existing secret retained | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-K09 | Submit a questions array on edit | Answer key re-locked | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-K10 | Player opens review while locked | Correct answers hidden | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-K11 | Player opens review after unlock | Correct answers and explanations shown | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-K12 | Admin opens review while locked | Access allowed; correct fields hidden | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
 
 #### 8.2.4 Attempts and Scoring
 
-| ID | Scenario | Expected | Status |
-| --- | --- | --- | --- |
-| TC-T01 | Submit valid answers | Attempt stored | Implemented |
-| TC-T02 | Submit same quiz again | 403 duplicate | Implemented |
-| TC-T03 | All correct | Score equals max score | Implemented |
-| TC-T04 | Wrong answers with negative marks | Score may become negative | Implemented |
-| TC-T05 | Mixed answers | Counts and marks match rules | Implemented |
-| TC-T06 | Skipped questions | Skipped count correct | Implemented |
-| TC-T07 | Invalid question id | Validation error | Implemented |
-| TC-T08 | Invalid option id | Validation error | Implemented |
-| TC-T09 | Unauthenticated submit | 401 | Implemented |
-| TC-T10 | Submit unpublished quiz | Not available | Implemented |
-| TC-T11 | Read history | Attempt visible | Implemented |
-| TC-T12 | Open own review | Allowed with gating | Implemented |
-| TC-T13 | Open another user’s review | 403 | Implemented |
-| TC-T14 | Timeout | Client auto-submit | Manual checklist |
-| TC-T15 | Exit during active quiz | Guard/logout flush | Manual checklist |
-| TC-T16 | Edit quiz after attempt | Snapshot review stable | Manual checklist |
-| TC-T17 | Legacy attempt without time | Empty/fallback time display | Implemented |
-| TC-T18 | Review after unlock changes | Check again reloads gated data | Implemented |
-| TC-T19 | Reopen an already-attempted quiz | Already-attempted panel shown; retake blocked | Implemented |
-| TC-T20 | Open scorecard from history while locked | Scorecard shown without correct answers | Implemented |
-| TC-T21 | Open View Answer after admin unlock | Full per-question review with explanations | Implemented |
-| TC-T22 | Open leaderboard scorecard with answers | Full admin-visible answer review | Implemented |
+| ID | Scenario | Expected | Status | Actual Result | Pass/Fail |
+| --- | --- | --- | --- | --- | --- |
+| TC-T01 | Submit valid answers | Attempt stored | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-T02 | Submit same quiz again | 403 duplicate | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-T03 | All correct | Score equals max score | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-T04 | Wrong answers with negative marks | Score may become negative | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-T05 | Mixed answers | Counts and marks match rules | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-T06 | Skipped questions | Skipped count correct | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-T07 | Invalid question id | Validation error | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-T08 | Invalid option id | Validation error | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-T09 | Unauthenticated submit | 401 | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-T10 | Submit unpublished quiz | Not available | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-T11 | Read history | Attempt visible | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-T12 | Open own review | Allowed with gating | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-T13 | Open another user’s review | 403 | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-T14 | Timeout | Client auto-submit | Manual checklist | Not executed; no recorded runtime evidence | Not run |
+| TC-T15 | Exit during active quiz | Guard/logout flush | Manual checklist | Not executed; no recorded runtime evidence | Not run |
+| TC-T16 | Edit quiz after attempt | Snapshot review stable | Manual checklist | Not executed; no recorded runtime evidence | Not run |
+| TC-T17 | Legacy attempt without time | Empty/fallback time display | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-T18 | Review after unlock changes | Check again reloads gated data | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-T19 | Reopen an already-attempted quiz | Already-attempted panel shown; retake blocked | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-T20 | Open scorecard from history while locked | Scorecard shown without correct answers | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-T21 | Open View Answer after admin unlock | Full per-question review with explanations | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-T22 | Open leaderboard scorecard with answers | Full admin-visible answer review | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
 
 #### 8.2.5 Admin Dashboard
 
-| ID | Scenario | Expected | Status |
-| --- | --- | --- | --- |
-| TC-D01 | Open admin dashboard | Admin cards and panels visible | Implemented |
-| TC-D02 | Filter by player name | Matching rows | Implemented |
-| TC-D03 | Filter by quiz title | Matching rows | Implemented |
-| TC-D04 | Filter by category/level | Matching rows | Implemented |
-| TC-D05 | Filter by date | Matching rows | Implemented |
-| TC-D06 | Clear filters | All rows restored | Implemented |
-| TC-D07 | Search quizzes | Matching cards | Implemented |
-| TC-D08 | Toggle publish | Status changes | Implemented |
-| TC-D09 | Unlock/lock from quiz card | Flag changes | Implemented |
-| TC-D10 | Delete attempt | Row removed | Implemented |
-| TC-D11 | Open leaderboard | Ranks displayed | Implemented |
-| TC-D12 | Delete attempts by user/quiz | API works; no dashboard button | Implemented API |
-| TC-D13 | Leaderboard → View Answers | Full scorecard with answers when unlocked | Implemented |
-| TC-D14 | Delete/lock/delete-quiz confirmations | Native confirmation appears and cancel/confirm work | Implemented |
+| ID | Scenario | Expected | Status | Actual Result | Pass/Fail |
+| --- | --- | --- | --- | --- | --- |
+| TC-D01 | Open admin dashboard | Admin cards and panels visible | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-D02 | Filter by player name | Matching rows | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-D03 | Filter by quiz title | Matching rows | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-D04 | Filter by category/level | Matching rows | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-D05 | Filter by date | Matching rows | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-D06 | Clear filters | All rows restored | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-D07 | Search quizzes | Matching cards | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-D08 | Toggle publish | Status changes | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-D09 | Unlock/lock from quiz card | Flag changes | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-D10 | Delete attempt | Row removed | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-D11 | Open leaderboard | Ranks displayed | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-D12 | Delete attempts by user/quiz | API works; no dashboard button | Implemented API | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-D13 | Leaderboard → View Answers | Full scorecard with answers when unlocked | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-D14 | Delete/lock/delete-quiz confirmations | Native confirmation appears and cancel/confirm work | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
 
 #### 8.2.6 UI/UX
 
-| ID | Scenario | Expected | Status |
-| --- | --- | --- | --- |
-| TC-U01 | Load app | No source-level runtime blocker | Manual checklist |
-| TC-U02 | Toggle theme | Preference persists | Implemented |
-| TC-U03 | Quiz progress at Q8/15 | Bar and text near 53% | Implemented |
-| TC-U04 | Move between questions | Bar updates | Implemented |
-| TC-U05 | Open scorecard | Modal centered | Manual checklist |
-| TC-U06 | Close scorecard | Close button works | Implemented |
-| TC-U07 | Admin row actions | View Answers only when unlocked; Delete below | Implemented |
-| TC-U08 | Long quiz title | Wraps without mid-word break | Implemented |
-| TC-U09 | Attempt list overflow | Scrolls inside panel | Implemented |
-| TC-U10 | Dashboard below 1100px | Single-column order | Implemented |
-| TC-U11 | Narrow attempt card | Actions share one row | Implemented |
-| TC-U12 | Click future palette item | Disabled until prior questions visited | Implemented |
-| TC-U13 | Click Submit | Confirmation modal with counts | Implemented |
-| TC-U14 | Hover/click question image | Full-screen preview opens | Implemented |
-| TC-U15 | Admin publish/unlock action | Toast appears with success/error | Implemented |
-| TC-U16 | Editor completion bar | Updates as basics/questions complete | Implemented |
-| TC-U17 | Upload wrong image type or image over 3 MB | Editor rejects with a clear validation message | Implemented |
-| TC-U18 | Close scorecard via X, footer, backdrop, Escape | Modal closes without submitting | Implemented |
-| TC-U19 | Reopen quiz after submission | Already-attempted panel replaces the exam | Implemented |
+| ID | Scenario | Expected | Status | Actual Result | Pass/Fail |
+| --- | --- | --- | --- | --- | --- |
+| TC-U01 | Load app | No source-level runtime blocker | Manual checklist | Not executed; no recorded runtime evidence | Not run |
+| TC-U02 | Toggle theme | Preference persists | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-U03 | Quiz progress at Q8/15 | Bar and text near 53% | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-U04 | Move between questions | Bar updates | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-U05 | Open scorecard | Modal centered | Manual checklist | Not executed; no recorded runtime evidence | Not run |
+| TC-U06 | Close scorecard | Close button works | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-U07 | Admin row actions | View Answers only when unlocked; Delete below | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-U08 | Long quiz title | Wraps without mid-word break | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-U09 | Attempt list overflow | Scrolls inside panel | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-U10 | Dashboard below 1100px | Single-column order | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-U11 | Narrow attempt card | Actions share one row | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-U12 | Click future palette item | Disabled until prior questions visited | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-U13 | Click Submit | Confirmation modal with counts | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-U14 | Hover/click question image | Full-screen preview opens | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-U15 | Admin publish/unlock action | Toast appears with success/error | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-U16 | Editor completion bar | Updates as basics/questions complete | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-U17 | Upload wrong image type or image over 3 MB | Editor rejects with a clear validation message | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-U18 | Close scorecard via X, footer, backdrop, Escape | Modal closes without submitting | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-U19 | Reopen quiz after submission | Already-attempted panel replaces the exam | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
 
 #### 8.2.7 Security
 
-| ID | Scenario | Expected | Status |
-| --- | --- | --- | --- |
-| TC-S01 | Inspect stored password | bcrypt hash | Implemented |
-| TC-S02 | Inspect stored secret | bcrypt hash or absent | Implemented |
-| TC-S03 | Tampered JWT | 401 | Implemented |
-| TC-S04 | Wrong-role API call | 403 | Implemented |
-| TC-S05 | Check security headers | Headers present | Implemented |
-| TC-S06 | CORS wrong origin | Browser blocks response; direct clients are not rejected | Implemented |
-| TC-S07 | Large JSON body over 6 MB | 413 | Implemented |
-| TC-S08 | XSS-like quiz text | Rendered as text | Manual checklist |
-| TC-S09 | 31st login/register request in 10 minutes | 429 with `Retry-After` | Implemented |
-| TC-S10 | Inspect review response headers | `Cache-Control: no-store` and gated answer fields | Implemented |
-| TC-S11 | Invalid token on public quiz route | `optionalAuth` ignores it; public data still loads | Implemented |
+| ID | Scenario | Expected | Status | Actual Result | Pass/Fail |
+| --- | --- | --- | --- | --- | --- |
+| TC-S01 | Inspect stored password | bcrypt hash | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-S02 | Inspect stored secret | bcrypt hash or absent | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-S03 | Tampered JWT | 401 | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-S04 | Wrong-role API call | 403 | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-S05 | Check security headers | Headers present | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-S06 | CORS wrong origin | Browser blocks response; direct clients are not rejected | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-S07 | Large JSON body over 6 MB | 413 | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-S08 | XSS-like quiz text | Rendered as text | Manual checklist | Not executed; no recorded runtime evidence | Not run |
+| TC-S09 | 31st login/register request in 10 minutes | 429 with `Retry-After` | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-S10 | Inspect review response headers | `Cache-Control: no-store` and gated answer fields | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-S11 | Invalid token on public quiz route | `optionalAuth` ignores it; public data still loads | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
 
 #### 8.2.8 Build and Environment
 
-| ID | Check | Expected | Status |
-| --- | --- | --- | --- |
-| TC-B01 | `npm --prefix frontend run build` | Build command available | Not automated here |
-| TC-B02 | `node --check` on backend files | Syntax command available | Not automated here |
-| TC-B03 | Backend start | Listens on configured port | Manual checklist |
-| TC-B04 | `GET /api/health` | `{status:'ok', timestamp}` | Implemented |
-| TC-B05 | Frontend dev server | HTTP 200 | Manual checklist |
-| TC-B06 | Missing `JWT_SECRET` | Startup refuses/warns | Implemented |
-| TC-B07 | MongoDB unavailable | Connection error surfaced | Implemented |
+| ID | Check | Expected | Status | Actual Result | Pass/Fail |
+| --- | --- | --- | --- | --- | --- |
+| TC-B01 | `npm --prefix frontend run build` | Build command available | Not automated here | Not executed; no automated test configured | Not run |
+| TC-B02 | `node --check` on backend files | Syntax command available | Not automated here | Not executed; no automated test configured | Not run |
+| TC-B03 | Backend start | Listens on configured port | Manual checklist | Not executed; no recorded runtime evidence | Not run |
+| TC-B04 | `GET /api/health` | `{status:'ok', timestamp}` | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-B05 | Frontend dev server | HTTP 200 | Manual checklist | Not executed; no recorded runtime evidence | Not run |
+| TC-B06 | Missing `JWT_SECRET` | Startup refuses/warns | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
+| TC-B07 | MongoDB unavailable | Connection error surfaced | Implemented | Matches expected behaviour in source review; not executed at runtime | Not run |
 
 ### 8.3 Defects and Source-Level Fixes
 
