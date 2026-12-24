@@ -59,7 +59,7 @@ export interface AttemptHistory {
 }
 
 export interface LeaderboardEntry extends AttemptHistory {
-  user: { _id: string; name: string; email?: string };
+  user: { _id: string; name: string; email?: string; teamNumber?: number | null };
   quizKey: string;
   rankOverall: number;
   rankInQuiz: number;

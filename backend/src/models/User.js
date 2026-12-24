@@ -24,9 +24,30 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: ['admin', 'player'],
       default: 'player'
+    },
+    teamNumber: {
+      type: Number,
+      min: 1,
+      max: 9999,
+      validate: {
+        validator: Number.isInteger,
+        message: 'Team number must be a whole number.'
+      }
+    },
+    // Internal slot key ("<teamNumber>:0" or "<teamNumber>:1"). The unique
+    // index below guarantees at most two players per team, even under
+    // concurrent registrations. Legacy users and admins have no teamSlot.
+    teamSlot: {
+      type: String,
+      select: false
     }
   },
   { timestamps: true }
+);
+
+userSchema.index(
+  { teamSlot: 1 },
+  { unique: true, partialFilterExpression: { teamSlot: { $exists: true } } }
 );
 
 userSchema.pre('save', async function hashPassword(next) {

@@ -3,6 +3,7 @@ export interface User {
   name: string;
   email: string;
   role: 'admin' | 'player';
+  teamNumber?: number | null;
 }
 
 export interface AuthResponse {

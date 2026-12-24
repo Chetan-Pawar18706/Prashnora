@@ -302,7 +302,7 @@ router.get('/admin/overview', requireAuth, requireRole('admin'), async (req, res
 router.get('/admin/leaderboard', requireAuth, requireRole('admin'), async (req, res, next) => {
   try {
     const attempts = await Attempt.find()
-      .populate('user', 'name email')
+      .populate('user', 'name email teamNumber')
       .populate({
         path: 'quiz',
         select: '_id title category difficulty durationInMinutes isAnswerKeyUnlocked +answerKeySecretHash'
@@ -355,7 +355,8 @@ router.get('/admin/leaderboard', requireAuth, requireRole('admin'), async (req, 
           user: {
             _id: attempt.user._id,
             name: attempt.user.name || 'Unknown User',
-            email: attempt.user.email || ''
+            email: attempt.user.email || '',
+            teamNumber: attempt.user.teamNumber ?? null
           },
           quiz: {
             _id: attempt.quiz?._id ?? null,

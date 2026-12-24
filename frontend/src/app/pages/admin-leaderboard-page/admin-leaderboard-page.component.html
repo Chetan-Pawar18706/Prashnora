@@ -16,6 +16,7 @@
       <span class="podium-medal">♛</span>
       <span class="podium-avatar">{{ second.initials }}</span>
       <strong>{{ second.entry.user.name }}</strong>
+      <small class="podium-team" *ngIf="second.entry.user.teamNumber">Team {{ second.entry.user.teamNumber }}</small>
       <span class="podium-score">{{ second.entry.percentage }}%</span>
       <span class="podium-rank">#{{ second.place }}</span>
       <div class="podium-block"><span>2</span></div>
@@ -25,6 +26,7 @@
       <span class="podium-crown">♛</span>
       <span class="podium-avatar podium-avatar-champion">{{ first.initials }}</span>
       <strong>{{ first.entry.user.name }}</strong>
+      <small class="podium-team" *ngIf="first.entry.user.teamNumber">Team {{ first.entry.user.teamNumber }}</small>
       <span class="podium-score">{{ first.entry.percentage }}%</span>
       <span class="podium-rank">#{{ first.place }}</span>
       <div class="podium-block"><span>1</span></div>
@@ -34,6 +36,7 @@
       <span class="podium-medal">♛</span>
       <span class="podium-avatar">{{ third.initials }}</span>
       <strong>{{ third.entry.user.name }}</strong>
+      <small class="podium-team" *ngIf="third.entry.user.teamNumber">Team {{ third.entry.user.teamNumber }}</small>
       <span class="podium-score">{{ third.entry.percentage }}%</span>
       <span class="podium-rank">#{{ third.place }}</span>
       <div class="podium-block"><span>3</span></div>
@@ -45,6 +48,7 @@
     <div class="highlight-copy">
       <span class="eyebrow">Best Player</span>
       <strong>{{ best.user.name }}</strong>
+      <small class="highlight-team" *ngIf="best.user.teamNumber">Team {{ best.user.teamNumber }}</small>
       <p>{{ best.score }} / {{ best.maxScore }} marks · {{ best.percentage }}% · {{ formatTime(best.timeTakenSeconds) }}</p>
     </div>
     <span class="highlight-quiz">{{ best.quiz.title }}</span>
@@ -143,6 +147,7 @@
       <span class="rank-cell" data-label="Rank">#{{ entry.rankOverall }}</span>
       <span class="player-cell" data-label="Player">
         <strong>{{ entry.user.name }}</strong>
+        <small *ngIf="entry.user.teamNumber">Team {{ entry.user.teamNumber }}</small>
         <small>{{ entry.user.email }}</small>
         <span class="leaderboard-badge badge-you" *ngIf="isCurrentUser(entry)">You</span>
       </span>
