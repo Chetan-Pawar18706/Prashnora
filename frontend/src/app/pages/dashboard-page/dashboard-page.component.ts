@@ -73,6 +73,7 @@ export class DashboardPageComponent {
     const name = this.authService.currentUser()?.name ?? 'P';
     return name.trim().charAt(0).toUpperCase() || 'P';
   });
+  readonly teamNumber = computed(() => this.authService.currentUser()?.teamNumber ?? null);
   readonly featuredQuiz = computed(() => this.quizzes()[0] ?? null);
   readonly publishedQuizCount = computed(() => this.quizzes().filter((quiz) => quiz.isPublished).length);
   readonly draftQuizCount = computed(() => this.quizzes().filter((quiz) => !quiz.isPublished).length);

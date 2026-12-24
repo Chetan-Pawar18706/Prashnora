@@ -41,6 +41,22 @@ export class AuthService {
     );
   }
 
+  // Refreshes the locally stored user so sessions created before the team
+  // feature pick up their teamNumber without requiring a fresh login.
+  refreshCurrentUser(): void {
+    if (!this.token()) {
+      return;
+    }
+
+    this.http.get<{ user: User }>(`${API_BASE_URL}/auth/me`).subscribe({
+      next: ({ user }) => {
+        localStorage.setItem(USER_KEY, JSON.stringify(user));
+        this.currentUser.set(user);
+      },
+      error: () => {}
+    });
+  }
+
   login(payload: { email: string; password: string }) {
     return this.http.post<AuthResponse>(`${API_BASE_URL}/auth/login`, payload).pipe(
       tap((response) => this.persistAuth(response))

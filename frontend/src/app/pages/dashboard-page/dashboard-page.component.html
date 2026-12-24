@@ -37,6 +37,7 @@
       <span class="sidebar-avatar">{{ userInitial() }}</span>
       <div class="sidebar-user-meta">
         <strong>{{ authService.currentUser()?.name }}</strong>
+        <span *ngIf="teamNumber() as teamNumber" class="sidebar-user-team">Team {{ teamNumber }}</span>
         <span>{{ authService.isAdmin() ? 'Administrator' : 'Player' }}</span>
       </div>
     </div>
@@ -46,6 +47,7 @@
 <section class="dashboard-hero panel" [class.dashboard-hero-admin]="authService.isAdmin()" [class.dashboard-hero-player]="!authService.isAdmin()">
   <div class="dashboard-hero-copy">
     <span class="eyebrow">Dashboard</span>
+    <p class="dashboard-team-banner" *ngIf="teamNumber() as teamNumber">You are playing for Team {{ teamNumber }}</p>
     <h1>{{ authService.currentUser()?.name }}, ready for the next {{ authService.isAdmin() ? 'publish cycle' : 'quiz' }}?</h1>
     <p>
       {{
