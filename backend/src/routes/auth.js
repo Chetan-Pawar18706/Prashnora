@@ -5,6 +5,16 @@ import { generateToken } from '../utils/token.js';
 
 const router = express.Router();
 
+function toPublicUser(user) {
+  return {
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    teamNumber: user.teamNumber
+  };
+}
+
 router.post('/register', async (req, res, next) => {
   try {
     const { name, email, password, teamNumber } = req.body ?? {};
@@ -74,13 +84,7 @@ router.post('/register', async (req, res, next) => {
 
     res.status(201).json({
       token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        teamNumber: user.teamNumber
-      }
+      user: toPublicUser(user)
     });
   } catch (error) {
     if (error.code === 11000 && (error.keyPattern?.email || error.keyValue?.email)) {
@@ -116,21 +120,15 @@ router.post('/login', async (req, res, next) => {
 
     res.json({
       token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        teamNumber: user.teamNumber
-      }
+      user: toPublicUser(user)
     });
   } catch (error) {
     next(error);
   }
 });
 
-router.get('/me', requireAuth, async (req, res) => {
-  res.json({ user: req.user });
+router.get('/me', requireAuth, (req, res) => {
+  res.json({ user: toPublicUser(req.user) });
 });
 
 export default router;

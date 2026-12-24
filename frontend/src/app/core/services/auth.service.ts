@@ -48,10 +48,24 @@ export class AuthService {
       return;
     }
 
-    this.http.get<{ user: User }>(`${API_BASE_URL}/auth/me`).subscribe({
+    this.http.get<{ user: User & { _id?: string } }>(`${API_BASE_URL}/auth/me`).subscribe({
       next: ({ user }) => {
-        localStorage.setItem(USER_KEY, JSON.stringify(user));
-        this.currentUser.set(user);
+        const id = user.id ?? user._id;
+        if (!id) {
+          return;
+        }
+
+        // Store the same shape as login/register so session validation on the
+        // next page load and consumers of user.id keep working.
+        const normalized: User = {
+          id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          teamNumber: user.teamNumber ?? null
+        };
+        localStorage.setItem(USER_KEY, JSON.stringify(normalized));
+        this.currentUser.set(normalized);
       },
       error: () => {}
     });
