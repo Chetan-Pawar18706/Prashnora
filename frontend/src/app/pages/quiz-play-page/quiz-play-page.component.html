@@ -175,6 +175,7 @@
           </button>
         </footer>
 
+        <p class="error submit-error" *ngIf="submitError()" role="alert">{{ submitError() }}</p>
         <div class="submit-row">
           <button class="primary-button submit-button" type="button" (click)="requestSubmit()" [disabled]="isSubmitting()">
             {{ isSubmitting() ? 'Submitting...' : 'Submit Exam' }}

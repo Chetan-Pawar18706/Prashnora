@@ -69,9 +69,21 @@
   <div class="dashboard-hero-actions">
     <a *ngIf="authService.isAdmin()" class="primary-button" routerLink="/admin/quizzes/new">Create New Quiz</a>
     <a *ngIf="authService.isAdmin()" class="ghost-button" routerLink="/admin/leaderboard">Leaderboard</a>
-    <a *ngIf="!authService.isAdmin() && featuredQuiz()" class="primary-button" [routerLink]="['/quiz', featuredQuiz()!._id]">
+    <a
+      *ngIf="!authService.isAdmin() && featuredQuiz() && !isQuizAttempted(featuredQuiz()!._id)"
+      class="primary-button"
+      [routerLink]="['/quiz', featuredQuiz()!._id]"
+    >
       Start Featured Quiz
     </a>
+    <button
+      *ngIf="!authService.isAdmin() && featuredQuiz() && isQuizAttempted(featuredQuiz()!._id)"
+      type="button"
+      class="primary-button"
+      disabled
+    >
+      Featured Quiz Attempted
+    </button>
     <div class="dashboard-badges">
       <span>{{ quizzes().length }} {{ authService.isAdmin() ? 'total quizzes' : 'available quizzes' }}</span>
       <span *ngIf="!authService.isAdmin()">{{ attempts().length }} attempts</span>

@@ -45,6 +45,7 @@ export class QuizPlayPageComponent implements OnDestroy {
   readonly result = signal<SubmittedAttempt | null>(null);
   readonly isSubmitting = signal(false);
   readonly loadError = signal('');
+  readonly submitError = signal('');
   readonly timeLeftInSeconds = signal(0);
   readonly currentQuestionIndex = signal(0);
   readonly isPaletteOpen = signal(true);
@@ -227,6 +228,7 @@ export class QuizPlayPageComponent implements OnDestroy {
 
   private loadQuiz(quizId: string): void {
     this.loadError.set('');
+    this.submitError.set('');
 
     forkJoin({
       quiz: this.quizService.getQuizById(quizId),
@@ -289,12 +291,19 @@ export class QuizPlayPageComponent implements OnDestroy {
   }
 
   // Used by the route guard and the logout flow. While an active attempt is
-  // in progress, leaving the page flashes the answers before navigation.
+  // in progress, leaving the page submits the answers before navigation.
   hasActiveQuiz(): boolean {
     return Boolean(this.quiz()) && !this.alreadyAttempted() && !this.result() && !this.submittedForExit;
   }
 
   submitBeforeExit(): Promise<boolean> {
+    const proceed = window.confirm(
+      'Leaving this quiz will submit your current answers automatically. Only one attempt per quiz is allowed. Submit and leave?'
+    );
+    if (!proceed) {
+      return Promise.resolve(false);
+    }
+
     return this.performSubmit(this.authService.beforeLogout());
   }
 
@@ -315,10 +324,11 @@ export class QuizPlayPageComponent implements OnDestroy {
 
     // The timer/guard can submit while the confirmation dialog is open.
     this.showSubmitConfirm.set(false);
+    this.submitError.set('');
     this.finalizeCurrentQuestion();
-    this.clearTimer();
     this.isSubmitting.set(true);
 
+    const isLogout = completeLogout || this.authService.beforeLogout();
     const answers = quiz.questions.map((question) => ({
       questionId: question._id ?? '',
       selectedOptionId: this.selectedOptionId(question._id ?? '') || null
@@ -330,8 +340,9 @@ export class QuizPlayPageComponent implements OnDestroy {
           this.isSubmitting.set(false);
           this.submittedForExit = true;
           this.pendingSubmit = null;
+          this.clearTimer();
 
-          if (completeLogout || this.authService.beforeLogout()) {
+          if (isLogout) {
             this.authService.completeLogout();
             resolve(true);
             return;
@@ -342,20 +353,30 @@ export class QuizPlayPageComponent implements OnDestroy {
           resolve(true);
         },
         error: (error) => {
+          this.isSubmitting.set(false);
+          this.pendingSubmit = null;
+
           // 403 means another tab/device already submitted this quiz.
           if (error.status === 403) {
             this.alreadyAttempted.set(true);
+            this.submittedForExit = true;
             this.clearTimer();
+            this.refreshQuizStatus(quiz._id);
+          } else {
+            // Keep the attempt active and show the error so the user can retry.
+            this.submitError.set(
+              error?.error?.message ?? 'Unable to submit your exam. Check your connection and try again.'
+            );
           }
-          this.isSubmitting.set(false);
-          this.submittedForExit = true;
-          this.pendingSubmit = null;
 
-          if (completeLogout || this.authService.beforeLogout()) {
+          if (isLogout) {
+            this.clearTimer();
             this.authService.completeLogout();
+            resolve(true);
+            return;
           }
-          // Navigation still proceeds if saving failed; the user asked to leave.
-          resolve(true);
+
+          resolve(error.status === 403);
         }
       });
     });

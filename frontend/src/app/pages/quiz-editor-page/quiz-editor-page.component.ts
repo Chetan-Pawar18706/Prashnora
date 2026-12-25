@@ -1,9 +1,23 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Quiz } from '../../core/models/quiz.model';
 import { QuizService } from '../../core/services/quiz.service';
+
+function nonBlankValidator(control: AbstractControl): ValidationErrors | null {
+  return String(control.value ?? '').trim().length > 0 ? null : { required: true };
+}
+
+function secretValidator(required: boolean) {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const value = String(control.value ?? '').trim();
+    if (!value) {
+      return required ? { required: true } : null;
+    }
+    return value.length >= 12 && value.length <= 72 ? null : { secretLength: true };
+  };
+}
 
 type EditorOption = {
   _id?: string;
@@ -42,18 +56,13 @@ export class QuizEditorPageComponent {
   readonly existingAnswerSecretConfigured = signal(false);
 
   readonly form = this.formBuilder.group({
-    title: ['', Validators.required],
-    slug: ['', Validators.required],
-    description: ['', Validators.required],
-    category: ['', Validators.required],
+    title: ['', [Validators.required, nonBlankValidator]],
+    slug: ['', [Validators.required, nonBlankValidator]],
+    description: ['', [Validators.required, nonBlankValidator]],
+    category: ['', [Validators.required, nonBlankValidator]],
     difficulty: ['Beginner', Validators.required],
     durationInMinutes: [15, [Validators.required, Validators.min(1)]],
-    answerKeySecret: [
-      '',
-      this.quizId()
-        ? [Validators.minLength(12), Validators.maxLength(72)]
-        : [Validators.required, Validators.minLength(12), Validators.maxLength(72)]
-    ],
+    answerKeySecret: ['', secretValidator(!this.quizId())],
     isPublished: [true],
     questions: this.formBuilder.array([this.createQuestionGroup()])
   });
@@ -91,12 +100,20 @@ export class QuizEditorPageComponent {
   }
 
   get secretReady(): boolean {
-    const secret = this.form.controls.answerKeySecret.value;
+    const secret = this.form.controls.answerKeySecret.value.trim();
     if (this.quizId()) {
-      const trimmed = secret.trim();
-      return this.existingAnswerSecretConfigured() || (trimmed.length >= 12 && trimmed.length <= 72);
+      return this.existingAnswerSecretConfigured() || (secret.length >= 12 && secret.length <= 72);
     }
     return secret.length >= 12 && secret.length <= 72;
+  }
+
+  get secretValidationMessage(): string {
+    if (this.form.controls.answerKeySecret.valid) {
+      return '';
+    }
+    return this.quizId()
+      ? 'Enter 12–72 characters for the new secret, or leave it blank to keep the current one.'
+      : 'Set a unique answer-key secret of 12–72 characters.';
   }
 
   get completedQuestions(): number {
@@ -154,7 +171,7 @@ export class QuizEditorPageComponent {
 
     return this.formBuilder.group({
       _id: [question?._id ?? ''],
-      questionText: [question?.questionText ?? '', Validators.required],
+      questionText: [question?.questionText ?? '', [Validators.required, nonBlankValidator]],
       imageUrl: [question?.imageUrl ?? ''],
       explanation: [question?.explanation ?? ''],
       points: [question?.points ?? 1, [Validators.required, Validators.min(1)]],
@@ -168,7 +185,7 @@ export class QuizEditorPageComponent {
   createOptionGroup(text = '', isCorrect = false, id = '') {
     return this.formBuilder.group({
       _id: [id],
-      text: [text, Validators.required],
+      text: [text, [Validators.required, nonBlankValidator]],
       isCorrect: [isCorrect]
     });
   }
@@ -291,18 +308,22 @@ export class QuizEditorPageComponent {
     const { answerKeySecret, ...quizFields } = rawValue;
     const payload: Partial<Quiz> & { answerKeySecret?: string } = {
       ...quizFields,
+      title: rawValue.title.trim(),
+      slug: rawValue.slug.trim().toLowerCase(),
+      description: rawValue.description.trim(),
+      category: rawValue.category.trim(),
       difficulty: rawValue.difficulty as Quiz['difficulty'],
       answerKeySecret: answerKeySecret.trim() || undefined,
       questions: rawValue.questions.map((question) => ({
         _id: question._id || undefined,
-        questionText: question.questionText,
+        questionText: question.questionText.trim(),
         imageUrl: question.imageUrl?.trim() || undefined,
         explanation: question.explanation,
         points: question.points,
         negativePoints: question.negativePoints,
         options: question.options.map((option) => ({
           _id: option._id || undefined,
-          text: option.text,
+          text: option.text.trim(),
           isCorrect: option.isCorrect
         }))
       }))

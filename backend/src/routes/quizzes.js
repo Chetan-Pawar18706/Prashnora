@@ -121,6 +121,30 @@ function validateQuestionPayload(questions) {
   });
 }
 
+function questionContent(question) {
+  return {
+    questionText: String(question.questionText ?? '').trim(),
+    imageUrl: typeof question.imageUrl === 'string' ? question.imageUrl.trim() : '',
+    explanation: typeof question.explanation === 'string' ? question.explanation : '',
+    points: Number(question.points ?? 1),
+    negativePoints: Number(question.negativePoints ?? 0),
+    options: (question.options ?? []).map((option) => ({
+      text: String(option.text ?? '').trim(),
+      isCorrect: option.isCorrect === true
+    }))
+  };
+}
+
+function questionsActuallyChanged(incoming, existing) {
+  if (!Array.isArray(incoming) || incoming.length !== existing.length) {
+    return true;
+  }
+  return incoming.some(
+    (question, index) =>
+      JSON.stringify(questionContent(question)) !== JSON.stringify(questionContent(existing[index]))
+  );
+}
+
 function buildQuestions(questions, existingQuestions = new Map()) {
   return questions.map((question) => {
     const existingQuestion = question._id ? existingQuestions.get(String(question._id)) : null;
@@ -300,16 +324,23 @@ router.patch('/:id', requireAuth, requireRole('admin'), async (req, res, next) =
     if (updates.durationInMinutes !== undefined) quiz.durationInMinutes = Number(updates.durationInMinutes);
     if (typeof updates.isPublished === 'boolean') quiz.isPublished = updates.isPublished;
 
+    let questionsWereUpdated = false;
     if (Array.isArray(updates.questions)) {
       const existingQuestions = new Map(quiz.questions.map((question) => [String(question._id), question]));
-      quiz.questions = buildQuestions(updates.questions, existingQuestions);
+      const nextQuestions = buildQuestions(updates.questions, existingQuestions);
+      questionsWereUpdated = questionsActuallyChanged(nextQuestions, quiz.questions);
+      if (questionsWereUpdated) {
+        quiz.questions = nextQuestions;
+      }
     }
 
     if (normalizedSecret) {
       quiz.answerKeySecretHash = await bcrypt.hash(normalizedSecret, 12);
     }
 
-    if (normalizedSecret || Array.isArray(updates.questions)) {
+    // Only question/secret changes invalidate an unlocked answer key; editing
+    // the title, duration or publish state must not silently re-lock it.
+    if (normalizedSecret || questionsWereUpdated) {
       quiz.isAnswerKeyUnlocked = false;
       quiz.answerKeyUnlockedAt = null;
     }
