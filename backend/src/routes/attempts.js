@@ -411,15 +411,20 @@ router.get('/admin/team-leaderboard', requireAuth, requireRole('admin'), async (
     const quizFilter =
       quizId && quizId !== 'all' && isValidObjectId(quizId) ? { quiz: quizId } : {};
 
-    const [teamUsers, attempts] = await Promise.all([
+    const [teamUsers, attempts, allQuizzes] = await Promise.all([
       User.find({ role: 'player', teamNumber: { $ne: null } }).select('name teamNumber'),
       Attempt.find(quizFilter)
         .select('user quiz quizTitle score timeTakenSeconds submittedAt')
         .populate('user', 'name teamNumber role')
-        .populate('quiz', 'title')
+        .populate('quiz', 'title'),
+      Quiz.find().select('_id title').sort({ title: 1 })
     ]);
 
     const quizOptionsMap = new Map();
+    for (const quiz of allQuizzes) {
+      quizOptionsMap.set(String(quiz._id), { _id: String(quiz._id), title: quiz.title || 'Unknown Quiz' });
+    }
+
     const attemptsByUser = new Map();
     for (const attempt of attempts) {
       const user = attempt.user;
@@ -431,6 +436,7 @@ router.get('/admin/team-leaderboard', requireAuth, requireRole('admin'), async (
       list.push(attempt);
       attemptsByUser.set(userId, list);
 
+      // Keep deleted/missing quizzes discoverable in the filter when they have attempts.
       const quizKey = String(attempt.quiz?._id ?? attempt.quiz ?? '');
       const quizTitle = attempt.quiz?.title || attempt.quizTitle || 'Unknown Quiz';
       if (quizKey && !quizOptionsMap.has(quizKey)) {
