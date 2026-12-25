@@ -67,8 +67,12 @@ export class QuizService {
     return this.http.get<{ attempts: AttemptHistory[] }>(`${API_BASE_URL}/attempts/me/history`);
   }
 
-  getAdminLeaderboard() {
-    return this.http.get<{ attempts: LeaderboardEntry[] }>(`${API_BASE_URL}/attempts/admin/leaderboard`);
+  getAdminLeaderboard(quizId = 'all') {
+    const params = quizId && quizId !== 'all' ? { quizId } : undefined;
+    return this.http.get<{ attempts: LeaderboardEntry[]; quizzes: Array<{ _id: string; title: string }> }>(
+      `${API_BASE_URL}/attempts/admin/leaderboard`,
+      params ? { params } : {}
+    );
   }
 
   getAdminTeamLeaderboard(quizId = 'all') {

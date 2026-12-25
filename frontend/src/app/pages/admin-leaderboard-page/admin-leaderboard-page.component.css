@@ -453,15 +453,92 @@
   grid-template-columns: minmax(220px, 1.4fr) minmax(220px, 1fr) auto;
 }
 
-.team-filter-summary {
-  margin: 0.65rem 0 0.2rem;
-  color: var(--muted);
-  font-size: 0.86rem;
+.leaderboard-chart {
+  margin: 1rem 0 1.25rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-strong);
 }
 
-.team-filter-summary strong {
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.chart-header h2 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.chart-header span {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.chart-header strong {
   color: var(--text);
   font-weight: 600;
+}
+
+.chart-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 0.9fr) minmax(120px, 2fr) minmax(130px, auto);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0;
+}
+
+.chart-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chart-bar-track {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.chart-bar-fill {
+  height: 100%;
+  min-width: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  transition: width 0.35s ease;
+}
+
+.chart-row-highlight .chart-bar-fill {
+  background: linear-gradient(90deg, var(--warning), var(--primary));
+}
+
+.chart-value {
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .chart-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  }
+
+  .chart-value {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
 }
 
 .team-head,
