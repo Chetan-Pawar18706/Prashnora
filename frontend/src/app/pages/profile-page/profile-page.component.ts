@@ -34,7 +34,7 @@ export class ProfilePageComponent {
   readonly attempts = signal<AttemptHistory[]>([]);
   readonly loading = signal(true);
   readonly errorMessage = signal('');
-  readonly teamModeEnabled = signal(true);
+  readonly teamModeEnabled = signal<boolean | null>(null);
 
   readonly selectedScorecard = signal<AttemptScorecardData | null>(null);
   readonly scorecardAttemptId = signal<string | null>(null);
@@ -42,7 +42,7 @@ export class ProfilePageComponent {
 
   readonly user = computed(() => this.authService.currentUser());
   readonly teamNumber = computed(() =>
-    this.teamModeEnabled() ? this.user()?.teamNumber ?? null : null
+    this.teamModeEnabled() === true ? this.user()?.teamNumber ?? null : null
   );
   readonly initials = computed(() => {
     const name = this.user()?.name ?? 'P';
@@ -80,25 +80,25 @@ export class ProfilePageComponent {
 
   readonly achievements = computed<Achievement[]>(() => [
     {
-      icon: '✦',
+      icon: '\u2726',
       title: 'First Steps',
       description: 'Complete your first quiz attempt.',
       unlocked: this.totalAttempts() >= 1
     },
     {
-      icon: '◎',
+      icon: '\u25CE',
       title: 'Sharpshooter',
       description: 'Score 100% on any quiz.',
       unlocked: this.attempts().some((attempt) => attempt.percentage >= 100)
     },
     {
-      icon: '◈',
+      icon: '\u25C8',
       title: 'Explorer',
       description: 'Attempt at least 3 different quizzes.',
       unlocked: this.distinctQuizzes() >= 3
     },
     {
-      icon: '↻',
+      icon: '\u21BB',
       title: 'Consistency',
       description: 'Record at least 5 attempts.',
       unlocked: this.totalAttempts() >= 5
@@ -167,3 +167,4 @@ export class ProfilePageComponent {
     });
   }
 }
+

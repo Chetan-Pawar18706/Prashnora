@@ -49,8 +49,9 @@ function normalizeEmail(email) {
 function normalizeTeamNumber(teamNumber) {
   const raw =
     typeof teamNumber === 'number' || typeof teamNumber === 'string' ? String(teamNumber).trim() : '';
+  if (!raw) return null; // explicit clear / no-team
   if (!/^[1-9]\d{0,3}$/.test(raw)) {
-    throw badRequest('Team number is required and must be a whole number from 1 to 9999.');
+    throw badRequest('Team number must be a whole number from 1 to 9999, or left blank for no team.');
   }
   return Number(raw);
 }
@@ -75,6 +76,16 @@ async function claimTeamSlot(userId, teamNumber) {
     }
   }
   return { ok: false, full: true };
+}
+
+async function clearTeam(userId) {
+  const updated = await User.findOneAndUpdate(
+    { _id: userId, role: { $ne: 'admin' } },
+    { $unset: { teamNumber: 1, teamSlot: 1 } },
+    { new: true }
+  ).select('_id');
+  if (!updated) return { ok: false, notFound: true };
+  return { ok: true };
 }
 
 router.use(requireAuth, requireRole('admin'));
@@ -194,11 +205,27 @@ router.put('/players/:id', async (req, res, next) => {
       return res.status(409).json({ message: 'User already exists.' });
     }
 
-    const previousTeamNumber = existing.teamNumber;
-    const previousTeamSlot = existing.teamSlot;
+    const previousTeamNumber = existing.teamNumber ?? null;
+    const previousTeamSlot = existing.teamSlot ?? null;
     const teamChanged = previousTeamNumber !== nextTeamNumber;
 
     if (teamChanged) {
+      if (nextTeamNumber == null) {
+        const cleared = await clearTeam(existing._id);
+        if (!cleared.ok) {
+          return res.status(404).json({ message: 'Player not found.' });
+        }
+      } else {
+        const claim = await claimTeamSlot(existing._id, nextTeamNumber);
+        if (claim.full) {
+          return res.status(409).json({ message: `Team ${nextTeamNumber} already has two players.` });
+        }
+        if (!claim.ok) {
+          return res.status(404).json({ message: 'Player not found.' });
+        }
+      }
+    } else if (nextTeamNumber != null && previousTeamSlot == null) {
+      // Legacy player without slot: assign a free slot in same team.
       const claim = await claimTeamSlot(existing._id, nextTeamNumber);
       if (claim.full) {
         return res.status(409).json({ message: `Team ${nextTeamNumber} already has two players.` });
@@ -206,17 +233,18 @@ router.put('/players/:id', async (req, res, next) => {
       if (!claim.ok) {
         return res.status(404).json({ message: 'Player not found.' });
       }
-    } else if (previousTeamSlot == null) {
-      // Legacy player without slot: assign a free slot in same team.
-      const claim = await claimTeamSlot(existing._id, nextTeamNumber);
-      if (claim.full) {
-        return res.status(409).json({ message: `Team ${nextTeamNumber} already has two players.` });
-      }
     }
 
     // Save name/email/password (and keep team/slot). Password is hashed by pre-save hook.
     const toSave = await User.findById(existing._id).select('+teamSlot name email role teamNumber teamSlot createdAt password');
     if (!toSave || toSave.role === 'admin') {
+      if (teamChanged) {
+        if (previousTeamNumber == null) {
+          await User.updateOne({ _id: existing._id }, { $unset: { teamNumber: 1, teamSlot: 1 } });
+        } else {
+          await User.updateOne({ _id: existing._id }, { $set: { teamNumber: previousTeamNumber, teamSlot: previousTeamSlot } });
+        }
+      }
       return res.status(404).json({ message: 'Player not found.' });
     }
     toSave.name = nextName;
@@ -231,11 +259,15 @@ router.put('/players/:id', async (req, res, next) => {
     } catch (error) {
       // Roll back team slot move if profile save fails.
       if (teamChanged) {
-        await User.updateOne({ _id: existing._id }, { $set: { teamNumber: previousTeamNumber, teamSlot: previousTeamSlot } });
+        if (previousTeamNumber == null) {
+          await User.updateOne({ _id: existing._id }, { $unset: { teamNumber: 1, teamSlot: 1 } });
+        } else {
+          await User.updateOne({ _id: existing._id }, { $set: { teamNumber: previousTeamNumber, teamSlot: previousTeamSlot } });
+        }
       }
       if (error?.code === 11000) {
         const isTeam = error.keyPattern?.teamSlot || error.keyValue?.teamSlot;
-        if (isTeam) return res.status(409).json({ message: `Team ${nextTeamNumber} already has two players.` });
+        if (isTeam) return res.status(409).json({ message: `Team ${nextTeamNumber ?? ''} already has two players.`.trim() });
         return res.status(409).json({ message: 'User already exists.' });
       }
       throw error;

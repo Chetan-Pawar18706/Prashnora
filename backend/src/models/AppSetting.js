@@ -11,9 +11,10 @@ const appSettingSchema = new mongoose.Schema(
 export const AppSetting = mongoose.model('AppSetting', appSettingSchema);
 
 export async function getOrCreateAppSettings() {
-  let settings = await AppSetting.findOne({ key: 'global' });
-  if (!settings) {
-    settings = await AppSetting.create({ key: 'global', teamModeEnabled: true });
-  }
-  return settings;
+  // Atomic upsert avoids duplicate-key races on first initialization.
+  return AppSetting.findOneAndUpdate(
+    { key: 'global' },
+    { $setOnInsert: { key: 'global', teamModeEnabled: true } },
+    { new: true, upsert: true, setDefaultsOnInsert: true }
+  );
 }

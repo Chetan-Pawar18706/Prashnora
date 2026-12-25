@@ -15,10 +15,7 @@ export class AdminPlayerService {
     return this.http.get<{ player: AdminPlayerDetail }>(`${API_BASE_URL}/admin/players/${id}`);
   }
 
-  updatePlayer(
-    id: string,
-    payload: { name: string; email: string; teamNumber: number; password?: string }
-  ) {
+  updatePlayer(id: string, payload: { name: string; email: string; teamNumber: number | null; password?: string }) {
     return this.http.put<{ message: string; player: AdminPlayerRow }>(`${API_BASE_URL}/admin/players/${id}`, payload);
   }
 
