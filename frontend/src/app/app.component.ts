@@ -172,7 +172,9 @@ export class AppComponent {
   });
 
   constructor() {
-    if (this.authService.isAuthenticated() && this.authService.currentUser()?.teamNumber == null) {
+    // Refresh stored user on load so admin-side profile/team edits are picked up
+    // on the next page refresh without requiring a fresh login.
+    if (this.authService.isAuthenticated()) {
       this.authService.refreshCurrentUser();
     }
 

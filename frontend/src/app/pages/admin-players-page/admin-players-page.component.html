@@ -1,0 +1,195 @@
+﻿<section class="panel players-page">
+  <div class="page-header">
+    <div>
+      <span class="eyebrow">Admin</span>
+      <h1>Players</h1>
+      <p>View and correct player details. Changes apply on the player's next page refresh.</p>
+    </div>
+    <div class="page-header-actions">
+      <a routerLink="/dashboard" class="ghost-button">Back to Dashboard</a>
+      <button type="button" class="primary-button" (click)="load()" [disabled]="loading()">Refresh</button>
+    </div>
+  </div>
+
+  <div class="players-filters">
+    <label>
+      Search player
+      <input type="text" placeholder="Name, email or team number" [value]="search()" (input)="search.set($any($event.target).value)" />
+    </label>
+    <label>
+      Team
+      <select [value]="teamFilter()" (change)="teamFilter.set($any($event.target).value)">
+        <option value="all">All players</option>
+        <option value="no-team">No team ({{ noTeamCount() }})</option>
+      </select>
+    </label>
+    <div class="players-summary">
+      <span class="summary-pill">{{ filteredPlayers().length }} shown</span>
+      <span class="summary-pill muted-pill">{{ players().length }} total</span>
+    </div>
+  </div>
+
+  <p class="error" *ngIf="errorMessage()">{{ errorMessage() }}</p>
+
+  <div class="players-skeletons" *ngIf="loading()" aria-label="Loading players">
+    <div class="skeleton skeleton-line medium"></div>
+    <div class="skeleton skeleton-card" *ngFor="let item of [1,2,3,4]"></div>
+  </div>
+
+  <div class="players-table" *ngIf="!loading() && !errorMessage()">
+    <div class="players-head">
+      <span>Player</span>
+      <span>Email</span>
+      <span>Team</span>
+      <span>Attempts</span>
+      <span>Registered</span>
+      <span>Actions</span>
+    </div>
+
+    <div class="players-row" *ngFor="let player of filteredPlayers()">
+      <span class="player-main" data-label="Player">
+        <strong>{{ player.name }}</strong>
+      </span>
+      <span class="player-email" data-label="Email">{{ player.email }}</span>
+      <span data-label="Team">
+        <span class="team-pill" *ngIf="player.teamNumber != null; else noTeam">Team {{ player.teamNumber }}</span>
+        <ng-template #noTeam><span class="muted">No team</span></ng-template>
+      </span>
+      <span data-label="Attempts">{{ player.totalAttempts }}</span>
+      <span data-label="Registered">{{ formatDate(player.createdAt) }}</span>
+      <span class="actions-cell" data-label="Actions">
+        <button type="button" class="ghost-button btn-sm" (click)="openView(player)">View</button>
+        <button type="button" class="secondary-button btn-sm" (click)="openEdit(player)">Edit</button>
+        <button type="button" class="danger-button btn-sm" (click)="openRemove(player)">Remove</button>
+      </span>
+    </div>
+
+    <p class="dashboard-empty" *ngIf="filteredPlayers().length === 0">No players match this filter.</p>
+  </div>
+</section>
+
+<!-- View modal -->
+<div class="modal-overlay" *ngIf="modalMode() === 'view'" (click)="onBackdropClick($event)">
+  <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="player-view-title" (click)="$event.stopPropagation()">
+    <header class="modal-header">
+      <div>
+        <span class="eyebrow">Player details</span>
+        <h2 id="player-view-title">{{ selected()?.name }}</h2>
+      </div>
+      <button type="button" class="modal-close" aria-label="Close" (click)="closeModal()">&times;</button>
+    </header>
+
+    <p class="error" *ngIf="detailError()">{{ detailError() }}</p>
+    <div class="modal-skeletons" *ngIf="detailLoading()">
+      <div class="skeleton skeleton-line"></div>
+      <div class="skeleton skeleton-line medium"></div>
+      <div class="skeleton skeleton-card"></div>
+    </div>
+
+    <ng-container *ngIf="detail() as d">
+      <div class="detail-grid">
+        <div class="detail-item"><span>Name</span><strong>{{ d.name }}</strong></div>
+        <div class="detail-item"><span>Email</span><strong>{{ d.email }}</strong></div>
+        <div class="detail-item"><span>Team number</span><strong>{{ d.teamNumber ?? 'No team' }}</strong></div>
+        <div class="detail-item"><span>Teammate</span><strong>{{ d.teammateName || (d.teamNumber != null ? 'No teammate yet' : '-') }}</strong></div>
+        <div class="detail-item"><span>Registration date</span><strong>{{ formatDate(d.createdAt) }}</strong></div>
+        <div class="detail-item"><span>Total attempts</span><strong>{{ d.totalAttempts }}</strong></div>
+        <div class="detail-item"><span>Best score</span><strong>{{ d.bestScore }}%</strong></div>
+        <div class="detail-item"><span>Average score</span><strong>{{ d.averageScore }}%</strong></div>
+      </div>
+
+      <div class="history-block">
+        <h3>Attempt history</h3>
+        <div class="history-table" *ngIf="d.attempts.length; else noAttempts">
+          <div class="history-head">
+            <span>Quiz</span><span>Score</span><span>Percent</span><span>Time</span><span>Date</span>
+          </div>
+          <div class="history-row" *ngFor="let a of d.attempts">
+            <span data-label="Quiz">{{ a.quizTitle }}</span>
+            <span data-label="Score">{{ a.score }}/{{ a.maxScore }}</span>
+            <span data-label="Percent">{{ a.percentage }}%</span>
+            <span data-label="Time">{{ formatTime(a.timeTakenSeconds) }}</span>
+            <span data-label="Date">{{ formatDateTime(a.submittedAt) }}</span>
+          </div>
+        </div>
+        <ng-template #noAttempts><p class="muted">No attempts yet.</p></ng-template>
+      </div>
+    </ng-container>
+
+    <footer class="modal-actions">
+      <button type="button" class="ghost-button" (click)="closeModal()">Close</button>
+      <button type="button" class="secondary-button" *ngIf="selected() as p" (click)="openEdit(p)">Edit player</button>
+    </footer>
+  </section>
+</div>
+
+<!-- Edit modal -->
+<div class="modal-overlay" *ngIf="modalMode() === 'edit'" (click)="onBackdropClick($event)">
+  <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="player-edit-title" (click)="$event.stopPropagation()">
+    <header class="modal-header">
+      <div>
+        <span class="eyebrow">Edit player</span>
+        <h2 id="player-edit-title">{{ selected()?.name }}</h2>
+      </div>
+      <button type="button" class="modal-close" aria-label="Close" (click)="closeModal()">&times;</button>
+    </header>
+
+    <p class="modal-note muted">Leave password blank to keep the current password. Player will see updated details on next page refresh (no login needed).</p>
+
+    <form class="edit-form" (ngSubmit)="saveEdit()">
+      <label>
+        Name
+        <input type="text" [ngModel]="editName()" (ngModelChange)="editName.set($event)" name="name" maxlength="80" required />
+      </label>
+      <label>
+        Email
+        <input type="email" [ngModel]="editEmail()" (ngModelChange)="editEmail.set($event)" name="email" required />
+      </label>
+      <label>
+        Team number (1-9999)
+        <input type="text" inputmode="numeric" [ngModel]="editTeamNumber()" (ngModelChange)="editTeamNumber.set($event)" name="teamNumber" required />
+      </label>
+      <label>
+        New password (optional)
+        <input type="password" [ngModel]="editPassword()" (ngModelChange)="editPassword.set($event)" name="password" placeholder="Leave blank to keep current" autocomplete="new-password" />
+      </label>
+
+      <p class="error" *ngIf="formError()">{{ formError() }}</p>
+      <p class="success-msg" *ngIf="formSuccess()">{{ formSuccess() }}</p>
+
+      <footer class="modal-actions">
+        <button type="button" class="ghost-button" (click)="closeModal()" [disabled]="saving()">Cancel</button>
+        <button type="submit" class="primary-button" [disabled]="saving()">{{ saving() ? 'Saving...' : 'Save changes' }}</button>
+      </footer>
+    </form>
+  </section>
+</div>
+
+<!-- Remove modal -->
+<div class="modal-overlay" *ngIf="modalMode() === 'remove'" (click)="onBackdropClick($event)">
+  <section class="modal-card modal-card-danger" role="dialog" aria-modal="true" aria-labelledby="player-remove-title" (click)="$event.stopPropagation()">
+    <header class="modal-header">
+      <div>
+        <span class="eyebrow danger-eyebrow">Remove player</span>
+        <h2 id="player-remove-title">Remove {{ selected()?.name }}?</h2>
+      </div>
+      <button type="button" class="modal-close" aria-label="Close" (click)="closeModal()">&times;</button>
+    </header>
+
+    <div class="remove-summary" *ngIf="selected() as p">
+      <p><strong>Name:</strong> {{ p.name }}</p>
+      <p><strong>Email:</strong> {{ p.email }}</p>
+      <p><strong>Team:</strong> {{ p.teamNumber != null ? ('Team ' + p.teamNumber) : 'No team' }}</p>
+      <p><strong>Attempts:</strong> {{ p.totalAttempts }}</p>
+    </div>
+
+    <p class="warning-box">This will permanently delete the player and all their quiz attempts. Their team seat becomes free. This cannot be undone. If the player is logged in, their next request will log them out.</p>
+
+    <p class="error" *ngIf="removeError()">{{ removeError() }}</p>
+
+    <footer class="modal-actions">
+      <button type="button" class="ghost-button" (click)="closeModal()" [disabled]="removing()">Cancel</button>
+      <button type="button" class="danger-button" (click)="confirmRemove()" [disabled]="removing()">{{ removing() ? 'Removing...' : 'Remove player' }}</button>
+    </footer>
+  </section>
+</div>
