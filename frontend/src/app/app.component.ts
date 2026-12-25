@@ -30,19 +30,19 @@ import { ToastHostComponent } from './shared/toast-host/toast-host.component';
 
         <nav class="nav" [class.nav-open]="mobileNavOpen()">
           <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="mobileNavOpen.set(false)">
-            <span class="nav-icon">⌂</span> Home
+            <span class="nav-icon">&#8962;</span> Home
           </a>
           <a *ngIf="isAuthenticated()" routerLink="/explore" routerLinkActive="active" (click)="mobileNavOpen.set(false)">
-            <span class="nav-icon">◈</span> Explore
+            <span class="nav-icon">&#9672;</span> Explore
           </a>
           <a *ngIf="isAuthenticated()" routerLink="/dashboard" routerLinkActive="active" (click)="mobileNavOpen.set(false)">
-            <span class="nav-icon">▦</span> Dashboard
+            <span class="nav-icon">&#9638;</span> Dashboard
           </a>
           <a *ngIf="isAdmin()" routerLink="/admin/leaderboard" routerLinkActive="active" (click)="mobileNavOpen.set(false)">
-            <span class="nav-icon">♛</span> Leaderboard
+            <span class="nav-icon">&#9819;</span> Leaderboard
           </a>
           <a *ngIf="isAdmin()" routerLink="/admin/quizzes/new" routerLinkActive="active" (click)="mobileNavOpen.set(false)">
-            <span class="nav-icon">＋</span> Create Quiz
+            <span class="nav-icon">&#65291;</span> Create Quiz
           </a>
           <a *ngIf="isAuthenticated()" routerLink="/profile" routerLinkActive="active" (click)="mobileNavOpen.set(false)">
             <span class="nav-avatar">{{ userInitials() }}</span>
@@ -51,12 +51,12 @@ import { ToastHostComponent } from './shared/toast-host/toast-host.component';
           <a *ngIf="!isAuthenticated()" routerLink="/register" routerLinkActive="active" (click)="mobileNavOpen.set(false)">Register</a>
 
           <button class="icon-button" type="button" (click)="theme.toggle()" [attr.aria-label]="theme.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'">
-            {{ theme.theme() === 'dark' ? '☀' : '☾' }}
+            {{ theme.theme() === 'dark' ? '&#9728;' : '&#9790;' }}
           </button>
           <button *ngIf="isAuthenticated()" type="button" class="ghost-button" (click)="logout()">Logout</button>
         </nav>
 
-        <button class="icon-button mobile-menu" type="button" aria-label="Toggle navigation" (click)="mobileNavOpen.set(!mobileNavOpen())">☰</button>
+        <button class="icon-button mobile-menu" type="button" aria-label="Toggle navigation" (click)="mobileNavOpen.set(!mobileNavOpen())">&#9776;</button>
       </header>
 
       <main>
@@ -163,9 +163,9 @@ export class AppComponent {
 
   readonly mobileNavOpen = signal(false);
   readonly isQuizPage = signal(this.isQuizUrl(this.router.url));
-  readonly teamModeEnabled = signal(true);
+  readonly teamModeEnabled = signal<boolean | null>(null);
   readonly quizTeamNumber = computed(() =>
-    this.isQuizPage() && this.teamModeEnabled() ? this.authService.currentUser()?.teamNumber ?? null : null
+    this.isQuizPage() && this.teamModeEnabled() === true ? this.authService.currentUser()?.teamNumber ?? null : null
   );
   readonly isAuthenticated = computed(() => this.authService.isAuthenticated());
   readonly isAdmin = computed(() => this.authService.isAdmin());
@@ -199,3 +199,4 @@ export class AppComponent {
     return /^\/quiz\/[^/?#]+/.test(url.split('?')[0]);
   }
 }
+

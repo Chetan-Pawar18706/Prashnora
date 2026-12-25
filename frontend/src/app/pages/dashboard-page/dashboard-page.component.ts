@@ -31,7 +31,7 @@ export class DashboardPageComponent {
   private readonly quizService = inject(QuizService);
   private readonly settingsService = inject(SettingsService);
   private readonly toast = inject(ToastService);
-  readonly teamModeEnabled = signal(true);
+  readonly teamModeEnabled = signal<boolean | null>(null);
 
   // Data
   readonly quizzes = signal<Quiz[]>([]);
@@ -77,7 +77,7 @@ export class DashboardPageComponent {
     return name.trim().charAt(0).toUpperCase() || 'P';
   });
   readonly teamNumber = computed(() =>
-    this.teamModeEnabled() ? this.authService.currentUser()?.teamNumber ?? null : null
+    this.teamModeEnabled() === true ? this.authService.currentUser()?.teamNumber ?? null : null
   );
   readonly featuredQuiz = computed(() => this.quizzes()[0] ?? null);
   readonly publishedQuizCount = computed(() => this.quizzes().filter((quiz) => quiz.isPublished).length);
@@ -460,3 +460,4 @@ export class DashboardPageComponent {
     );
   }
 }
+

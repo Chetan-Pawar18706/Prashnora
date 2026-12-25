@@ -164,8 +164,8 @@ export class AdminPlayersPageComponent {
       this.formError.set('Enter a valid email address.');
       return;
     }
-    if (!/^[1-9]\d{0,3}$/.test(rawTeam)) {
-      this.formError.set('Team number is required and must be a whole number from 1 to 9999.');
+    if (rawTeam && !/^[1-9]\d{0,3}$/.test(rawTeam)) {
+      this.formError.set('Team number must be a whole number from 1 to 9999, or left blank for no team.');
       return;
     }
     if (password && (password.length < 6 || new TextEncoder().encode(password).length > 72)) {
@@ -177,10 +177,10 @@ export class AdminPlayersPageComponent {
     this.formError.set('');
     this.formSuccess.set('');
 
-    const payload: { name: string; email: string; teamNumber: number; password?: string } = {
+    const payload: { name: string; email: string; teamNumber: number | null; password?: string } = {
       name,
       email,
-      teamNumber: Number(rawTeam)
+      teamNumber: rawTeam ? Number(rawTeam) : null
     };
     if (password) {
       payload.password = password;

@@ -135,7 +135,7 @@
       <button type="button" class="modal-close" aria-label="Close" (click)="closeModal()">&times;</button>
     </header>
 
-    <p class="modal-note muted">Leave password blank to keep the current password. Player will see updated details on next page refresh (no login needed).</p>
+    <p class="modal-note muted">Leave team number blank for "No team" (frees the seat). Leave password blank to keep the current password. Player will see updated details on next page refresh (no login needed).</p>
 
     <form class="edit-form" (ngSubmit)="saveEdit()">
       <label>
@@ -147,8 +147,8 @@
         <input type="email" [ngModel]="editEmail()" (ngModelChange)="editEmail.set($event)" name="email" required />
       </label>
       <label>
-        Team number (1-9999)
-        <input type="text" inputmode="numeric" [ngModel]="editTeamNumber()" (ngModelChange)="editTeamNumber.set($event)" name="teamNumber" required />
+        Team number (1-9999, or blank for no team)
+        <input type="text" inputmode="numeric" [ngModel]="editTeamNumber()" (ngModelChange)="editTeamNumber.set($event)" name="teamNumber" placeholder="Leave blank for no team" />
       </label>
       <label>
         New password (optional)
