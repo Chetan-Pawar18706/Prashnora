@@ -11,6 +11,40 @@ function isValidObjectId(value) {
   return typeof value === 'string' && mongoose.isValidObjectId(value);
 }
 
+function parseQuizFilter(raw) {
+  const quizId = typeof raw === 'string' ? raw.trim() : '';
+  if (!quizId || quizId === 'all') {
+    return { filter: {}, quizId: 'all', invalid: false };
+  }
+  if (!isValidObjectId(quizId)) {
+    return { filter: {}, quizId, invalid: true };
+  }
+  return { filter: { quiz: quizId }, quizId, invalid: false };
+}
+
+async function attemptQuizOptions() {
+  const quizIds = await Attempt.distinct('quiz');
+  const [quizzes, fallbackDocs] = await Promise.all([
+    Quiz.find({ _id: { $in: quizIds } }).select('_id title').sort({ title: 1 }),
+    Attempt.find({ quiz: { $in: quizIds } }).select('quiz quizTitle')
+  ]);
+
+  const fallbackByQuiz = new Map(
+    fallbackDocs.map((attempt) => [String(attempt.quiz), attempt.quizTitle || 'Unknown Quiz'])
+  );
+  const options = quizzes.map((quiz) => ({ _id: String(quiz._id), title: quiz.title }));
+  const known = new Set(options.map((option) => option._id));
+
+  for (const id of quizIds) {
+    const key = String(id);
+    if (!known.has(key)) {
+      options.push({ _id: key, title: fallbackByQuiz.get(key) ?? 'Unknown Quiz' });
+    }
+  }
+
+  return options.sort((a, b) => a.title.localeCompare(b.title));
+}
+
 router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), async (req, res, next) => {
   try {
     const { answers, timeTakenSeconds } = req.body ?? {};
@@ -300,15 +334,25 @@ router.get('/admin/overview', requireAuth, requireRole('admin'), async (req, res
 
 // Admin leaderboard: every saved scorecard with quiz/player metadata and
 // winner / best-player flags for filtering in the UI.
+// ?quizId=<id> scopes the entire leaderboard (ranks, winners, best player)
+// to that quiz; quiz options always include every quiz with attempts.
 router.get('/admin/leaderboard', requireAuth, requireRole('admin'), async (req, res, next) => {
   try {
-    const attempts = await Attempt.find()
-      .populate('user', 'name email teamNumber')
-      .populate({
-        path: 'quiz',
-        select: '_id title category difficulty durationInMinutes isAnswerKeyUnlocked +answerKeySecretHash'
-      })
-      .sort({ submittedAt: -1 });
+    const { filter, invalid } = parseQuizFilter(req.query.quizId);
+    if (invalid) {
+      return res.status(400).json({ message: 'Invalid quiz filter.' });
+    }
+
+    const [attempts, quizzes] = await Promise.all([
+      Attempt.find(filter)
+        .populate('user', 'name email teamNumber')
+        .populate({
+          path: 'quiz',
+          select: '_id title category difficulty durationInMinutes isAnswerKeyUnlocked +answerKeySecretHash'
+        })
+        .sort({ submittedAt: -1 }),
+      attemptQuizOptions()
+    ]);
 
     const timeForRanking = (attempt) => {
       const seconds = Number(attempt.timeTakenSeconds);
@@ -397,7 +441,7 @@ router.get('/admin/leaderboard', requireAuth, requireRole('admin'), async (req, 
       entry.isBestPlayer = entry.rankOverall === 1;
     });
 
-    res.json({ attempts: entries });
+    res.json({ attempts: entries, quizzes });
   } catch (error) {
     next(error);
   }
@@ -407,9 +451,10 @@ router.get('/admin/leaderboard', requireAuth, requireRole('admin'), async (req, 
 // ranks are calculated on the backend. No emails or passwords are returned.
 router.get('/admin/team-leaderboard', requireAuth, requireRole('admin'), async (req, res, next) => {
   try {
-    const quizId = typeof req.query.quizId === 'string' ? req.query.quizId.trim() : '';
-    const quizFilter =
-      quizId && quizId !== 'all' && isValidObjectId(quizId) ? { quiz: quizId } : {};
+    const { filter: quizFilter, invalid } = parseQuizFilter(req.query.quizId);
+    if (invalid) {
+      return res.status(400).json({ message: 'Invalid quiz filter.' });
+    }
 
     const [teamUsers, attempts, allQuizzes] = await Promise.all([
       User.find({ role: 'player', teamNumber: { $ne: null } }).select('name teamNumber'),

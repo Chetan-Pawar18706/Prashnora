@@ -59,6 +59,20 @@
       <span class="highlight-quiz">{{ best.quiz.title }}</span>
     </div>
 
+    <section class="leaderboard-chart" *ngIf="!loading() && !errorMessage() && playerChart().length" aria-label="Player score graph">
+      <div class="chart-header">
+        <h2>Score graph</h2>
+        <span>Showing results for <strong>{{ selectedPlayerQuizLabel() }}</strong></span>
+      </div>
+      <div class="chart-row" *ngFor="let item of playerChart()" [class.chart-row-highlight]="item.highlight">
+        <span class="chart-label">{{ item.label }}</span>
+        <div class="chart-bar-track">
+          <div class="chart-bar-fill" [style.width.%]="item.percent"></div>
+        </div>
+        <span class="chart-value">{{ item.sublabel }}</span>
+      </div>
+    </section>
+
     <div class="leaderboard-filters">
       <label>
         Search player or quiz
@@ -71,9 +85,11 @@
       </label>
       <label>
         Quiz name
-        <select [value]="quizFilter()" (change)="quizFilter.set($any($event.target).value)">
-          <option value="">All quizzes</option>
-          <option *ngFor="let option of quizOptions()" [value]="option.value">{{ option.label }}</option>
+        <select (change)="onQuizFilterChange($any($event.target).value)">
+          <option value="" [selected]="!quizFilter()">All quizzes</option>
+          <option *ngFor="let option of quizOptions()" [value]="option.value" [selected]="quizFilter() === option.value">
+            {{ option.label }}
+          </option>
         </select>
       </label>
       <label>
@@ -206,6 +222,20 @@
       <span class="highlight-quiz" *ngIf="top.isWinner">Winner</span>
     </div>
 
+    <section class="leaderboard-chart" *ngIf="!teamLoading() && !teamErrorMessage() && teamChart().length" aria-label="Team combined score graph">
+      <div class="chart-header">
+        <h2>Combined score graph</h2>
+        <span>Showing results for <strong>{{ selectedTeamQuizLabel() }}</strong></span>
+      </div>
+      <div class="chart-row" *ngFor="let item of teamChart()" [class.chart-row-highlight]="item.highlight">
+        <span class="chart-label">{{ item.label }}</span>
+        <div class="chart-bar-track">
+          <div class="chart-bar-fill" [style.width.%]="item.percent"></div>
+        </div>
+        <span class="chart-value">{{ item.sublabel }}</span>
+      </div>
+    </section>
+
     <div class="leaderboard-filters team-filters">
       <label>
         Search team or player
@@ -227,10 +257,6 @@
       </label>
       <button type="button" class="ghost-button clear-filters" (click)="teamSearch.set(''); onTeamQuizFilterChange('all')">Clear filters</button>
     </div>
-
-    <p class="team-filter-summary" *ngIf="!teamLoading() && !teamErrorMessage()">
-      Showing results for <strong>{{ selectedTeamQuizTitle() }}</strong>
-    </p>
 
     <p class="error" *ngIf="teamErrorMessage()">{{ teamErrorMessage() }}</p>
 

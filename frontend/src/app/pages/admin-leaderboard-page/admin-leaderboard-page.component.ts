@@ -57,9 +57,25 @@ export class AdminLeaderboardPageComponent {
   readonly teamQuizFilter = signal('all');
   readonly teamSearch = signal('');
 
+  readonly quizNameOptions = signal<Array<{ _id: string; title: string }>>([]);
+
   readonly quizOptions = computed(() =>
-    this.uniqueOptions(this.entries().map((entry) => ({ value: entry.quizKey, label: entry.quiz.title })))
+    this.quizNameOptions().map((quiz) => ({ value: quiz._id, label: quiz.title }))
   );
+  readonly selectedPlayerQuizLabel = computed(() => {
+    const quizId = this.quizFilter();
+    if (!quizId) {
+      return 'All quizzes (combined)';
+    }
+    return this.quizOptions().find((option) => option.value === quizId)?.label ?? 'Selected quiz';
+  });
+  readonly selectedTeamQuizLabel = computed(() => {
+    const quizId = this.teamQuizFilter();
+    if (quizId === 'all') {
+      return 'All quizzes (combined)';
+    }
+    return this.teamQuizzes().find((quiz) => quiz._id === quizId)?.title ?? 'Selected quiz';
+  });
   readonly categoryOptions = computed(() => this.uniqueStrings(this.entries().map((entry) => entry.quiz.category)));
   readonly levelOptions = computed(() => this.uniqueStrings(this.entries().map((entry) => entry.quiz.difficulty)));
   readonly durationOptions = computed(() => this.uniqueNumbers(this.entries().map((entry) => entry.quiz.durationInMinutes)));
@@ -80,13 +96,29 @@ export class AdminLeaderboardPageComponent {
     });
   });
 
-  readonly topTeam = computed(() => this.filteredTeamEntries()[0] ?? null);
-  readonly selectedTeamQuizTitle = computed(() => {
-    const quizId = this.teamQuizFilter();
-    if (quizId === 'all') {
-      return 'All quizzes (combined)';
-    }
-    return this.teamQuizzes().find((quiz) => quiz._id === quizId)?.title ?? 'Selected quiz';
+  readonly topTeam = computed(() => this.teamEntries()[0] ?? null);
+
+  readonly playerChart = computed(() => {
+    const ranked = [...this.entries()].sort((a, b) => a.rankOverall - b.rankOverall || b.score - a.score);
+    return ranked.slice(0, 8).map((entry) => ({
+      id: entry._id,
+      label: entry.user.name,
+      sublabel: `${entry.score} / ${entry.maxScore} marks · ${entry.percentage}%`,
+      percent: Math.max(0, Math.min(100, entry.percentage)),
+      highlight: entry.isWinner || entry.isBestPlayer
+    }));
+  });
+
+  readonly teamChart = computed(() => {
+    const ranked = [...this.teamEntries()].sort((a, b) => a.rank - b.rank);
+    const maxScore = Math.max(1, ...ranked.map((team) => team.combinedScore || 0));
+    return ranked.map((team) => ({
+      id: String(team.teamNumber),
+      label: `Team ${team.teamNumber}`,
+      sublabel: `${team.combinedScore} marks · ${formatDuration(team.combinedTime ?? 0)}`,
+      percent: Math.max(0, Math.min(100, ((team.combinedScore || 0) / maxScore) * 100)),
+      highlight: team.isWinner
+    }));
   });
 
   /** Real top-three finishers, derived from the leaderboard ranks returned by the API. */
@@ -104,7 +136,6 @@ export class AdminLeaderboardPageComponent {
 
   readonly filteredEntries = computed(() => {
     const search = this.search().trim().toLowerCase();
-    const quiz = this.quizFilter();
     const category = this.categoryFilter();
     const level = this.levelFilter();
     const duration = this.durationFilter();
@@ -122,7 +153,6 @@ export class AdminLeaderboardPageComponent {
         ) {
           return false;
         }
-        if (quiz && entry.quizKey !== quiz) return false;
         if (category && entry.quiz.category !== category) return false;
         if (level && entry.quiz.difficulty !== level) return false;
         if (duration && String(entry.quiz.durationInMinutes ?? 0) !== duration) return false;
@@ -148,9 +178,12 @@ export class AdminLeaderboardPageComponent {
     this.loading.set(true);
     this.errorMessage.set('');
 
-    this.quizService.getAdminLeaderboard().subscribe({
-      next: ({ attempts }) => {
+    this.quizService.getAdminLeaderboard(this.quizFilter() || 'all').subscribe({
+      next: ({ attempts, quizzes }) => {
         this.entries.set(attempts);
+        if (quizzes?.length) {
+          this.quizNameOptions.set(quizzes);
+        }
         this.loading.set(false);
       },
       error: (error: any) => {
@@ -188,6 +221,11 @@ export class AdminLeaderboardPageComponent {
     this.view.set('players');
   }
 
+  onQuizFilterChange(value: string): void {
+    this.quizFilter.set(value || '');
+    this.load();
+  }
+
   onTeamQuizFilterChange(value: string): void {
     this.teamQuizFilter.set(value || 'all');
     this.loadTeams();
@@ -198,6 +236,7 @@ export class AdminLeaderboardPageComponent {
   }
 
   clearFilters(): void {
+    const quizChanged = Boolean(this.quizFilter());
     this.search.set('');
     this.quizFilter.set('');
     this.categoryFilter.set('');
@@ -206,6 +245,9 @@ export class AdminLeaderboardPageComponent {
     this.questionsFilter.set('');
     this.marksFilter.set('');
     this.resultFilter.set('all');
+    if (quizChanged) {
+      this.load();
+    }
   }
 
   formatTime(seconds?: number): string {
@@ -290,10 +332,4 @@ export class AdminLeaderboardPageComponent {
     );
   }
 
-  private uniqueOptions(values: Array<{ value: string; label: string }>): Array<{ value: string; label: string }> {
-    const byValue = new Map(values.map((option) => [option.value, option.label]));
-    return [...byValue.entries()]
-      .map(([value, label]) => ({ value, label }))
-      .sort((a, b) => a.label.localeCompare(b.label));
-  }
 }
