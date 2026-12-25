@@ -15,6 +15,8 @@ const DEMO_USERS = [
   { name: 'Diya Patel', email: 'diya.patel@example.com', teamNumber: 1 },
   { name: 'Rohan Verma', email: 'rohan.verma@example.com', teamNumber: 3 },
   { name: 'Meera Iyer', email: 'meera.iyer@example.com', teamNumber: 3 },
+  { name: 'Vikram Nair', email: 'vikram.nair@example.com', teamNumber: 4 },
+  { name: 'Sneha Kulkarni', email: 'sneha.kulkarni@example.com', teamNumber: 4 },
   { name: 'Kabir Malhotra', email: 'kabir.malhotra@example.com' },
   { name: 'Ananya Rao', email: 'ananya.rao@example.com' }
 ];
