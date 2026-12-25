@@ -447,3 +447,43 @@
   .leaderboard-row { grid-template-columns: minmax(0, 1fr); }
   .leaderboard-podium { gap: 0.35rem; }
 }
+
+/* ---------- Team leaderboard view ---------- */
+.team-filters {
+  grid-template-columns: minmax(220px, 1.4fr) minmax(220px, 1fr) auto;
+}
+
+.team-head,
+.team-row {
+  grid-template-columns: 64px minmax(0, 0.9fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 120px 120px minmax(0, 1fr);
+}
+
+.team-row.row-top {
+  border-color: var(--primary);
+  background: linear-gradient(120deg, var(--primary-soft), var(--surface-strong));
+}
+
+.badge-top {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.badge-waiting {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+@media (max-width: 1180px) {
+  .team-head { display: none; }
+  .team-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .team-filters { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 560px) {
+  .team-row { grid-template-columns: minmax(0, 1fr); }
+}

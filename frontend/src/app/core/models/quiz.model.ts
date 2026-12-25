@@ -67,6 +67,28 @@ export interface LeaderboardEntry extends AttemptHistory {
   isBestPlayer: boolean;
 }
 
+export interface TeamLeaderboardMember {
+  _id: string | null;
+  name: string | null;
+  score: number;
+  timeTakenSeconds: number;
+  attemptCount: number;
+  hasSubmitted: boolean;
+}
+
+export interface TeamLeaderboardEntry {
+  teamNumber: number;
+  members: TeamLeaderboardMember[];
+  combinedScore: number;
+  combinedTime: number;
+  totalAttempts: number;
+  submittedPlayers: number;
+  waitingForPlayer2: boolean;
+  status: string;
+  rank: number;
+  isWinner: boolean;
+}
+
 export interface AttemptReviewOption {
   _id: string;
   text: string;

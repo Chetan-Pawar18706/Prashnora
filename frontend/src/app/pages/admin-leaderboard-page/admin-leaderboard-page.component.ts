@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LeaderboardEntry } from '../../core/models/quiz.model';
+import { LeaderboardEntry, TeamLeaderboardEntry } from '../../core/models/quiz.model';
 import { AuthService } from '../../core/services/auth.service';
 import { QuizService } from '../../core/services/quiz.service';
 import {
@@ -11,6 +11,7 @@ import {
 import { formatDuration } from '../../shared/grading';
 
 type ResultFilter = 'all' | 'winners' | 'best';
+type LeaderboardView = 'players' | 'teams';
 
 interface PodiumSlot {
   entry: LeaderboardEntry;
@@ -29,6 +30,8 @@ export class AdminLeaderboardPageComponent {
   private readonly quizService = inject(QuizService);
   private readonly authService = inject(AuthService);
 
+  readonly view = signal<LeaderboardView>('players');
+
   readonly entries = signal<LeaderboardEntry[]>([]);
   readonly loading = signal(false);
   readonly errorMessage = signal('');
@@ -46,6 +49,14 @@ export class AdminLeaderboardPageComponent {
   readonly scorecardAttemptId = signal<string | null>(null);
   readonly scorecardShowAnswers = signal(false);
 
+  // Team leaderboard state
+  readonly teamEntries = signal<TeamLeaderboardEntry[]>([]);
+  readonly teamQuizzes = signal<Array<{ _id: string; title: string }>>([]);
+  readonly teamLoading = signal(false);
+  readonly teamErrorMessage = signal('');
+  readonly teamQuizFilter = signal('all');
+  readonly teamSearch = signal('');
+
   readonly quizOptions = computed(() =>
     this.uniqueOptions(this.entries().map((entry) => ({ value: entry.quizKey, label: entry.quiz.title })))
   );
@@ -58,6 +69,18 @@ export class AdminLeaderboardPageComponent {
   readonly bestPlayer = computed(() => this.entries().find((entry) => entry.isBestPlayer) ?? null);
   readonly winnerCount = computed(() => this.entries().filter((entry) => entry.isWinner).length);
   readonly currentUserId = computed(() => this.authService.currentUser()?.id ?? null);
+
+  readonly filteredTeamEntries = computed(() => {
+    const q = this.teamSearch().trim().toLowerCase();
+    const rows = this.teamEntries();
+    if (!q) return rows;
+    return rows.filter((team) => {
+      if (String(team.teamNumber).includes(q)) return true;
+      return team.members.some((m) => (m.name ?? '').toLowerCase().includes(q));
+    });
+  });
+
+  readonly topTeam = computed(() => this.filteredTeamEntries()[0] ?? null);
 
   /** Real top-three finishers, derived from the leaderboard ranks returned by the API. */
   readonly podium = computed(() => {
@@ -130,6 +153,39 @@ export class AdminLeaderboardPageComponent {
     });
   }
 
+  loadTeams(): void {
+    this.teamLoading.set(true);
+    this.teamErrorMessage.set('');
+
+    this.quizService.getAdminTeamLeaderboard(this.teamQuizFilter()).subscribe({
+      next: ({ teams, quizzes }) => {
+        this.teamEntries.set(teams);
+        this.teamQuizzes.set(quizzes);
+        this.teamLoading.set(false);
+      },
+      error: (error: any) => {
+        this.teamErrorMessage.set(error.error?.message ?? 'Unable to load the team leaderboard.');
+        this.teamLoading.set(false);
+      }
+    });
+  }
+
+  showTeams(): void {
+    this.view.set('teams');
+    if (this.teamEntries().length === 0 && !this.teamLoading()) {
+      this.loadTeams();
+    }
+  }
+
+  showPlayers(): void {
+    this.view.set('players');
+  }
+
+  onTeamQuizFilterChange(value: string): void {
+    this.teamQuizFilter.set(value || 'all');
+    this.loadTeams();
+  }
+
   setResultFilter(value: string): void {
     this.resultFilter.set(value as ResultFilter);
   }
@@ -147,6 +203,11 @@ export class AdminLeaderboardPageComponent {
 
   formatTime(seconds?: number): string {
     return formatDuration(seconds ?? 0);
+  }
+
+  memberDisplayName(member: { name: string | null; hasSubmitted: boolean }, index: number): string {
+    if (member.name) return member.name;
+    return index === 1 ? 'Waiting for player 2' : 'No player';
   }
 
   openScorecard(entry: LeaderboardEntry, withAnswers = false): void {

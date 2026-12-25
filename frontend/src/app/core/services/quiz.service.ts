@@ -1,7 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API_BASE_URL } from '../config/api';
-import { AttemptHistory, AttemptReview, LeaderboardEntry, Quiz } from '../models/quiz.model';
+import {
+  AttemptHistory,
+  AttemptReview,
+  LeaderboardEntry,
+  Quiz,
+  TeamLeaderboardEntry
+} from '../models/quiz.model';
 
 type QuizWritePayload = Partial<Quiz> & { answerKeySecret?: string };
 
@@ -63,6 +69,14 @@ export class QuizService {
 
   getAdminLeaderboard() {
     return this.http.get<{ attempts: LeaderboardEntry[] }>(`${API_BASE_URL}/attempts/admin/leaderboard`);
+  }
+
+  getAdminTeamLeaderboard(quizId = 'all') {
+    const params = quizId && quizId !== 'all' ? { quizId } : undefined;
+    return this.http.get<{ teams: TeamLeaderboardEntry[]; quizzes: Array<{ _id: string; title: string }> }>(
+      `${API_BASE_URL}/attempts/admin/team-leaderboard`,
+      params ? { params } : {}
+    );
   }
 
   getAttemptReview(attemptId: string) {
