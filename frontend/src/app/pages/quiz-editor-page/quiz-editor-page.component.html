@@ -122,6 +122,7 @@
             You can still save other changes without it.
           </span>
         </label>
+        <p class="error" *ngIf="secretValidationMessage" role="alert">{{ secretValidationMessage }}</p>
       </section>
 
       <!-- 03 / Questions -->

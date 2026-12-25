@@ -526,6 +526,11 @@
   justify-content: flex-end;
 }
 
+.submit-error {
+  margin: 0.85rem 0 0;
+  text-align: right;
+}
+
 .submit-button {
   min-width: 190px;
   padding-inline: 1.75rem;
