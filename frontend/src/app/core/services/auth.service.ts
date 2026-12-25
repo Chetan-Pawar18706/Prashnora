@@ -35,10 +35,40 @@ export class AuthService {
   readonly isAdmin = computed(() => this.currentUser()?.role === 'admin');
   readonly beforeLogout = signal(false); // Lets the quiz page flush an active attempt.
 
-  register(payload: { name: string; email: string; password: string }) {
+  register(payload: { name: string; email: string; password: string; teamNumber: number }) {
     return this.http.post<AuthResponse>(`${API_BASE_URL}/auth/register`, payload).pipe(
       tap((response) => this.persistAuth(response))
     );
+  }
+
+  // Refreshes the locally stored user so sessions created before the team
+  // feature pick up their teamNumber without requiring a fresh login.
+  refreshCurrentUser(): void {
+    if (!this.token()) {
+      return;
+    }
+
+    this.http.get<{ user: User & { _id?: string } }>(`${API_BASE_URL}/auth/me`).subscribe({
+      next: ({ user }) => {
+        const id = user.id ?? user._id;
+        if (!id) {
+          return;
+        }
+
+        // Store the same shape as login/register so session validation on the
+        // next page load and consumers of user.id keep working.
+        const normalized: User = {
+          id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          teamNumber: user.teamNumber ?? null
+        };
+        localStorage.setItem(USER_KEY, JSON.stringify(normalized));
+        this.currentUser.set(normalized);
+      },
+      error: () => {}
+    });
   }
 
   login(payload: { email: string; password: string }) {

@@ -46,6 +46,7 @@ async function ensureAdminUser() {
 async function startServer() {
   assertRequiredEnvironment();
   await connectDatabase();
+  await User.init();
   await ensureAdminUser();
 
   const server = app.listen(port, () => {

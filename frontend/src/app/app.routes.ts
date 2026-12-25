@@ -4,6 +4,7 @@ import { AttemptReviewPageComponent } from './pages/attempt-review-page/attempt-
 import { AuthPageComponent } from './pages/auth-page/auth-page.component';
 import { DashboardPageComponent } from './pages/dashboard-page/dashboard-page.component';
 import { AdminLeaderboardPageComponent } from './pages/admin-leaderboard-page/admin-leaderboard-page.component';
+import { AdminPlayersPageComponent } from './pages/admin-players-page/admin-players-page.component';
 import { ExplorePageComponent } from './pages/explore-page/explore-page.component';
 import { ProfilePageComponent } from './pages/profile-page/profile-page.component';
 import { HomePageComponent } from './pages/home-page/home-page.component';
@@ -31,6 +32,11 @@ export const routes: Routes = [
   {
     path: 'admin/leaderboard',
     component: AdminLeaderboardPageComponent,
+    canActivate: [authGuard, adminGuard]
+  },
+  {
+    path: 'admin/players',
+    component: AdminPlayersPageComponent,
     canActivate: [authGuard, adminGuard]
   },
   { path: 'admin/quizzes/new', component: QuizEditorPageComponent, canActivate: [authGuard, adminGuard] },

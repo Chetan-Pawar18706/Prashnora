@@ -69,6 +69,11 @@ import { BrandLogoComponent } from '../../shared/brand-logo/brand-logo.component
             <span class="field-label">Full name</span>
           </label>
 
+          <label class="field" *ngIf="mode() === 'register'">
+            <input type="text" formControlName="teamNumber" placeholder=" " inputmode="numeric" autocomplete="off" />
+            <span class="field-label">Team number</span>
+          </label>
+
           <label class="field">
             <input type="email" formControlName="email" placeholder=" " autocomplete="email" />
             <span class="field-label">Email address</span>
@@ -348,6 +353,12 @@ export class AuthPageComponent {
         ? [Validators.required, Validators.maxLength(80), Validators.pattern(/\S/)]
         : []
     ],
+    teamNumber: [
+      '',
+      this.mode() === 'register'
+        ? [Validators.required, Validators.pattern(/^[1-9]\d{0,3}$/)]
+        : []
+    ],
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(72)]]
   });
@@ -365,7 +376,8 @@ export class AuthPageComponent {
         : this.authService.register({
             name: this.form.value.name?.trim() ?? '',
             email: this.form.value.email?.trim() ?? '',
-            password: this.form.value.password ?? ''
+            password: this.form.value.password ?? '',
+            teamNumber: Number(this.form.value.teamNumber?.trim() ?? '')
           });
 
     request.subscribe({

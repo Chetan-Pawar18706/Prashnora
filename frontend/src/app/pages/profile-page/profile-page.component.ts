@@ -38,6 +38,7 @@ export class ProfilePageComponent {
   readonly scorecardShowAnswers = signal(false);
 
   readonly user = computed(() => this.authService.currentUser());
+  readonly teamNumber = computed(() => this.user()?.teamNumber ?? null);
   readonly initials = computed(() => {
     const name = this.user()?.name ?? 'P';
     return (

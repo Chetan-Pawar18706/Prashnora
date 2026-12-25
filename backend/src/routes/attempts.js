@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { Attempt } from '../models/Attempt.js';
 import { Quiz } from '../models/Quiz.js';
+import { User } from '../models/User.js';
 
 const router = express.Router();
 
@@ -302,7 +303,7 @@ router.get('/admin/overview', requireAuth, requireRole('admin'), async (req, res
 router.get('/admin/leaderboard', requireAuth, requireRole('admin'), async (req, res, next) => {
   try {
     const attempts = await Attempt.find()
-      .populate('user', 'name email')
+      .populate('user', 'name email teamNumber')
       .populate({
         path: 'quiz',
         select: '_id title category difficulty durationInMinutes isAnswerKeyUnlocked +answerKeySecretHash'
@@ -355,7 +356,8 @@ router.get('/admin/leaderboard', requireAuth, requireRole('admin'), async (req, 
           user: {
             _id: attempt.user._id,
             name: attempt.user.name || 'Unknown User',
-            email: attempt.user.email || ''
+            email: attempt.user.email || '',
+            teamNumber: attempt.user.teamNumber ?? null
           },
           quiz: {
             _id: attempt.quiz?._id ?? null,
@@ -396,6 +398,186 @@ router.get('/admin/leaderboard', requireAuth, requireRole('admin'), async (req, 
     });
 
     res.json({ attempts: entries });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Team leaderboard: groups attempts by team number (players only). Totals and
+// ranks are calculated on the backend. No emails or passwords are returned.
+router.get('/admin/team-leaderboard', requireAuth, requireRole('admin'), async (req, res, next) => {
+  try {
+    const quizId = typeof req.query.quizId === 'string' ? req.query.quizId.trim() : '';
+    const quizFilter =
+      quizId && quizId !== 'all' && isValidObjectId(quizId) ? { quiz: quizId } : {};
+
+    const [teamUsers, attempts, allQuizzes] = await Promise.all([
+      User.find({ role: 'player', teamNumber: { $ne: null } }).select('name teamNumber'),
+      Attempt.find(quizFilter)
+        .select('user quiz quizTitle score timeTakenSeconds submittedAt')
+        .populate('user', 'name teamNumber role')
+        .populate('quiz', 'title'),
+      Quiz.find().select('_id title').sort({ title: 1 })
+    ]);
+
+    const quizOptionsMap = new Map();
+    for (const quiz of allQuizzes) {
+      quizOptionsMap.set(String(quiz._id), { _id: String(quiz._id), title: quiz.title || 'Unknown Quiz' });
+    }
+
+    const attemptsByUser = new Map();
+    for (const attempt of attempts) {
+      const user = attempt.user;
+      if (!user || user.role === 'admin' || user.teamNumber == null) {
+        continue;
+      }
+      const userId = String(user._id);
+      const list = attemptsByUser.get(userId) ?? [];
+      list.push(attempt);
+      attemptsByUser.set(userId, list);
+
+      // Keep deleted/missing quizzes discoverable in the filter when they have attempts.
+      const quizKey = String(attempt.quiz?._id ?? attempt.quiz ?? '');
+      const quizTitle = attempt.quiz?.title || attempt.quizTitle || 'Unknown Quiz';
+      if (quizKey && !quizOptionsMap.has(quizKey)) {
+        quizOptionsMap.set(quizKey, { _id: quizKey, title: quizTitle });
+      }
+    }
+
+    const teams = new Map();
+    for (const member of teamUsers) {
+      if (member.teamNumber == null) {
+        continue;
+      }
+      const key = String(member.teamNumber);
+      const team = teams.get(key) ?? {
+        teamNumber: member.teamNumber,
+        members: []
+      };
+      team.members.push({
+        _id: member._id,
+        name: member.name || 'Unknown Player'
+      });
+      teams.set(key, team);
+    }
+
+    // Include teams that have attempts but whose users were not returned above
+    // (defensive; normal case is covered by teamUsers).
+    for (const [userId, userAttempts] of attemptsByUser.entries()) {
+      const sample = userAttempts[0]?.user;
+      if (!sample || sample.teamNumber == null) continue;
+      const key = String(sample.teamNumber);
+      const team = teams.get(key) ?? { teamNumber: sample.teamNumber, members: [] };
+      if (!team.members.some((m) => String(m._id) === userId)) {
+        team.members.push({ _id: sample._id, name: sample.name || 'Unknown Player' });
+      }
+      teams.set(key, team);
+    }
+
+    const toRankingTime = (totalSeconds, attemptCount) => {
+      const seconds = Number(totalSeconds);
+      if (attemptCount <= 0 || !Number.isFinite(seconds) || seconds <= 0) {
+        return Number.MAX_SAFE_INTEGER;
+      }
+      return seconds;
+    };
+
+    const rows = [...teams.values()].map((team) => {
+      const members = team.members
+        .slice()
+        .sort((a, b) => String(a._id).localeCompare(String(b._id)))
+        .slice(0, 2)
+        .map((member) => {
+          const memberAttempts = attemptsByUser.get(String(member._id)) ?? [];
+          const score = memberAttempts.reduce((sum, a) => sum + (Number(a.score) || 0), 0);
+          const timeTakenSeconds = memberAttempts.reduce(
+            (sum, a) => sum + (Number(a.timeTakenSeconds) || 0),
+            0
+          );
+          const attemptCount = memberAttempts.length;
+          return {
+            _id: member._id,
+            name: member.name,
+            score,
+            timeTakenSeconds,
+            attemptCount,
+            hasSubmitted: attemptCount > 0
+          };
+        });
+
+      while (members.length < 2) {
+        members.push({
+          _id: null,
+          name: null,
+          score: 0,
+          timeTakenSeconds: 0,
+          attemptCount: 0,
+          hasSubmitted: false
+        });
+      }
+
+      const combinedScore = members.reduce((sum, m) => sum + m.score, 0);
+      const combinedTime = members.reduce((sum, m) => sum + m.timeTakenSeconds, 0);
+      const totalAttempts = members.reduce((sum, m) => sum + m.attemptCount, 0);
+      const submittedPlayers = members.filter((m) => m.hasSubmitted).length;
+      const waitingForPlayer2 = submittedPlayers === 1;
+      // Missing/zero time counts as slowest for ranking (rule 4).
+      const hasSlowestTime = members.some(
+        (m) => toRankingTime(m.timeTakenSeconds, m.attemptCount) === Number.MAX_SAFE_INTEGER
+      );
+      const rankingTimeValue = hasSlowestTime ? Number.MAX_SAFE_INTEGER : combinedTime;
+
+      return {
+        teamNumber: team.teamNumber,
+        members: members.map(({ _id, name, score, timeTakenSeconds, attemptCount, hasSubmitted }) => ({
+          _id,
+          name,
+          score,
+          timeTakenSeconds,
+          attemptCount,
+          hasSubmitted
+        })),
+        combinedScore,
+        combinedTime,
+        totalAttempts,
+        submittedPlayers,
+        waitingForPlayer2,
+        status: waitingForPlayer2 ? 'Waiting for player 2' : submittedPlayers === 2 ? 'Complete' : 'No submissions',
+        _rankingTime: rankingTimeValue
+      };
+    });
+
+    rows.sort((a, b) =>
+      b.combinedScore - a.combinedScore ||
+      b.totalAttempts - a.totalAttempts ||
+      a._rankingTime - b._rankingTime ||
+      a.teamNumber - b.teamNumber
+    );
+
+    let currentRank = 0;
+    let previous = null;
+    const rankedRows = rows.map((row, index) => {
+      const isTie =
+        previous &&
+        previous.combinedScore === row.combinedScore &&
+        previous.totalAttempts === row.totalAttempts &&
+        previous._rankingTime === row._rankingTime;
+      if (!isTie) {
+        currentRank = index + 1;
+      }
+      previous = row;
+      const { _rankingTime, ...publicRow } = row;
+      return {
+        ...publicRow,
+        rank: currentRank,
+        isWinner: currentRank === 1
+      };
+    });
+
+    res.json({
+      teams: rankedRows,
+      quizzes: [...quizOptionsMap.values()].sort((a, b) => a.title.localeCompare(b.title))
+    });
   } catch (error) {
     next(error);
   }

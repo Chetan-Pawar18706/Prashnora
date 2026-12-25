@@ -3,7 +3,10 @@
     <span class="profile-avatar">{{ initials() }}</span>
     <div class="profile-identity-copy">
       <span class="eyebrow">{{ user()?.role === 'admin' ? 'Administrator' : 'Player' }} profile</span>
-      <h1>{{ user()?.name }}</h1>
+      <div class="profile-name-row">
+        <h1>{{ user()?.name }}</h1>
+        <span class="badge badge-primary profile-team-badge" *ngIf="teamNumber() as teamNumber">Team {{ teamNumber }}</span>
+      </div>
       <p class="muted">{{ user()?.email }}</p>
       <div class="profile-identity-chips">
         <span class="badge badge-primary">{{ user()?.role === 'admin' ? 'Admin' : 'Player' }}</span>
