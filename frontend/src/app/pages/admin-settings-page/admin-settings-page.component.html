@@ -1,0 +1,52 @@
+﻿<section class="panel settings-page">
+  <div class="page-header">
+    <div>
+      <span class="eyebrow">Admin</span>
+      <h1>Settings</h1>
+      <p>Control app behavior. Changes are saved in the database and apply after refresh/restart.</p>
+    </div>
+    <div class="page-header-actions">
+      <a routerLink="/dashboard" class="ghost-button">Back to Dashboard</a>
+    </div>
+  </div>
+
+  <p class="error" *ngIf="errorMessage()">{{ errorMessage() }}</p>
+  <p class="success" *ngIf="successMessage()">{{ successMessage() }}</p>
+
+  <div class="settings-card" *ngIf="!loading(); else loadingState">
+    <div class="setting-row">
+      <div class="setting-copy">
+        <div class="setting-title-row">
+          <strong>Team mode</strong>
+          <span class="mode-pill" [class.mode-on]="teamModeEnabled()" [class.mode-off]="!teamModeEnabled()">
+            {{ teamModeEnabled() ? 'ON' : 'OFF' }}
+          </span>
+        </div>
+        <p class="muted">
+          When ON, registration asks for a team number (required) and teams are limited to 2 players.
+          When OFF, registration has no team number and new players are registered without a team.
+        </p>
+        <p class="muted note">Existing team numbers and scores are never deleted or changed by this switch.</p>
+      </div>
+
+      <label class="switch" [class.switch-disabled]="saving()">
+        <input
+          type="checkbox"
+          [checked]="teamModeEnabled()"
+          (change)="onToggle($event)"
+          [disabled]="saving()"
+          aria-label="Toggle team mode"
+        />
+        <span class="slider"></span>
+      </label>
+    </div>
+    <p class="saving-hint muted" *ngIf="saving()">Saving...</p>
+  </div>
+
+  <ng-template #loadingState>
+    <div class="settings-card">
+      <div class="skeleton skeleton-line"></div>
+      <div class="skeleton skeleton-line short"></div>
+    </div>
+  </ng-template>
+</section>

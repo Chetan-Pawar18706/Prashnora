@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from './core/services/auth.service';
+import { SettingsService } from './core/services/settings.service';
 import { ThemeService } from './core/services/theme.service';
 import { BrandLogoComponent } from './shared/brand-logo/brand-logo.component';
 import { ToastHostComponent } from './shared/toast-host/toast-host.component';
@@ -156,13 +157,15 @@ import { ToastHostComponent } from './shared/toast-host/toast-host.component';
 })
 export class AppComponent {
   private readonly authService = inject(AuthService);
+  private readonly settingsService = inject(SettingsService);
   private readonly router = inject(Router);
   readonly theme = inject(ThemeService);
 
   readonly mobileNavOpen = signal(false);
   readonly isQuizPage = signal(this.isQuizUrl(this.router.url));
+  readonly teamModeEnabled = signal(true);
   readonly quizTeamNumber = computed(() =>
-    this.isQuizPage() ? this.authService.currentUser()?.teamNumber ?? null : null
+    this.isQuizPage() && this.teamModeEnabled() ? this.authService.currentUser()?.teamNumber ?? null : null
   );
   readonly isAuthenticated = computed(() => this.authService.isAuthenticated());
   readonly isAdmin = computed(() => this.authService.isAdmin());
@@ -177,6 +180,11 @@ export class AppComponent {
     if (this.authService.isAuthenticated()) {
       this.authService.refreshCurrentUser();
     }
+
+    this.settingsService.getPublicSettings().subscribe({
+      next: ({ settings }) => this.teamModeEnabled.set(settings.teamModeEnabled !== false),
+      error: () => this.teamModeEnabled.set(true)
+    });
 
     this.router.events
       .pipe(filter((event) => event instanceof NavigationEnd))

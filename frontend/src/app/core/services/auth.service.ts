@@ -35,7 +35,7 @@ export class AuthService {
   readonly isAdmin = computed(() => this.currentUser()?.role === 'admin');
   readonly beforeLogout = signal(false); // Lets the quiz page flush an active attempt.
 
-  register(payload: { name: string; email: string; password: string; teamNumber: number }) {
+  register(payload: { name: string; email: string; password: string; teamNumber?: number }) {
     return this.http.post<AuthResponse>(`${API_BASE_URL}/auth/register`, payload).pipe(
       tap((response) => this.persistAuth(response))
     );

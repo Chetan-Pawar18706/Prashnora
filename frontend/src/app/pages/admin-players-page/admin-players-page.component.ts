@@ -25,7 +25,7 @@ export class AdminPlayersPageComponent {
   readonly errorMessage = signal('');
 
   readonly search = signal('');
-  readonly teamFilter = signal<'all' | 'no-team'>('all');
+  readonly teamFilter = signal<string>('all');
 
   readonly modalMode = signal<ModalMode>(null);
   readonly selected = signal<AdminPlayerRow | null>(null);
@@ -45,13 +45,23 @@ export class AdminPlayersPageComponent {
   readonly removing = signal(false);
   readonly removeError = signal('');
 
+  readonly teamNumbers = computed(() => {
+    const set = new Set<number>();
+    for (const player of this.players()) {
+      if (player.teamNumber != null) set.add(player.teamNumber);
+    }
+    return Array.from(set).sort((a, b) => a - b);
+  });
+
   readonly filteredPlayers = computed(() => {
     const q = this.search().trim().toLowerCase();
     const filter = this.teamFilter();
     return this.players().filter((player) => {
       if (filter === 'no-team' && player.teamNumber != null) return false;
+      if (filter !== 'all' && filter !== 'no-team' && String(player.teamNumber ?? '') !== filter) return false;
       if (!q) return true;
-      const hay = `${player.name} ${player.email} ${player.teamNumber ?? ''}`.toLowerCase();
+      const team = player.teamNumber != null ? String(player.teamNumber) : '';
+      const hay = `${player.name} ${player.email} ${team} ${team ? `team ${team}` : 'no team'}`.toLowerCase();
       return hay.includes(q);
     });
   });

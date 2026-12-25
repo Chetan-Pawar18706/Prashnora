@@ -27,6 +27,10 @@
         <span class="sidebar-link-icon">♟</span>
         <span>Players</span>
       </a>
+      <a *ngIf="authService.isAdmin()" class="sidebar-link" routerLink="/admin/settings" routerLinkActive="sidebar-link-active">
+        <span class="sidebar-link-icon">⚙</span>
+        <span>Settings</span>
+      </a>
       <a *ngIf="authService.isAdmin()" class="sidebar-link" routerLink="/admin/quizzes/new" routerLinkActive="sidebar-link-active">
         <span class="sidebar-link-icon">＋</span>
         <span>Create Quiz</span>
