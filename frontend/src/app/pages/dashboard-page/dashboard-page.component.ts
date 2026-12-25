@@ -5,6 +5,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AttemptHistory, Quiz } from '../../core/models/quiz.model';
 import { AuthService } from '../../core/services/auth.service';
 import { QuizService } from '../../core/services/quiz.service';
+import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
 import { AttemptScorecardComponent, AttemptScorecardData } from '../../shared/attempt-scorecard/attempt-scorecard.component';
 import { BrandLogoComponent } from '../../shared/brand-logo/brand-logo.component';
@@ -28,7 +29,9 @@ import { RecentAttempt } from './dashboard-page.types';
 export class DashboardPageComponent {
   readonly authService = inject(AuthService);
   private readonly quizService = inject(QuizService);
+  private readonly settingsService = inject(SettingsService);
   private readonly toast = inject(ToastService);
+  readonly teamModeEnabled = signal(true);
 
   // Data
   readonly quizzes = signal<Quiz[]>([]);
@@ -73,7 +76,9 @@ export class DashboardPageComponent {
     const name = this.authService.currentUser()?.name ?? 'P';
     return name.trim().charAt(0).toUpperCase() || 'P';
   });
-  readonly teamNumber = computed(() => this.authService.currentUser()?.teamNumber ?? null);
+  readonly teamNumber = computed(() =>
+    this.teamModeEnabled() ? this.authService.currentUser()?.teamNumber ?? null : null
+  );
   readonly featuredQuiz = computed(() => this.quizzes()[0] ?? null);
   readonly publishedQuizCount = computed(() => this.quizzes().filter((quiz) => quiz.isPublished).length);
   readonly draftQuizCount = computed(() => this.quizzes().filter((quiz) => !quiz.isPublished).length);
@@ -112,6 +117,10 @@ export class DashboardPageComponent {
   );
 
   constructor() {
+    this.settingsService.getPublicSettings().subscribe({
+      next: ({ settings }) => this.teamModeEnabled.set(settings.teamModeEnabled !== false),
+      error: () => this.teamModeEnabled.set(true)
+    });
     this.loadDashboard();
   }
 

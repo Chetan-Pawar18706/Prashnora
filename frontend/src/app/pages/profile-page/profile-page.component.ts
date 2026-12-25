@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { AttemptHistory } from '../../core/models/quiz.model';
 import { AuthService } from '../../core/services/auth.service';
 import { QuizService } from '../../core/services/quiz.service';
+import { SettingsService } from '../../core/services/settings.service';
 import { ThemeService } from '../../core/services/theme.service';
 import {
   AttemptScorecardComponent,
@@ -28,17 +29,21 @@ export class ProfilePageComponent {
   readonly authService = inject(AuthService);
   readonly theme = inject(ThemeService);
   private readonly quizService = inject(QuizService);
+  private readonly settingsService = inject(SettingsService);
 
   readonly attempts = signal<AttemptHistory[]>([]);
   readonly loading = signal(true);
   readonly errorMessage = signal('');
+  readonly teamModeEnabled = signal(true);
 
   readonly selectedScorecard = signal<AttemptScorecardData | null>(null);
   readonly scorecardAttemptId = signal<string | null>(null);
   readonly scorecardShowAnswers = signal(false);
 
   readonly user = computed(() => this.authService.currentUser());
-  readonly teamNumber = computed(() => this.user()?.teamNumber ?? null);
+  readonly teamNumber = computed(() =>
+    this.teamModeEnabled() ? this.user()?.teamNumber ?? null : null
+  );
   readonly initials = computed(() => {
     const name = this.user()?.name ?? 'P';
     return (
@@ -103,6 +108,10 @@ export class ProfilePageComponent {
   readonly unlockedAchievementCount = computed(() => this.achievements().filter((item) => item.unlocked).length);
 
   constructor() {
+    this.settingsService.getPublicSettings().subscribe({
+      next: ({ settings }) => this.teamModeEnabled.set(settings.teamModeEnabled !== false),
+      error: () => this.teamModeEnabled.set(true)
+    });
     this.load();
   }
 

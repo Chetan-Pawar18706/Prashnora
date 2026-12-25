@@ -1,8 +1,9 @@
-import { CommonModule } from '@angular/common';
+﻿import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { SettingsService } from '../../core/services/settings.service';
 import { BrandLogoComponent } from '../../shared/brand-logo/brand-logo.component';
 
 @Component({
@@ -20,7 +21,7 @@ import { BrandLogoComponent } from '../../shared/brand-logo/brand-logo.component
         </a>
 
         <div class="story-main">
-          <span class="story-eyebrow">Learn · Play · Master</span>
+          <span class="story-eyebrow">Learn • Play • Master</span>
           <h2>Quiz time, made to feel like play.</h2>
           <p>
             Join a focused quiz experience with real timing, clear scoring, and feedback you can actually use.
@@ -35,14 +36,14 @@ import { BrandLogoComponent } from '../../shared/brand-logo/brand-logo.component
               </span>
             </li>
             <li>
-              <span class="benefit-icon" aria-hidden="true">✦</span>
+              <span class="benefit-icon" aria-hidden="true">✓</span>
               <span class="benefit-copy">
                 <strong>Instant scoring and review</strong>
                 <small>See your result right away, then walk through every answer.</small>
               </span>
             </li>
             <li>
-              <span class="benefit-icon" aria-hidden="true">▤</span>
+              <span class="benefit-icon" aria-hidden="true">↺</span>
               <span class="benefit-copy">
                 <strong>Your attempts in one place</strong>
                 <small>Keep a running history of the quizzes you have taken.</small>
@@ -69,7 +70,7 @@ import { BrandLogoComponent } from '../../shared/brand-logo/brand-logo.component
             <span class="field-label">Full name</span>
           </label>
 
-          <label class="field" *ngIf="mode() === 'register'">
+          <label class="field" *ngIf="mode() === 'register' && teamModeEnabled()">
             <input type="text" formControlName="teamNumber" placeholder=" " inputmode="numeric" autocomplete="off" />
             <span class="field-label">Team number</span>
           </label>
@@ -340,11 +341,13 @@ export class AuthPageComponent {
   private readonly formBuilder = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly authService = inject(AuthService);
+  private readonly settingsService = inject(SettingsService);
   private readonly router = inject(Router);
 
   readonly mode = signal<'login' | 'register'>((this.route.snapshot.data['mode'] as 'login' | 'register') ?? 'login');
   readonly errorMessage = signal('');
   readonly loading = signal(false);
+  readonly teamModeEnabled = signal(true);
 
   readonly form = this.formBuilder.group({
     name: [
@@ -363,6 +366,36 @@ export class AuthPageComponent {
     password: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(72)]]
   });
 
+  constructor() {
+    if (this.mode() === 'register') {
+      this.settingsService.getPublicSettings().subscribe({
+        next: ({ settings }) => {
+          const enabled = settings.teamModeEnabled !== false;
+          this.teamModeEnabled.set(enabled);
+          this.applyTeamMode(enabled);
+        },
+        error: () => {
+          // Default to ON (safe) if settings cannot be loaded.
+          this.teamModeEnabled.set(true);
+          this.applyTeamMode(true);
+        }
+      });
+    } else {
+      this.applyTeamMode(false);
+    }
+  }
+
+  private applyTeamMode(enabled: boolean): void {
+    const control = this.form.controls.teamNumber;
+    if (this.mode() === 'register' && enabled) {
+      control.setValidators([Validators.required, Validators.pattern(/^[1-9]\d{0,3}$/)]);
+    } else {
+      control.clearValidators();
+      control.setValue('');
+    }
+    control.updateValueAndValidity();
+  }
+
   submit() {
     this.errorMessage.set('');
     this.loading.set(true);
@@ -377,8 +410,8 @@ export class AuthPageComponent {
             name: this.form.value.name?.trim() ?? '',
             email: this.form.value.email?.trim() ?? '',
             password: this.form.value.password ?? '',
-            teamNumber: Number(this.form.value.teamNumber?.trim() ?? '')
-          });
+            ...(this.teamModeEnabled() ? { teamNumber: Number(this.form.value.teamNumber?.trim() ?? '') } : {})
+          } as { name: string; email: string; password: string; teamNumber: number });
 
     request.subscribe({
       next: () => {

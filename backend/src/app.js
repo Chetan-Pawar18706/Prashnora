@@ -6,6 +6,7 @@ import authRoutes from './routes/auth.js';
 import quizRoutes from './routes/quizzes.js';
 import attemptRoutes from './routes/attempts.js';
 import adminRoutes from './routes/admin.js';
+import settingsRoutes from './routes/settings.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { optionalAuth } from './middleware/auth.js';
 import { createRateLimiter } from './middleware/rateLimit.js';
@@ -41,6 +42,7 @@ app.use('/api/quizzes', optionalAuth, quizRoutes);
 
 app.use('/api/attempts', attemptRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/settings', settingsRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
