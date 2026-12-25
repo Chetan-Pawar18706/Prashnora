@@ -81,6 +81,13 @@ export class AdminLeaderboardPageComponent {
   });
 
   readonly topTeam = computed(() => this.filteredTeamEntries()[0] ?? null);
+  readonly selectedTeamQuizTitle = computed(() => {
+    const quizId = this.teamQuizFilter();
+    if (quizId === 'all') {
+      return 'All quizzes (combined)';
+    }
+    return this.teamQuizzes().find((quiz) => quiz._id === quizId)?.title ?? 'Selected quiz';
+  });
 
   /** Real top-three finishers, derived from the leaderboard ranks returned by the API. */
   readonly podium = computed(() => {

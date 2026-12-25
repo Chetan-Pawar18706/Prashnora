@@ -453,6 +453,17 @@
   grid-template-columns: minmax(220px, 1.4fr) minmax(220px, 1fr) auto;
 }
 
+.team-filter-summary {
+  margin: 0.65rem 0 0.2rem;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.team-filter-summary strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
 .team-head,
 .team-row {
   grid-template-columns: 64px minmax(0, 0.9fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 120px 120px minmax(0, 1fr);

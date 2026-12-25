@@ -218,13 +218,19 @@
       </label>
       <label>
         Quiz
-        <select [value]="teamQuizFilter()" (change)="onTeamQuizFilterChange($any($event.target).value)">
-          <option value="all">All quizzes (combined)</option>
-          <option *ngFor="let quiz of teamQuizzes()" [value]="quiz._id">{{ quiz.title }}</option>
+        <select (change)="onTeamQuizFilterChange($any($event.target).value)">
+          <option value="all" [selected]="teamQuizFilter() === 'all'">All quizzes (combined)</option>
+          <option *ngFor="let quiz of teamQuizzes()" [value]="quiz._id" [selected]="teamQuizFilter() === quiz._id">
+            {{ quiz.title }}
+          </option>
         </select>
       </label>
       <button type="button" class="ghost-button clear-filters" (click)="teamSearch.set(''); onTeamQuizFilterChange('all')">Clear filters</button>
     </div>
+
+    <p class="team-filter-summary" *ngIf="!teamLoading() && !teamErrorMessage()">
+      Showing results for <strong>{{ selectedTeamQuizTitle() }}</strong>
+    </p>
 
     <p class="error" *ngIf="teamErrorMessage()">{{ teamErrorMessage() }}</p>
 
