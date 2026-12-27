@@ -18,7 +18,7 @@
   <ng-container *ngIf="view() === 'players'">
     <section class="leaderboard-podium" *ngIf="podium().first as first" aria-label="Top three players">
       <div class="podium-slot podium-second" *ngIf="podium().second as second">
-        <span class="podium-medal">♛</span>
+        <span class="podium-medal">&#129352;</span>
         <span class="podium-avatar">{{ second.initials }}</span>
         <strong>{{ second.entry.user.name }}</strong>
         <small class="podium-team" *ngIf="second.entry.user.teamNumber">Team {{ second.entry.user.teamNumber }}</small>
@@ -28,7 +28,7 @@
       </div>
 
       <div class="podium-slot podium-first">
-        <span class="podium-crown">♛</span>
+        <span class="podium-crown">&#128081;</span>
         <span class="podium-avatar podium-avatar-champion">{{ first.initials }}</span>
         <strong>{{ first.entry.user.name }}</strong>
         <small class="podium-team" *ngIf="first.entry.user.teamNumber">Team {{ first.entry.user.teamNumber }}</small>
@@ -38,7 +38,7 @@
       </div>
 
       <div class="podium-slot podium-third" *ngIf="podium().third as third">
-        <span class="podium-medal">♛</span>
+        <span class="podium-medal">&#129353;</span>
         <span class="podium-avatar">{{ third.initials }}</span>
         <strong>{{ third.entry.user.name }}</strong>
         <small class="podium-team" *ngIf="third.entry.user.teamNumber">Team {{ third.entry.user.teamNumber }}</small>
@@ -49,12 +49,12 @@
     </section>
 
     <div class="leaderboard-highlight" *ngIf="bestPlayer() as best">
-      <div class="highlight-crown">★</div>
+      <div class="highlight-crown">&#9733;</div>
       <div class="highlight-copy">
         <span class="eyebrow">Best Player</span>
         <strong>{{ best.user.name }}</strong>
         <small class="highlight-team" *ngIf="best.user.teamNumber">Team {{ best.user.teamNumber }}</small>
-        <p>{{ best.score }} / {{ best.maxScore }} marks · {{ best.percentage }}% · {{ formatTime(best.timeTakenSeconds) }}</p>
+        <p>{{ best.score }} / {{ best.maxScore }} marks &middot; {{ best.percentage }}% &middot; {{ formatTime(best.timeTakenSeconds) }}</p>
       </div>
       <span class="highlight-quiz">{{ best.quiz.title }}</span>
     </div>
