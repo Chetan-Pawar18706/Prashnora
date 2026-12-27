@@ -23,6 +23,43 @@ function parseQuizFilter(raw) {
   return { filter: { quiz: quizId }, quizId, invalid: false };
 }
 
+// Legacy attempts may have scored answers without a question snapshot. In that
+// case the stored per-answer pointsAwarded is the source of truth (same as the
+// review endpoint), instead of reporting 0/0 marks.
+function computeMarkBreakdown(attempt) {
+  const questions = attempt.questions ?? [];
+  const answers = attempt.answers ?? [];
+  let marksFromCorrect = 0;
+  let negativeMarksLost = 0;
+
+  if (!questions.length && answers.length) {
+    for (const answer of answers) {
+      const pointsAwarded = Number(answer.pointsAwarded) || 0;
+      if (answer.isCorrect) {
+        marksFromCorrect += pointsAwarded;
+      } else if (pointsAwarded < 0) {
+        negativeMarksLost += Math.abs(pointsAwarded);
+      }
+    }
+    return { marksFromCorrect, negativeMarksLost };
+  }
+
+  const answerByQuestion = new Map(answers.map((answer) => [String(answer.questionId), answer]));
+  questions.forEach((question) => {
+    const answer = answerByQuestion.get(String(question.questionId));
+    if (!answer?.selectedOptionId) {
+      return;
+    }
+    if (answer.isCorrect) {
+      marksFromCorrect += question.points || 0;
+    } else {
+      negativeMarksLost += question.negativePoints || 0;
+    }
+  });
+
+  return { marksFromCorrect, negativeMarksLost };
+}
+
 
 router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), async (req, res, next) => {
   try {
@@ -211,21 +248,7 @@ router.get('/me/history', requireAuth, async (req, res, next) => {
     const formattedAttempts = attempts.map((attempt) => {
       const questions = attempt.questions ?? [];
       const answers = attempt.answers ?? [];
-      const answerByQuestion = new Map(answers.map((answer) => [String(answer.questionId), answer]));
-      let marksFromCorrect = 0;
-      let negativeMarksLost = 0;
-
-      questions.forEach((question) => {
-        const answer = answerByQuestion.get(String(question.questionId));
-        if (!answer?.selectedOptionId) {
-          return;
-        }
-        if (answer.isCorrect) {
-          marksFromCorrect += question.points || 0;
-        } else {
-          negativeMarksLost += question.negativePoints || 0;
-        }
-      });
+      const { marksFromCorrect, negativeMarksLost } = computeMarkBreakdown(attempt);
 
       const decided = (attempt.correctCount || 0) + (attempt.wrongCount || 0);
       const skipped = attempt.skippedCount || 0;
@@ -353,21 +376,7 @@ router.get('/admin/leaderboard', requireAuth, requireRole('admin'), async (req, 
       .map((attempt) => {
         const questions = attempt.questions ?? [];
         const answers = attempt.answers ?? [];
-        const answerByQuestion = new Map(answers.map((answer) => [String(answer.questionId), answer]));
-        let marksFromCorrect = 0;
-        let negativeMarksLost = 0;
-
-        questions.forEach((question) => {
-          const answer = answerByQuestion.get(String(question.questionId));
-          if (!answer?.selectedOptionId) {
-            return;
-          }
-          if (answer.isCorrect) {
-            marksFromCorrect += question.points || 0;
-          } else {
-            negativeMarksLost += question.negativePoints || 0;
-          }
-        });
+        const { marksFromCorrect, negativeMarksLost } = computeMarkBreakdown(attempt);
 
         const quizKey = String(attempt.quiz?._id ?? attempt.quizTitle ?? 'unknown');
 
@@ -655,15 +664,10 @@ router.get('/:id/review', requireAuth, async (req, res, next) => {
     );
     const correctCount = attempt.correctCount ?? 0;
     const attemptedCount = attempt.answers.length;
-    const marksFromCorrect = attempt.answers.reduce(
-      (total, answer) => total + (answer.isCorrect ? Number(answer.pointsAwarded) || 0 : 0),
-      0
-    );
-    const negativeMarksLost = attempt.answers.reduce(
-      (total, answer) =>
-        total + (!answer.isCorrect && Number(answer.pointsAwarded) < 0 ? Math.abs(Number(answer.pointsAwarded)) : 0),
-      0
-    );
+    const { marksFromCorrect, negativeMarksLost } = computeMarkBreakdown({
+      questions: [],
+      answers: attempt.answers ?? []
+    });
     const accuracy = attemptedCount === 0 ? 0 : Number(((correctCount / attemptedCount) * 100).toFixed(2));
 
     const sourceQuestions = snapshot
