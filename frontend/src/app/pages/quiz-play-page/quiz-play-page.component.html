@@ -94,6 +94,10 @@
       </aside>
 
       <section class="question-panel">
+        <div class="draft-preview-banner" *ngIf="isDraftPreview()">
+          <strong>Draft preview mode</strong>
+          <p>You are previewing how this quiz will appear to players. Answers are not saved and submission is disabled until the quiz is published.</p>
+        </div>
         <div class="question-progress">
           <div class="question-progress-head">
             <span class="question-counter">Question {{ currentQuestionIndex() + 1 }} of {{ totalQuestions() }}</span>
@@ -177,8 +181,12 @@
 
         <p class="error submit-error" *ngIf="submitError()" role="alert">{{ submitError() }}</p>
         <div class="submit-row">
-          <button class="primary-button submit-button" type="button" (click)="requestSubmit()" [disabled]="isSubmitting()">
-            {{ isSubmitting() ? 'Submitting...' : 'Submit Exam' }}
+          <p class="draft-preview-note" *ngIf="isDraftPreview()">Preview only: players cannot see this draft, and this preview cannot be submitted.</p>
+          <button class="secondary-button submit-button" type="button" routerLink="/dashboard" *ngIf="isDraftPreview()">
+            Exit Preview
+          </button>
+          <button class="primary-button submit-button" type="button" (click)="requestSubmit()" [disabled]="isSubmitting() || isDraftPreview()">
+            {{ isSubmitting() ? 'Submitting...' : isDraftPreview() ? 'Submit Disabled (Draft Preview)' : 'Submit Exam' }}
           </button>
         </div>
       </section>

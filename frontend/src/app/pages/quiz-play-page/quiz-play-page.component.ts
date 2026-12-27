@@ -60,6 +60,7 @@ export class QuizPlayPageComponent implements OnDestroy {
   readonly scorecardAttemptId = signal<string | null>(null);
   readonly scorecardShowAnswers = signal(false);
   readonly showSubmitConfirm = signal(false);
+  readonly isDraftPreview = computed(() => this.authService.isAdmin() && this.quiz()?.isPublished === false);
   readonly candidateName = computed(() => this.authService.currentUser()?.name ?? 'Candidate');
   readonly totalQuestions = computed(() => this.quiz()?.questions.length ?? 0);
   readonly attemptedCount = computed(() => {
@@ -143,7 +144,7 @@ export class QuizPlayPageComponent implements OnDestroy {
           return;
         }
 
-        if (this.alreadyAttempted() || this.result() || !this.quiz()) {
+        if (this.alreadyAttempted() || this.result() || !this.quiz() || this.isDraftPreview()) {
           this.logoutHandled = true;
           this.authService.completeLogout();
           return;
@@ -292,11 +293,22 @@ export class QuizPlayPageComponent implements OnDestroy {
 
   // Used by the route guard and the logout flow. While an active attempt is
   // in progress, leaving the page submits the answers before navigation.
+  // Draft preview is admin-only and must never submit/create an attempt.
   hasActiveQuiz(): boolean {
-    return Boolean(this.quiz()) && !this.alreadyAttempted() && !this.result() && !this.submittedForExit;
+    return (
+      Boolean(this.quiz()) &&
+      !this.isDraftPreview() &&
+      !this.alreadyAttempted() &&
+      !this.result() &&
+      !this.submittedForExit
+    );
   }
 
   submitBeforeExit(): Promise<boolean> {
+    if (!this.hasActiveQuiz()) {
+      return Promise.resolve(true);
+    }
+
     const proceed = window.confirm(
       'Leaving this quiz will submit your current answers automatically. Only one attempt per quiz is allowed. Submit and leave?'
     );
@@ -501,7 +513,7 @@ export class QuizPlayPageComponent implements OnDestroy {
   }
 
   requestSubmit(): void {
-    if (this.isSubmitting() || this.result() || this.alreadyAttempted()) {
+    if (this.isSubmitting() || this.result() || this.alreadyAttempted() || this.isDraftPreview()) {
       return;
     }
 
@@ -528,6 +540,11 @@ export class QuizPlayPageComponent implements OnDestroy {
   }
 
   submitQuiz(): void {
+    if (this.isDraftPreview()) {
+      this.showSubmitConfirm.set(false);
+      this.submitError.set('Draft preview mode: submission is disabled. Publish the quiz before taking a real attempt.');
+      return;
+    }
     this.performSubmit(false);
   }
 
@@ -610,6 +627,10 @@ export class QuizPlayPageComponent implements OnDestroy {
     this.clearTimer();
     const totalSeconds = Math.max(Math.floor(durationInMinutes * 60), 0);
     this.timeLeftInSeconds.set(totalSeconds);
+
+    if (this.isDraftPreview()) {
+      return;
+    }
 
     if (totalSeconds === 0) {
       this.submitQuiz();
