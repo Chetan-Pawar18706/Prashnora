@@ -212,6 +212,7 @@ export class AdminPlayersPageComponent {
             row.id === updated.id ? { ...row, ...updated, totalAttempts: row.totalAttempts } : row
           )
         );
+        this.normalizeTeamFilter();
         this.selected.set({ ...player, ...updated, totalAttempts: player.totalAttempts });
         this.formSuccess.set(message || 'Player updated.');
         this.editPassword.set('');
@@ -233,6 +234,7 @@ export class AdminPlayersPageComponent {
     this.adminPlayerService.removePlayer(player.id).subscribe({
       next: ({ deletedAttempts }) => {
         this.players.update((rows) => rows.filter((row) => row.id !== player.id));
+        this.normalizeTeamFilter();
         this.removing.set(false);
         this.toast.success(`Player removed. ${deletedAttempts} attempt(s) deleted.`);
         this.modalMode.set(null);
