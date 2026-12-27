@@ -5,6 +5,17 @@ function matchesQuery(query: string, ...values: string[]): boolean {
   return values.some((value) => value.toLowerCase().includes(query));
 }
 
+function localDateKey(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export function filterQuizzes(quizzes: Quiz[], appliedQuery: string): Quiz[] {
   const query = appliedQuery.toLowerCase().trim();
   if (!query) {
@@ -65,7 +76,7 @@ export function filterRecentAttempts(attempts: RecentAttempt[], filters: Dashboa
       return false;
     }
 
-    if (date && new Date(attempt.submittedAt).toISOString().split('T')[0] !== date) {
+    if (date && localDateKey(attempt.submittedAt) !== date) {
       return false;
     }
 

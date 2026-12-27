@@ -32,6 +32,7 @@ export class AdminPlayersPageComponent {
   readonly detail = signal<AdminPlayerDetail | null>(null);
   readonly detailLoading = signal(false);
   readonly detailError = signal('');
+  private viewRequestId = 0;
 
   // edit form
   readonly editName = signal('');
@@ -78,6 +79,7 @@ export class AdminPlayersPageComponent {
     this.adminPlayerService.getPlayers().subscribe({
       next: ({ players }) => {
         this.players.set(players);
+        this.normalizeTeamFilter();
         this.loading.set(false);
       },
       error: (error: any) => {
@@ -87,7 +89,18 @@ export class AdminPlayersPageComponent {
     });
   }
 
+  private normalizeTeamFilter(): void {
+    const filter = this.teamFilter();
+    if (filter === 'all' || filter === 'no-team') {
+      return;
+    }
+    if (!this.teamNumbers().includes(Number(filter))) {
+      this.teamFilter.set('all');
+    }
+  }
+
   openView(player: AdminPlayerRow): void {
+    const requestId = ++this.viewRequestId;
     this.selected.set(player);
     this.modalMode.set('view');
     this.detail.set(null);
@@ -95,10 +108,16 @@ export class AdminPlayersPageComponent {
     this.detailLoading.set(true);
     this.adminPlayerService.getPlayer(player.id).subscribe({
       next: ({ player: detail }) => {
+        if (requestId !== this.viewRequestId || this.modalMode() !== 'view' || this.selected()?.id !== player.id) {
+          return;
+        }
         this.detail.set(detail);
         this.detailLoading.set(false);
       },
       error: (error: any) => {
+        if (requestId !== this.viewRequestId || this.modalMode() !== 'view' || this.selected()?.id !== player.id) {
+          return;
+        }
         this.detailError.set(error?.error?.message ?? 'Unable to load player details.');
         this.detailLoading.set(false);
       }

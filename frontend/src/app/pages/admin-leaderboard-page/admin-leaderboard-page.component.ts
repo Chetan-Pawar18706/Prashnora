@@ -96,14 +96,14 @@ export class AdminLeaderboardPageComponent {
     });
   });
 
-  readonly topTeam = computed(() => this.teamEntries()[0] ?? null);
+  readonly topTeam = computed(() => this.filteredTeamEntries()[0] ?? null);
 
   readonly playerChart = computed(() => {
     const ranked = [...this.entries()].sort((a, b) => a.rankOverall - b.rankOverall || b.score - a.score);
     return ranked.slice(0, 8).map((entry) => ({
       id: entry._id,
       label: entry.user.name,
-      sublabel: `${entry.score} / ${entry.maxScore} marks · ${entry.percentage}%`,
+      sublabel: `${entry.score} / ${entry.maxScore} marks \u00B7 ${entry.percentage}%`,
       percent: Math.max(0, Math.min(100, entry.percentage)),
       highlight: entry.isWinner || entry.isBestPlayer
     }));
@@ -115,7 +115,7 @@ export class AdminLeaderboardPageComponent {
     return ranked.map((team) => ({
       id: String(team.teamNumber),
       label: `Team ${team.teamNumber}`,
-      sublabel: `${team.combinedScore} marks · ${formatDuration(team.combinedTime ?? 0)}`,
+      sublabel: `${team.combinedScore} marks \u00B7 ${formatDuration(team.combinedTime ?? 0)}`,
       percent: Math.max(0, Math.min(100, ((team.combinedScore || 0) / maxScore) * 100)),
       highlight: team.isWinner
     }));
