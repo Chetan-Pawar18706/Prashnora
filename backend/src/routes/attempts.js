@@ -22,28 +22,6 @@ function parseQuizFilter(raw) {
   return { filter: { quiz: quizId }, quizId, invalid: false };
 }
 
-async function attemptQuizOptions() {
-  const quizIds = await Attempt.distinct('quiz');
-  const [quizzes, fallbackDocs] = await Promise.all([
-    Quiz.find({ _id: { $in: quizIds } }).select('_id title').sort({ title: 1 }),
-    Attempt.find({ quiz: { $in: quizIds } }).select('quiz quizTitle')
-  ]);
-
-  const fallbackByQuiz = new Map(
-    fallbackDocs.map((attempt) => [String(attempt.quiz), attempt.quizTitle || 'Unknown Quiz'])
-  );
-  const options = quizzes.map((quiz) => ({ _id: String(quiz._id), title: quiz.title }));
-  const known = new Set(options.map((option) => option._id));
-
-  for (const id of quizIds) {
-    const key = String(id);
-    if (!known.has(key)) {
-      options.push({ _id: key, title: fallbackByQuiz.get(key) ?? 'Unknown Quiz' });
-    }
-  }
-
-  return options.sort((a, b) => a.title.localeCompare(b.title));
-}
 
 router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), async (req, res, next) => {
   try {
@@ -351,7 +329,7 @@ router.get('/admin/leaderboard', requireAuth, requireRole('admin'), async (req, 
           select: '_id title category difficulty durationInMinutes isAnswerKeyUnlocked +answerKeySecretHash'
         })
         .sort({ submittedAt: -1 }),
-      attemptQuizOptions()
+      Quiz.find().select('_id title').sort({ title: 1 })
     ]);
 
     const timeForRanking = (attempt) => {

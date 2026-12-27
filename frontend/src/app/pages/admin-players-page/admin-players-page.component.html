@@ -21,6 +21,11 @@
       <select [value]="teamFilter()" (change)="teamFilter.set($any($event.target).value)">
         <option value="all">All players</option>
         <option *ngFor="let team of teamNumbers()" [value]="'' + team">Team {{ team }}</option>
+        <option
+          *ngIf="teamFilter() !== 'all' && teamFilter() !== 'no-team' && !teamNumbers().includes(+teamFilter())"
+          [value]="teamFilter()">
+          Team {{ teamFilter() }} (no players)
+        </option>
         <option value="no-team">No team ({{ noTeamCount() }})</option>
       </select>
     </label>
