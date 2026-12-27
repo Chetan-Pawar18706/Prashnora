@@ -33,9 +33,39 @@
         <input
           type="checkbox"
           [checked]="teamModeEnabled()"
-          (change)="onToggle($event)"
+          (change)="onTeamModeToggle($event)"
           [disabled]="saving()"
           aria-label="Toggle team mode"
+        />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="setting-row setting-row-divider">
+      <div class="setting-copy">
+        <div class="setting-title-row">
+          <strong>Admin score on leaderboard</strong>
+          <span
+            class="mode-pill"
+            [class.mode-on]="adminScoreOnLeaderboardEnabled()"
+            [class.mode-off]="!adminScoreOnLeaderboardEnabled()">
+            {{ adminScoreOnLeaderboardEnabled() ? 'ON' : 'OFF' }}
+          </span>
+        </div>
+        <p class="muted">
+          When ON, admin quiz attempts are included in the player leaderboard.
+          When OFF, admin can still submit quizzes, but admin scores stay hidden from the leaderboard.
+        </p>
+        <p class="muted note">This affects leaderboard visibility only. Admin attempt history is still saved.</p>
+      </div>
+
+      <label class="switch" [class.switch-disabled]="saving()">
+        <input
+          type="checkbox"
+          [checked]="adminScoreOnLeaderboardEnabled()"
+          (change)="onAdminScoreToggle($event)"
+          [disabled]="saving()"
+          aria-label="Toggle admin score on leaderboard"
         />
         <span class="slider"></span>
       </label>

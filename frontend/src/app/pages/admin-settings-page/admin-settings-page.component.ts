@@ -18,6 +18,7 @@ export class AdminSettingsPageComponent {
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly teamModeEnabled = signal(true);
+  readonly adminScoreOnLeaderboardEnabled = signal(false);
   readonly errorMessage = signal('');
   readonly successMessage = signal('');
 
@@ -31,6 +32,7 @@ export class AdminSettingsPageComponent {
     this.settingsService.getPublicSettings().subscribe({
       next: ({ settings }) => {
         this.teamModeEnabled.set(settings.teamModeEnabled !== false);
+        this.adminScoreOnLeaderboardEnabled.set(settings.adminScoreOnLeaderboardEnabled === true);
         this.loading.set(false);
       },
       error: (error: any) => {
@@ -40,23 +42,41 @@ export class AdminSettingsPageComponent {
     });
   }
 
-  onToggle(event: Event): void {
+  onTeamModeToggle(event: Event): void {
     const nextValue = (event.target as HTMLInputElement).checked;
     const previous = this.teamModeEnabled();
     this.teamModeEnabled.set(nextValue);
+    this.saveSettings({ teamModeEnabled: nextValue }, () => this.teamModeEnabled.set(previous));
+  }
+
+  onAdminScoreToggle(event: Event): void {
+    const nextValue = (event.target as HTMLInputElement).checked;
+    const previous = this.adminScoreOnLeaderboardEnabled();
+    this.adminScoreOnLeaderboardEnabled.set(nextValue);
+    this.saveSettings(
+      { adminScoreOnLeaderboardEnabled: nextValue },
+      () => this.adminScoreOnLeaderboardEnabled.set(previous)
+    );
+  }
+
+  private saveSettings(
+    payload: { teamModeEnabled?: boolean; adminScoreOnLeaderboardEnabled?: boolean },
+    revert: () => void
+  ): void {
     this.saving.set(true);
     this.errorMessage.set('');
     this.successMessage.set('');
 
-    this.settingsService.updateSettings({ teamModeEnabled: nextValue }).subscribe({
+    this.settingsService.updateSettings(payload).subscribe({
       next: ({ message, settings }) => {
         this.teamModeEnabled.set(settings.teamModeEnabled !== false);
+        this.adminScoreOnLeaderboardEnabled.set(settings.adminScoreOnLeaderboardEnabled === true);
         this.successMessage.set(message || 'Settings saved.');
         this.toast.success(message || 'Settings saved.');
         this.saving.set(false);
       },
       error: (error: any) => {
-        this.teamModeEnabled.set(previous);
+        revert();
         const message = error?.error?.message ?? 'Unable to update settings.';
         this.errorMessage.set(message);
         this.toast.error(message);

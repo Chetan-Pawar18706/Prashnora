@@ -2,6 +2,7 @@ import express from 'express';
 import mongoose from 'mongoose';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { Attempt } from '../models/Attempt.js';
+import { getOrCreateAppSettings } from '../models/AppSetting.js';
 import { Quiz } from '../models/Quiz.js';
 import { User } from '../models/User.js';
 
@@ -321,16 +322,18 @@ router.get('/admin/leaderboard', requireAuth, requireRole('admin'), async (req, 
       return res.status(400).json({ message: 'Invalid quiz filter.' });
     }
 
-    const [attempts, quizzes] = await Promise.all([
+    const [attempts, quizzes, settings] = await Promise.all([
       Attempt.find(filter)
-        .populate('user', 'name email teamNumber')
+        .populate('user', 'name email teamNumber role')
         .populate({
           path: 'quiz',
           select: '_id title category difficulty durationInMinutes isAnswerKeyUnlocked +answerKeySecretHash'
         })
         .sort({ submittedAt: -1 }),
-      Quiz.find().select('_id title').sort({ title: 1 })
+      Quiz.find().select('_id title').sort({ title: 1 }),
+      getOrCreateAppSettings()
     ]);
+    const showAdminScores = settings.adminScoreOnLeaderboardEnabled === true;
 
     const timeForRanking = (attempt) => {
       const seconds = Number(attempt.timeTakenSeconds);
@@ -338,7 +341,15 @@ router.get('/admin/leaderboard', requireAuth, requireRole('admin'), async (req, 
     };
 
     const entries = attempts
-      .filter((attempt) => attempt.user && (attempt.quiz || attempt.quizTitle))
+      .filter((attempt) => {
+        if (!attempt.user || (!attempt.quiz && !attempt.quizTitle)) {
+          return false;
+        }
+        if (!showAdminScores && attempt.user.role === 'admin') {
+          return false;
+        }
+        return true;
+      })
       .map((attempt) => {
         const questions = attempt.questions ?? [];
         const answers = attempt.answers ?? [];
