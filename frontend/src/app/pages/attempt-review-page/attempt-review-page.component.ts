@@ -1,6 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { map } from 'rxjs/operators';
 import { AttemptReviewComponent } from '../../shared/attempt-review/attempt-review.component';
 
 @Component({
@@ -13,9 +15,9 @@ import { AttemptReviewComponent } from '../../shared/attempt-review/attempt-revi
         <a class="ghost-button" routerLink="/dashboard">← Back to Dashboard</a>
       </div>
 
-      <app-attempt-review *ngIf="attemptId" [attemptId]="attemptId"></app-attempt-review>
+      <app-attempt-review *ngIf="attemptId()" [attemptId]="attemptId()"></app-attempt-review>
 
-      <section class="panel" *ngIf="!attemptId">
+      <section class="panel" *ngIf="!attemptId()">
         <p class="error">Attempt not found.</p>
       </section>
     </section>
@@ -39,5 +41,10 @@ import { AttemptReviewComponent } from '../../shared/attempt-review/attempt-revi
   ]
 })
 export class AttemptReviewPageComponent {
-  readonly attemptId = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
+  private readonly route = inject(ActivatedRoute);
+
+  readonly attemptId = toSignal(
+    this.route.paramMap.pipe(map((params) => params.get('id') ?? '')),
+    { initialValue: this.route.snapshot.paramMap.get('id') ?? '' }
+  );
 }

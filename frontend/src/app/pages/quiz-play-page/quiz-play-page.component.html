@@ -31,6 +31,14 @@
       >
         Scorecard
       </button>
+      <button
+        *ngIf="!existingAttemptId() && !isDraftPreview()"
+        type="button"
+        class="secondary-button"
+        (click)="loadExistingAttempt()"
+      >
+        Load Scorecard
+      </button>
       <a routerLink="/dashboard" class="secondary-button">Return to Dashboard</a>
     </div>
   </div>

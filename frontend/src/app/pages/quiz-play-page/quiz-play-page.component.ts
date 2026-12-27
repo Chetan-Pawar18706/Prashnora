@@ -115,7 +115,10 @@ export class QuizPlayPageComponent implements OnDestroy {
     const total = this.totalQuestions();
     return total === 0 ? 0 : Math.round(((this.currentQuestionIndex() + 1) / total) * 100);
   });
-  readonly answeredCount = computed(() => this.questionStates().filter((state) => state.answered).length);
+  // Match the palette: a question marked for review shows as orange, not green.
+  readonly answeredCount = computed(
+    () => this.questionStates().filter((state) => state.answered && !state.markedForReview).length
+  );
   readonly timerUrgency = computed(() => {
     const secondsLeft = this.timeLeftInSeconds();
     const totalSeconds = Math.max(Math.floor((this.quiz()?.durationInMinutes ?? 0) * 60), 1);
@@ -278,6 +281,29 @@ export class QuizPlayPageComponent implements OnDestroy {
     });
   }
 
+  loadExistingAttempt(quizId?: string): void {
+    const targetQuizId = quizId ?? this.quiz()?._id;
+    if (!targetQuizId || this.existingAttemptId()) {
+      return;
+    }
+
+    this.quizService.getAttemptHistory().subscribe({
+      next: ({ attempts }) => {
+        if (this.destroyed) {
+          return;
+        }
+        const existing = attempts.find((attempt) => attempt.quiz?._id === targetQuizId);
+        if (existing) {
+          this.existingAttemptId.set(existing._id);
+          this.existingAttempt.set(existing);
+        }
+      },
+      error: () => {
+        // The already-attempted screen offers a "Load Scorecard" retry button.
+      }
+    });
+  }
+
   private refreshQuizStatus(quizId: string): void {
     this.quizService.getQuizById(quizId).subscribe({
       next: ({ quiz }) => {
@@ -374,6 +400,7 @@ export class QuizPlayPageComponent implements OnDestroy {
             this.submittedForExit = true;
             this.clearTimer();
             this.refreshQuizStatus(quiz._id);
+            this.loadExistingAttempt(quiz._id);
           } else {
             // Keep the attempt active and show the error so the user can retry.
             this.submitError.set(

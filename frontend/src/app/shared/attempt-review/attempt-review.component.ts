@@ -218,27 +218,35 @@ export class AttemptReviewComponent implements OnChanges {
     this.failedImageUrls.update((urls) => urls.filter((url) => url !== imageUrl));
   }
 
+  private loadToken = 0;
+
   ngOnChanges(): void {
-    if (this.attemptId) {
-      this.load();
-    }
+    this.load();
   }
 
   load(): void {
-    if (!this.attemptId || this.loading()) {
+    const attemptId = this.attemptId;
+    if (!attemptId) {
       return;
     }
 
+    const token = ++this.loadToken;
     this.loading.set(true);
     this.errorMessage.set('');
     this.review.set(null);
 
-    this.quizService.getAttemptReview(this.attemptId).subscribe({
+    this.quizService.getAttemptReview(attemptId).subscribe({
       next: (review) => {
+        if (token !== this.loadToken) {
+          return;
+        }
         this.review.set(review);
         this.loading.set(false);
       },
       error: (error: any) => {
+        if (token !== this.loadToken) {
+          return;
+        }
         this.errorMessage.set(error.error?.message ?? 'Unable to load the answer review.');
         this.loading.set(false);
       }

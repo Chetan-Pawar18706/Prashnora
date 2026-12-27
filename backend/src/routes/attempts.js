@@ -79,10 +79,8 @@ router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), asyn
     // the quiz duration to ignore tampered or stale values.
     const maxTimeSeconds = Math.max(Math.floor((quiz.durationInMinutes || 0) * 60), 0);
     const parsedTime = Number(timeTakenSeconds);
-    const elapsedSeconds =
-      Number.isFinite(parsedTime) && parsedTime > 0
-        ? Math.min(Math.floor(parsedTime), maxTimeSeconds)
-        : 0;
+    const timeReported = Number.isFinite(parsedTime) && parsedTime >= 0;
+    const elapsedSeconds = timeReported ? Math.min(Math.floor(parsedTime), maxTimeSeconds) : 0;
 
     const questionsById = new Map(quiz.questions.map((question) => [String(question._id), question]));
     const answerMap = new Map();
@@ -201,7 +199,8 @@ router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), asyn
       correctCount,
       wrongCount,
       skippedCount,
-      timeTakenSeconds: elapsedSeconds
+      timeTakenSeconds: elapsedSeconds,
+      timeReported
     });
 
     res.status(201).json({
@@ -223,6 +222,9 @@ router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), asyn
       }
     });
   } catch (error) {
+    if (error instanceof mongoose.Error.CastError) {
+      return res.status(404).json({ message: 'Quiz not available.' });
+    }
     if (error?.code === 11000) {
       return res.status(403).json({
         message: 'You have already attempted this quiz. Only one attempt per quiz is allowed.'
@@ -360,6 +362,10 @@ router.get('/admin/leaderboard', requireAuth, requireRole('admin'), async (req, 
 
     const timeForRanking = (attempt) => {
       const seconds = Number(attempt.timeTakenSeconds);
+      if (attempt.timeReported === true) {
+        return Number.isFinite(seconds) && seconds >= 0 ? seconds : Number.MAX_SAFE_INTEGER;
+      }
+      // Legacy attempts without a reported-time flag: 0 means missing.
       return Number.isFinite(seconds) && seconds > 0 ? seconds : Number.MAX_SAFE_INTEGER;
     };
 
@@ -457,7 +463,7 @@ router.get('/admin/team-leaderboard', requireAuth, requireRole('admin'), async (
     const [teamUsers, attempts, allQuizzes] = await Promise.all([
       User.find({ role: 'player', teamNumber: { $ne: null } }).select('name teamNumber'),
       Attempt.find(quizFilter)
-        .select('user quiz quizTitle score timeTakenSeconds submittedAt')
+        .select('user quiz quizTitle score timeTakenSeconds timeReported submittedAt')
         .populate('user', 'name teamNumber role')
         .populate('quiz', 'title'),
       Quiz.find().select('_id title').sort({ title: 1 })
@@ -517,12 +523,12 @@ router.get('/admin/team-leaderboard', requireAuth, requireRole('admin'), async (
       teams.set(key, team);
     }
 
-    const toRankingTime = (totalSeconds, attemptCount) => {
-      const seconds = Number(totalSeconds);
-      if (attemptCount <= 0 || !Number.isFinite(seconds) || seconds <= 0) {
+    const toRankingTime = (member) => {
+      if (!member.hasSubmitted || !member.timeReported) {
         return Number.MAX_SAFE_INTEGER;
       }
-      return seconds;
+      const seconds = Number(member.timeTakenSeconds);
+      return Number.isFinite(seconds) && seconds >= 0 ? seconds : Number.MAX_SAFE_INTEGER;
     };
 
     const rows = [...teams.values()].map((team) => {
@@ -544,7 +550,8 @@ router.get('/admin/team-leaderboard', requireAuth, requireRole('admin'), async (
             score,
             timeTakenSeconds,
             attemptCount,
-            hasSubmitted: attemptCount > 0
+            hasSubmitted: attemptCount > 0,
+            timeReported: attemptCount > 0 && memberAttempts.every((a) => a.timeReported === true)
           };
         });
 
@@ -555,7 +562,8 @@ router.get('/admin/team-leaderboard', requireAuth, requireRole('admin'), async (
           score: 0,
           timeTakenSeconds: 0,
           attemptCount: 0,
-          hasSubmitted: false
+          hasSubmitted: false,
+          timeReported: false
         });
       }
 
@@ -564,10 +572,8 @@ router.get('/admin/team-leaderboard', requireAuth, requireRole('admin'), async (
       const totalAttempts = members.reduce((sum, m) => sum + m.attemptCount, 0);
       const submittedPlayers = members.filter((m) => m.hasSubmitted).length;
       const waitingForPlayer2 = submittedPlayers === 1;
-      // Missing/zero time counts as slowest for ranking (rule 4).
-      const hasSlowestTime = members.some(
-        (m) => toRankingTime(m.timeTakenSeconds, m.attemptCount) === Number.MAX_SAFE_INTEGER
-      );
+      // Missing time counts as slowest; a genuine reported 0 seconds is fastest.
+      const hasSlowestTime = members.some((m) => toRankingTime(m) === Number.MAX_SAFE_INTEGER);
       const rankingTimeValue = hasSlowestTime ? Number.MAX_SAFE_INTEGER : combinedTime;
 
       return {

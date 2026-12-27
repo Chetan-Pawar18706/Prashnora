@@ -192,6 +192,9 @@
                   (change)="onImageSelected($event, questionIndex)"
                 />
               </label>
+              <p class="error image-upload-error" *ngIf="imageErrors()[questionIndex]" role="alert">
+                {{ imageErrors()[questionIndex] }}
+              </p>
 
               <div class="image-preview-row" *ngIf="questionImageUrl(questionIndex) as imageUrl">
                 <img
@@ -266,7 +269,6 @@
       <div class="submit-actions">
         <div class="submit-errors">
           <p class="error" *ngIf="errorMessage()">{{ errorMessage() }}</p>
-          <p class="error" *ngIf="imageError()">{{ imageError() }}</p>
         </div>
         <button class="primary-button" type="submit" [disabled]="form.invalid || saving() || loadingQuiz()">
           {{ saving() ? 'Saving...' : quizId() ? 'Update Quiz' : 'Save Quiz' }}

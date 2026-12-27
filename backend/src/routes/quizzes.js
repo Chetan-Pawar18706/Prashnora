@@ -348,6 +348,9 @@ router.patch('/:id', requireAuth, requireRole('admin'), async (req, res, next) =
     await quiz.save();
     res.json({ quiz: sanitizeQuizForAdmins(quiz) });
   } catch (error) {
+    if (error instanceof mongoose.Error.CastError) {
+      return res.status(404).json({ message: 'Quiz not found.' });
+    }
     if (error.code === 11000) {
       return res.status(409).json({ message: 'Slug already exists.' });
     }

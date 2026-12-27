@@ -136,6 +136,11 @@ const attemptSchema = new mongoose.Schema(
       type: Number,
       default: 0
     },
+    // Distinguishes a genuine 0-second submit from a missing/invalid duration.
+    timeReported: {
+      type: Boolean,
+      default: false
+    },
     submittedAt: {
       type: Date,
       default: Date.now

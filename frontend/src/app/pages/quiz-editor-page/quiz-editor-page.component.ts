@@ -49,7 +49,7 @@ export class QuizEditorPageComponent {
   private readonly route = inject(ActivatedRoute);
 
   readonly errorMessage = signal('');
-  readonly imageError = signal('');
+  readonly imageErrors = signal<Record<number, string>>({});
   readonly saving = signal(false);
   readonly loadingQuiz = signal(false);
   readonly quizId = signal<string | null>(this.route.snapshot.paramMap.get('id'));
@@ -160,13 +160,14 @@ export class QuizEditorPageComponent {
       isCorrect: sourceOptions[index]?.isCorrect ?? false
     }));
 
+    // New questions start with no correct option so admins explicitly choose
+    // the answer key instead of silently grading Option 1.
     const firstCorrectIndex = normalizedOptions.findIndex((option) => option.isCorrect);
-    const correctIndex = firstCorrectIndex >= 0 ? firstCorrectIndex : 0;
 
     const options = normalizedOptions.map((option, index) => ({
       _id: option._id,
       text: option.text,
-      isCorrect: index === correctIndex
+      isCorrect: index === firstCorrectIndex
     }));
 
     return this.formBuilder.group({
@@ -214,9 +215,21 @@ export class QuizEditorPageComponent {
     return String(this.questionForms.at(questionIndex)?.get('imageUrl')?.value ?? '').trim();
   }
 
+  private setImageError(questionIndex: number, message: string): void {
+    this.imageErrors.update((errors) => {
+      const next = { ...errors };
+      if (message) {
+        next[questionIndex] = message;
+      } else {
+        delete next[questionIndex];
+      }
+      return next;
+    });
+  }
+
   clearQuestionImage(questionIndex: number): void {
     this.questionForms.at(questionIndex)?.get('imageUrl')?.setValue('');
-    this.imageError.set('');
+    this.setImageError(questionIndex, '');
   }
 
   onImageSelected(event: Event, questionIndex: number): void {
@@ -229,23 +242,24 @@ export class QuizEditorPageComponent {
     }
 
     if (!['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(file.type)) {
-      this.imageError.set('Choose a PNG, JPG, GIF or WebP image.');
+      this.setImageError(questionIndex, 'Choose a PNG, JPG, GIF or WebP image.');
       return;
     }
 
     if (file.size > 3 * 1024 * 1024) {
-      this.imageError.set('Image is larger than 3 MB. Choose a smaller file.');
+      this.setImageError(questionIndex, 'Image is larger than 3 MB. Choose a smaller file.');
       return;
     }
 
-    this.imageError.set('');
+    this.setImageError(questionIndex, '');
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
         this.questionForms.at(questionIndex)?.get('imageUrl')?.setValue(reader.result);
+        this.setImageError(questionIndex, '');
       }
     };
-    reader.onerror = () => this.imageError.set('Unable to read that image. Try again.');
+    reader.onerror = () => this.setImageError(questionIndex, 'Unable to read that image. Try again.');
     reader.readAsDataURL(file);
   }
 
