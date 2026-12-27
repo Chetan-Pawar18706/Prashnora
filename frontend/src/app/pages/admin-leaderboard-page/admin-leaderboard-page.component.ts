@@ -96,7 +96,7 @@ export class AdminLeaderboardPageComponent {
     });
   });
 
-  readonly topTeam = computed(() => this.teamEntries()[0] ?? null);
+  readonly topTeam = computed(() => this.filteredTeamEntries()[0] ?? null);
 
   readonly playerChart = computed(() => {
     const ranked = [...this.entries()].sort((a, b) => a.rankOverall - b.rankOverall || b.score - a.score);
