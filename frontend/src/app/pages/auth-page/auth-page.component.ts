@@ -1,10 +1,21 @@
 ﻿import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { BrandLogoComponent } from '../../shared/brand-logo/brand-logo.component';
+
+// Matches backend/src/routes/auth.js email and password validation.
+function backendEmailValidator(control: AbstractControl): ValidationErrors | null {
+  const value = String(control.value ?? '').trim();
+  return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? null : { email: true };
+}
+
+function passwordBytesValidator(control: AbstractControl): ValidationErrors | null {
+  const value = String(control.value ?? '');
+  return new TextEncoder().encode(value).length <= 72 ? null : { maxlength: { requiredLength: 72, actualLength: value.length } };
+}
 
 @Component({
   selector: 'app-auth-page',
@@ -362,8 +373,8 @@ export class AuthPageComponent {
         ? [Validators.required, Validators.pattern(/^[1-9]\d{0,3}$/)]
         : []
     ],
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(72)]]
+    email: ['', [Validators.required, backendEmailValidator]],
+    password: ['', [Validators.required, Validators.minLength(6), passwordBytesValidator]]
   });
 
   constructor() {

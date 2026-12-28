@@ -35,6 +35,19 @@ export class ExplorePageComponent {
 
   readonly categoryCount = computed(() => this.categories().length);
 
+  // Only count attempts for published quizzes currently shown here, so
+  // deleted or unpublished quizzes never inflate "attempted by you".
+  readonly attemptedPublishedQuizCount = computed(() => {
+    const visibleIds = new Set(this.quizzes().map((quiz) => quiz._id));
+    let count = 0;
+    for (const id of this.attemptedQuizIds()) {
+      if (visibleIds.has(id)) {
+        count += 1;
+      }
+    }
+    return count;
+  });
+
   readonly filteredQuizzes = computed(() => {
     const term = this.search().trim().toLowerCase();
     const category = this.category();

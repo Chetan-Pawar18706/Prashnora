@@ -97,7 +97,7 @@
             </div>
           </div>
           <span class="chip" [class.badge-success]="secretReady" [class.badge-warning]="!secretReady">
-            {{ secretReady ? 'Secured' : quizId() ? 'Optional' : 'Required' }}
+            {{ secretReady ? 'Secured' : 'Required' }}
           </span>
         </div>
 
@@ -109,7 +109,7 @@
             autocomplete="new-password"
             minlength="12"
             maxlength="72"
-            [placeholder]="quizId() ? 'Leave blank to keep the current secret' : 'At least 12 characters'"
+            [placeholder]="quizId() && existingAnswerSecretConfigured() ? 'Leave blank to keep the current secret' : 'At least 12 characters'"
           />
           <span class="muted" *ngIf="!quizId()">
             Set a unique secret for this quiz. You will need it to unlock answers from the dashboard.
@@ -118,8 +118,7 @@
             Enter a new secret only to replace the current one. Leave blank to keep it.
           </span>
           <span class="muted" *ngIf="quizId() && !existingAnswerSecretConfigured()">
-            This quiz has no secret yet. Add one here (12–72 characters) if you want to unlock its answer key later.
-            You can still save other changes without it.
+            This quiz has no secret yet. Set one here (12–72 characters) to save your changes and unlock its answer key later.
           </span>
         </label>
         <p class="error" *ngIf="secretValidationMessage" role="alert">{{ secretValidationMessage }}</p>
@@ -183,6 +182,9 @@
                   placeholder="https://example.com/question.png — or upload a file below"
                 />
               </label>
+              <p class="error image-url-error" *ngIf="questionImageUrlError(questionIndex)" role="alert">
+                {{ questionImageUrlError(questionIndex) }}
+              </p>
 
               <label class="upload-field">
                 Or upload an image (PNG, JPG, GIF or WebP, up to 3 MB)
@@ -202,11 +204,16 @@
                   alt="Question preview"
                   class="question-image-preview"
                   referrerpolicy="no-referrer"
+                  (load)="clearQuestionImageLoadError()"
+                  (error)="onQuestionImageLoadError()"
                 />
                 <button type="button" class="ghost-button" (click)="clearQuestionImage(questionIndex)">
                   Remove image
                 </button>
               </div>
+              <p class="error image-preview-error" *ngIf="previewImageLoadFailed() && questionImageUrl(questionIndex)">
+                Image could not be loaded. Check the URL or re-upload the file.
+              </p>
 
               <label>
                 Explanation

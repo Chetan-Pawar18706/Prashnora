@@ -608,6 +608,7 @@ export class QuizPlayPageComponent implements OnDestroy {
 
   private setCurrentQuestion(index: number): void {
     this.imageLoadFailed.set(false);
+    this.imageHovered.set(false);
     this.currentQuestionIndex.set(index);
     this.updateQuestionState(index, (state) => ({
       ...state,

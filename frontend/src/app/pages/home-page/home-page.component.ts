@@ -17,8 +17,8 @@ import { BrandLogoComponent } from '../../shared/brand-logo/brand-logo.component
           <span>Learn.</span> <span>Play.</span> <span class="accent-word">Master.</span>
         </h1>
         <p class="hero-lead">
-          Create quizzes, take on timed challenges, and see where you stand — with instant scores and a
-          full answer review after every attempt.
+          Create quizzes, take on timed challenges, and see where you stand — with instant scores and an
+          answer review once the admin unlocks the quiz's answer key.
         </p>
 
         <div class="hero-proof" *ngIf="countState() !== 'hidden'">

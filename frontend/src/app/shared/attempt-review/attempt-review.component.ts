@@ -83,7 +83,9 @@ import {
 
         <div class="compact-review-heading" *ngIf="compact">
           <span class="eyebrow">Answer Review</span>
-          <h3>Your answers with the released answer key</h3>
+          <h3>
+            {{ data.answerKeyUnlocked ? 'Your answers with the released answer key' : 'Your answers (answer key locked)' }}
+          </h3>
         </div>
 
         <div class="review-list">

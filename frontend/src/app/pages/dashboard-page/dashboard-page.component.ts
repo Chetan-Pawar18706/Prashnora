@@ -66,6 +66,7 @@ export class DashboardPageComponent {
   readonly selectedScorecard = signal<AttemptScorecardData | null>(null);
   readonly scorecardAttemptId = signal<string | null>(null);
   readonly scorecardShowAnswers = signal(false);
+  private scorecardOpenRequestId = 0;
 
   // Shared helpers used by the template
   readonly formatAttemptDate = formatAttemptDate;
@@ -217,6 +218,42 @@ export class DashboardPageComponent {
     attempt: AttemptHistory & { user?: { name: string; email?: string } },
     withAnswers = false
   ): void {
+    if (withAnswers && attempt.quiz?._id) {
+      // The cached isAnswerKeyUnlocked flag can be stale if an admin locked the
+      // key in another tab; confirm with the backend before showing answers.
+      const requestId = ++this.scorecardOpenRequestId;
+      this.quizService.getQuizById(attempt.quiz._id).subscribe({
+        next: ({ quiz }) => {
+          if (requestId !== this.scorecardOpenRequestId) {
+            return;
+          }
+          const isUnlocked = quiz.isAnswerKeyUnlocked === true;
+          this.setRecentQuizUnlockState(attempt.quiz._id, isUnlocked);
+          this.showScorecard(attempt, isUnlocked);
+        },
+        error: () => {
+          if (requestId === this.scorecardOpenRequestId) {
+            this.showScorecard(attempt, false);
+          }
+        }
+      });
+      return;
+    }
+
+    this.showScorecard(attempt, false);
+  }
+
+  closeScorecard(): void {
+    this.scorecardOpenRequestId += 1;
+    this.selectedScorecard.set(null);
+    this.scorecardAttemptId.set(null);
+    this.scorecardShowAnswers.set(false);
+  }
+
+  private showScorecard(
+    attempt: AttemptHistory & { user?: { name: string; email?: string } },
+    withAnswers: boolean
+  ): void {
     this.scorecardAttemptId.set(withAnswers ? attempt._id : null);
     this.scorecardShowAnswers.set(withAnswers);
     this.selectedScorecard.set({
@@ -237,12 +274,6 @@ export class DashboardPageComponent {
       playerName: attempt.user?.name,
       playerEmail: attempt.user?.email
     });
-  }
-
-  closeScorecard(): void {
-    this.selectedScorecard.set(null);
-    this.scorecardAttemptId.set(null);
-    this.scorecardShowAnswers.set(false);
   }
 
   unlockAnswerKey(quiz: Quiz): void {
@@ -457,6 +488,9 @@ export class DashboardPageComponent {
           ? { ...attempt, quiz: { ...attempt.quiz, isAnswerKeyUnlocked: isUnlocked } }
           : attempt
       )
+    );
+    this.quizzes.update((quizzes) =>
+      quizzes.map((quiz) => (quiz._id === quizId ? { ...quiz, isAnswerKeyUnlocked: isUnlocked } : quiz))
     );
   }
 }

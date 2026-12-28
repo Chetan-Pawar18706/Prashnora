@@ -12,6 +12,16 @@ function isValidObjectId(value) {
   return typeof value === 'string' && mongoose.isValidObjectId(value);
 }
 
+// Scores can go negative with negative marking, but a percentage of marks
+// earned is bounded to 0–100 so text and score rings always agree.
+function clampPercentage(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) {
+    return 0;
+  }
+  return Math.min(100, Math.max(0, number));
+}
+
 function parseQuizFilter(raw) {
   const quizId = typeof raw === 'string' ? raw.trim() : '';
   if (!quizId || quizId === 'all') {
@@ -164,7 +174,7 @@ router.post('/:quizId/submit', requireAuth, requireRole('player', 'admin'), asyn
       }
     });
 
-    const percentage = maxScore === 0 ? 0 : Number(((score / maxScore) * 100).toFixed(2));
+    const percentage = maxScore === 0 ? 0 : clampPercentage(Number(((score / maxScore) * 100).toFixed(2)));
     const attemptedCount = correctCount + wrongCount;
     const accuracy = attemptedCount === 0 ? 0 : Number(((correctCount / attemptedCount) * 100).toFixed(2));
 
@@ -259,7 +269,7 @@ router.get('/me/history', requireAuth, async (req, res, next) => {
         _id: attempt._id,
         score: attempt.score || 0,
         maxScore: attempt.maxScore || 0,
-        percentage: attempt.percentage || 0,
+        percentage: clampPercentage(attempt.percentage),
         correctCount: attempt.correctCount || 0,
         wrongCount: attempt.wrongCount || 0,
         skippedCount: skipped,
@@ -305,7 +315,7 @@ router.get('/admin/overview', requireAuth, requireRole('admin'), async (req, res
         _id: attempt._id,
         score: attempt.score,
         maxScore: attempt.maxScore,
-        percentage: attempt.percentage,
+        percentage: clampPercentage(attempt.percentage),
         correctCount: attempt.correctCount || 0,
         wrongCount: attempt.wrongCount || 0,
         skippedCount: attempt.skippedCount || 0,
@@ -390,7 +400,7 @@ router.get('/admin/leaderboard', requireAuth, requireRole('admin'), async (req, 
           _id: attempt._id,
           score: attempt.score || 0,
           maxScore: attempt.maxScore || 0,
-          percentage: attempt.percentage || 0,
+          percentage: clampPercentage(attempt.percentage),
           correctCount: attempt.correctCount || 0,
           wrongCount: attempt.wrongCount || 0,
           skippedCount: attempt.skippedCount || 0,
@@ -739,7 +749,7 @@ router.get('/:id/review', requireAuth, async (req, res, next) => {
         _id: attempt._id,
         score: attempt.score,
         maxScore: attempt.maxScore,
-        percentage: attempt.percentage,
+        percentage: clampPercentage(attempt.percentage),
         correctCount,
         wrongCount: attempt.wrongCount ?? 0,
         skippedCount: attempt.skippedCount ?? 0,

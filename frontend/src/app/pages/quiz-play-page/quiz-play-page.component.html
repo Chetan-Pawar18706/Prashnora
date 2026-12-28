@@ -384,7 +384,7 @@
 </div>
 
 <ng-container *ngIf="currentQuestion() as hoverQuestion">
-  <div class="image-hover-preview" *ngIf="imageHovered() && hoverQuestion.imageUrl">
+  <div class="image-hover-preview" *ngIf="imageHovered() && hoverQuestion.imageUrl && !imageLoadFailed()">
     <img
       [src]="trustedImage(hoverQuestion.imageUrl!)"
       [alt]="'Enlarged image for question ' + (currentQuestionIndex() + 1)"

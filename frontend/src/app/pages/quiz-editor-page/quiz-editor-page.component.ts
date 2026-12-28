@@ -19,6 +19,22 @@ function secretValidator(required: boolean) {
   };
 }
 
+// Mirrors backend/src/routes/quizzes.js validateQuestionImage so bad URLs are
+// caught in the editor instead of failing only on Save.
+function imageUrlValidator(control: AbstractControl): ValidationErrors | null {
+  const value = String(control.value ?? '').trim();
+  if (!value) {
+    return null;
+  }
+  if (/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=\s]+$/.test(value) && value.length <= 4_500_000) {
+    return null;
+  }
+  if (/^https?:\/\/[^\s]+$/i.test(value) && value.length <= 2048) {
+    return null;
+  }
+  return { invalidImageUrl: true };
+}
+
 type EditorOption = {
   _id?: string;
   text: string;
@@ -50,6 +66,7 @@ export class QuizEditorPageComponent {
 
   readonly errorMessage = signal('');
   readonly imageErrors = signal<Record<number, string>>({});
+  readonly previewImageLoadFailed = signal(false);
   readonly saving = signal(false);
   readonly loadingQuiz = signal(false);
   readonly quizId = signal<string | null>(this.route.snapshot.paramMap.get('id'));
@@ -62,7 +79,10 @@ export class QuizEditorPageComponent {
     category: ['', [Validators.required, nonBlankValidator]],
     difficulty: ['Beginner', Validators.required],
     durationInMinutes: [15, [Validators.required, Validators.min(1)]],
-    answerKeySecret: ['', secretValidator(!this.quizId())],
+    answerKeySecret: [
+      '',
+      (control: AbstractControl) => secretValidator(!this.quizId() || !this.existingAnswerSecretConfigured())(control)
+    ],
     isPublished: [true],
     questions: this.formBuilder.array([this.createQuestionGroup()])
   });
@@ -111,9 +131,12 @@ export class QuizEditorPageComponent {
     if (this.form.controls.answerKeySecret.valid) {
       return '';
     }
-    return this.quizId()
+    if (!this.quizId()) {
+      return 'Set a unique answer-key secret of 12–72 characters.';
+    }
+    return this.existingAnswerSecretConfigured()
       ? 'Enter 12–72 characters for the new secret, or leave it blank to keep the current one.'
-      : 'Set a unique answer-key secret of 12–72 characters.';
+      : 'This quiz has no secret yet. Set one (12–72 characters) to save your changes.';
   }
 
   get completedQuestions(): number {
@@ -173,7 +196,7 @@ export class QuizEditorPageComponent {
     return this.formBuilder.group({
       _id: [question?._id ?? ''],
       questionText: [question?.questionText ?? '', [Validators.required, nonBlankValidator]],
-      imageUrl: [question?.imageUrl ?? ''],
+      imageUrl: [question?.imageUrl ?? '', [imageUrlValidator]],
       explanation: [question?.explanation ?? ''],
       points: [question?.points ?? 1, [Validators.required, Validators.min(1)]],
       negativePoints: [question?.negativePoints ?? 0, [Validators.required, Validators.min(0)]],
@@ -215,6 +238,22 @@ export class QuizEditorPageComponent {
     return String(this.questionForms.at(questionIndex)?.get('imageUrl')?.value ?? '').trim();
   }
 
+  questionImageUrlError(questionIndex: number): string {
+    const control = this.questionForms.at(questionIndex)?.get('imageUrl');
+    if (!control?.hasError('invalidImageUrl')) {
+      return '';
+    }
+    return 'Use an http(s):// image URL or upload a PNG/JPG/GIF/WebP file under 3 MB.';
+  }
+
+  onQuestionImageLoadError(): void {
+    this.previewImageLoadFailed.set(true);
+  }
+
+  clearQuestionImageLoadError(): void {
+    this.previewImageLoadFailed.set(false);
+  }
+
   private setImageError(questionIndex: number, message: string): void {
     this.imageErrors.update((errors) => {
       const next = { ...errors };
@@ -230,6 +269,7 @@ export class QuizEditorPageComponent {
   clearQuestionImage(questionIndex: number): void {
     this.questionForms.at(questionIndex)?.get('imageUrl')?.setValue('');
     this.setImageError(questionIndex, '');
+    this.clearQuestionImageLoadError();
   }
 
   onImageSelected(event: Event, questionIndex: number): void {
@@ -257,6 +297,7 @@ export class QuizEditorPageComponent {
       if (typeof reader.result === 'string') {
         this.questionForms.at(questionIndex)?.get('imageUrl')?.setValue(reader.result);
         this.setImageError(questionIndex, '');
+        this.clearQuestionImageLoadError();
       }
     };
     reader.onerror = () => this.setImageError(questionIndex, 'Unable to read that image. Try again.');
@@ -265,11 +306,14 @@ export class QuizEditorPageComponent {
 
   private loadQuiz(id: string) {
     this.loadingQuiz.set(true);
+    this.errorMessage.set('');
 
     this.quizService.getQuizById(id).subscribe({
       next: ({ quiz }) => {
         this.loadingQuiz.set(false);
+        this.errorMessage.set('');
         this.existingAnswerSecretConfigured.set(quiz.hasAnswerKeySecret === true);
+        this.form.controls.answerKeySecret.updateValueAndValidity();
         this.form.patchValue({
           title: quiz.title,
           slug: quiz.slug,

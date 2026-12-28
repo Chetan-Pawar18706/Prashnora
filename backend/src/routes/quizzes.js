@@ -237,6 +237,17 @@ router.post('/', requireAuth, requireRole('admin'), async (req, res, next) => {
       return res.status(400).json({ message: 'A slug is required.' });
     }
 
+    // Mirror PATCH validation so bad create payloads get friendly, consistent 400s.
+    for (const field of ['title', 'description', 'category']) {
+      if (typeof req.body?.[field] !== 'string' || !req.body[field].trim()) {
+        return res.status(400).json({ message: `${field} must be a non-empty string.` });
+      }
+    }
+
+    if (typeof durationInMinutes === 'boolean' || !Number.isFinite(Number(durationInMinutes)) || Number(durationInMinutes) < 1) {
+      return res.status(400).json({ message: 'Duration must be at least 1 minute.' });
+    }
+
     if (difficulty !== undefined && !DIFFICULTIES.includes(difficulty)) {
       return res.status(400).json({ message: 'Difficulty must be Beginner, Intermediate, or Advanced.' });
     }
@@ -297,7 +308,9 @@ router.patch('/:id', requireAuth, requireRole('admin'), async (req, res, next) =
 
     if (
       updates.durationInMinutes !== undefined &&
-      (!Number.isFinite(Number(updates.durationInMinutes)) || Number(updates.durationInMinutes) < 1)
+      (typeof updates.durationInMinutes === 'boolean' ||
+        !Number.isFinite(Number(updates.durationInMinutes)) ||
+        Number(updates.durationInMinutes) < 1)
     ) {
       return res.status(400).json({ message: 'Duration must be at least 1 minute.' });
     }
@@ -314,6 +327,14 @@ router.patch('/:id', requireAuth, requireRole('admin'), async (req, res, next) =
 
     if (!quiz) {
       return res.status(404).json({ message: 'Quiz not found.' });
+    }
+
+    // Legacy quizzes without a secret can never be unlocked; require one when edited.
+    if (!quiz.answerKeySecretHash && !normalizedSecret) {
+      return res.status(400).json({
+        message:
+          'This quiz has no answer-key secret. Set a secret (12–72 characters) before saving so its answer key can be unlocked later.'
+      });
     }
 
     if (updates.title !== undefined) quiz.title = updates.title.trim();
